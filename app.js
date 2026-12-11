@@ -1,5 +1,5 @@
 /* CampusConnect frontend. Configure SUPABASE_URL and SUPABASE_ANON_KEY below. */
-const SUPABASE_URL = "https://ojqzqdtbpkpdtyyfqplq.supabase.co/rest/v1/";
+const SUPABASE_URL = "https://ojqzqdtbpkpdtyyfqplq.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_AGM1Zz6CXOE7A35L_5TWAw_EHt-J3f8";
 const supabaseReady = SUPABASE_URL.startsWith("https://") && !SUPABASE_URL.includes("YOUR_") && SUPABASE_ANON_KEY.length > 20;
 const db = supabaseReady && window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
