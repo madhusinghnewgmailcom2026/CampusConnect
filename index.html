@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <meta name="description" content="CampusConnect — Smart Campus Service Desk and Issue Management System">
+  <title>CampusConnect | Smart Campus Service Desk</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <main id="authView" class="auth-shell">
+    <section class="auth-brand">
+      <div class="brand-mark">CC</div>
+      <div class="eyebrow">EKLAVYA UNIVERSITY · CAMPUS SERVICES</div>
+      <h1>One campus.<br><span>One connected</span><br>help desk.</h1>
+      <p>Report campus issues, follow every update, and help departments deliver better services.</p>
+      <div class="auth-foot">SMART CAMPUS SERVICE DESK <span>•</span> MAJOR PROJECT-I</div>
+    </section>
+    <section class="auth-panel">
+      <div class="mobile-brand"><div class="brand-mark">CC</div><b>CampusConnect</b></div>
+      <div class="auth-card">
+        <div class="eyebrow">WELCOME TO CAMPUSCONNECT</div>
+        <h2 id="authTitle">Sign in to your workspace</h2>
+        <p class="muted" id="authSubtitle">Use your university email to continue.</p>
+        <form id="authForm">
+          <div id="nameField" class="field hidden">
+            <label for="fullName">Full name</label>
+            <input id="fullName" type="text" autocomplete="name" placeholder="Your full name">
+          </div>
+          <div class="field">
+            <label for="email">University email</label>
+            <input id="email" type="email" autocomplete="email" required placeholder="you@university.edu">
+          </div>
+          <div class="field">
+            <label for="password">Password</label>
+            <input id="password" type="password" autocomplete="current-password" required minlength="6" placeholder="At least 6 characters">
+          </div>
+          <button class="btn btn-primary btn-full" id="authSubmit" type="submit">Sign in <span>→</span></button>
+        </form>
+        <p class="auth-switch"><span id="switchText">New to CampusConnect?</span> <button id="switchAuth" class="text-button" type="button">Create account</button></p>
+        <p class="tiny muted">Access is controlled by your assigned campus role.</p>
+      </div>
+    </section>
+  </main>
+
+  <div id="appView" class="app hidden">
+    <aside class="sidebar" id="sidebar">
+      <div class="side-brand"><div class="brand-mark small">CC</div><div><b>CampusConnect</b><small>SMART CAMPUS DESK</small></div></div>
+      <div class="workspace-label">WORKSPACE</div>
+      <nav>
+        <button class="nav-item active" data-view="overview"><span>▦</span> Overview</button>
+        <button class="nav-item" data-view="tickets"><span>▤</span> Ticket queue</button>
+        <button class="nav-item" data-view="knowledge"><span>◇</span> Knowledge base</button>
+        <button class="nav-item admin-only hidden" data-view="management"><span>⚙</span> Management</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="help-card"><div class="help-icon">✦</div><b>Need help?</b><p>Check common solutions in the knowledge base.</p><button data-view="knowledge" class="help-link">Browse articles →</button></div>
+        <div class="user-mini"><div class="avatar" id="sideAvatar">U</div><div class="user-meta"><b id="sideName">User</b><small id="sideRole">Student</small></div><button id="signOut" class="icon-button" title="Sign out">↗</button></div>
+      </div>
+    </aside>
+
+    <section class="main-area">
+      <header class="topbar">
+        <button id="menuToggle" class="icon-button mobile-only" aria-label="Open menu">☰</button>
+        <div><div class="eyebrow" id="pageEyebrow">CAMPUS OPERATIONS</div><h2 id="pageTitle">Overview</h2></div>
+        <div class="top-actions"><span class="live-dot"></span><span class="muted top-status">Service desk online</span><button class="btn btn-primary" id="newTicketBtn">＋ New ticket</button></div>
+      </header>
+
+      <div class="content">
+        <section id="overviewPage" class="page">
+          <div class="welcome-row"><div><h3 id="welcomeTitle">Good day.</h3><p class="muted" id="welcomeText">Here is what's happening across your campus.</p></div><div class="date-chip" id="todayDate"></div></div>
+          <div class="stats-grid">
+            <article class="stat-card"><div class="stat-top"><span>Total tickets</span><span class="stat-icon indigo">▤</span></div><strong id="statTotal">—</strong><small class="muted">All submitted requests</small></article>
+            <article class="stat-card"><div class="stat-top"><span>Open</span><span class="stat-icon amber">◷</span></div><strong id="statOpen">—</strong><small class="muted">Awaiting action</small></article>
+            <article class="stat-card"><div class="stat-top"><span>In progress</span><span class="stat-icon blue">↻</span></div><strong id="statProgress">—</strong><small class="muted">Currently being handled</small></article>
+            <article class="stat-card"><div class="stat-top"><span>Resolved</span><span class="stat-icon green">✓</span></div><strong id="statResolved">—</strong><small class="muted">Successfully closed</small></article>
+          </div>
+          <div class="dashboard-grid">
+            <article class="panel recent-panel"><div class="panel-heading"><div><h3>Recent tickets</h3><p class="muted">Latest activity from the service desk</p></div><button class="text-button" data-view="tickets">View all →</button></div><div id="recentTickets" class="ticket-list"><div class="empty-state">Loading tickets…</div></div></article>
+            <article class="panel"><div class="panel-heading"><div><h3>Ticket breakdown</h3><p class="muted">Current workload by status</p></div></div><div id="statusBreakdown" class="breakdown"></div><div class="panel-divider"></div><div class="panel-heading compact"><h3>Priority watch</h3></div><div id="priorityWatch" class="priority-watch"></div></article>
+          </div>
+        </section>
+
+        <section id="ticketsPage" class="page hidden">
+          <div class="toolbar"><div><h3>Ticket queue</h3><p class="muted">Search, review and manage campus requests.</p></div><div class="filters"><input id="ticketSearch" class="search-input" placeholder="Search tickets…" aria-label="Search tickets"><select id="statusFilter"><option value="">All statuses</option><option>Open</option><option>Assigned</option><option>In Progress</option><option>Resolved</option><option>Closed</option></select><select id="priorityFilter"><option value="">All priorities</option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select></div></div>
+          <div class="panel table-panel"><div class="table-wrap"><table><thead><tr><th>Ticket</th><th>Category</th><th>Priority</th><th>Status</th><th>Created</th><th></th></tr></thead><tbody id="ticketRows"><tr><td colspan="6" class="empty-state">Loading…</td></tr></tbody></table></div></div>
+        </section>
+
+        <section id="knowledgePage" class="page hidden">
+          <div class="toolbar"><div><h3>Knowledge base</h3><p class="muted">Quick answers to common campus problems.</p></div><input id="kbSearch" class="search-input" placeholder="Search help articles…"></div>
+          <div class="kb-grid" id="kbGrid"></div>
+        </section>
+
+        <section id="managementPage" class="page hidden">
+          <div class="toolbar"><div><h3>Workspace management</h3><p class="muted">Administrative controls for campus operations.</p></div></div>
+          <div class="management-grid">
+            <article class="panel"><div class="panel-heading"><div><h3>Department directory</h3><p class="muted">Departments available for ticket routing.</p></div></div><form id="departmentForm" class="inline-form"><input id="departmentName" placeholder="New department name" required><button class="btn btn-primary">Add</button></form><div id="departmentList" class="simple-list"></div></article>
+            <article class="panel"><div class="panel-heading"><div><h3>Role administration</h3><p class="muted">Promote a registered user using their email.</p></div></div><form id="roleForm" class="role-form"><input id="roleEmail" type="email" placeholder="Registered user's email" required><select id="newRole"><option value="staff">Staff</option><option value="admin">Administrator</option><option value="student">Student</option></select><button class="btn btn-primary">Update role</button></form><p class="tiny muted">Role changes are restricted to administrators and are recorded in the database.</p></article>
+          </div>
+        </section>
+      </div>
+      <footer class="footer">CampusConnect <span>·</span> Major Project-I <span>·</span> Eklavya University</footer>
+    </section>
+  </div>
+
+  <div id="ticketModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-backdrop" data-close-modal></div>
+    <div class="modal-card"><div class="modal-heading"><div><div class="eyebrow">CAMPUS SERVICE REQUEST</div><h2 id="modalTitle">Create a ticket</h2></div><button class="icon-button" data-close-modal aria-label="Close">✕</button></div>
+      <form id="ticketForm">
+        <div class="field"><label for="ticketTitle">Issue title</label><input id="ticketTitle" maxlength="120" required placeholder="Briefly describe the issue"></div>
+        <div class="form-two"><div class="field"><label for="ticketCategory">Category</label><select id="ticketCategory" required><option value="">Select category</option><option>IT & Network</option><option>Infrastructure</option><option>Electrical</option><option>Housekeeping</option><option>Library</option><option>Academic</option><option>Other</option></select></div><div class="field"><label for="ticketDepartment">Department</label><select id="ticketDepartment"><option value="">Auto-route / unassigned</option></select></div></div>
+        <div class="form-two"><div class="field"><label for="ticketUrgency">Urgency</label><select id="ticketUrgency"><option value="Low">Low</option><option value="Medium" selected>Medium</option><option value="High">High</option><option value="Critical">Critical</option></select></div><div class="field"><label for="ticketLocation">Location</label><input id="ticketLocation" maxlength="120" placeholder="e.g. Block B, Lab 204"></div></div>
+        <div class="field"><label for="ticketDescription">Description</label><textarea id="ticketDescription" rows="4" maxlength="3000" required placeholder="Add details that will help the team resolve the issue…"></textarea></div>
+        <div class="form-actions"><button type="button" class="btn btn-quiet" data-close-modal>Cancel</button><button class="btn btn-primary" id="createTicketSubmit">Submit ticket <span>→</span></button></div>
+      </form>
+    </div>
+  </div>
+
+  <div id="detailModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+    <div class="modal-backdrop" data-close-detail></div><div class="modal-card detail-card"><div class="modal-heading"><div><div class="eyebrow" id="detailId">TICKET DETAILS</div><h2 id="detailTitle">Ticket</h2></div><button class="icon-button" data-close-detail aria-label="Close">✕</button></div><div id="detailContent"></div></div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="app.js"></script>
+</body>
+</html>
