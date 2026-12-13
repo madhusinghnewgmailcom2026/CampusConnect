@@ -16,5 +16,13 @@
 
 /* Password recovery link */
 
-.auth-forgot { display:flex; justify-content:flex-end; margin:-7px 0 8px; font-size:12px; position:relative; z-index:2; }\n.auth-forgot .text-button { position:relative; z-index:3; display:inline-flex; align-items:center; min-height:32px; padding:6px 4px; cursor:pointer; pointer-events:auto; touch-action:manipulation; }
+.auth-forgot { display:flex; justify-content:flex-end; margin:-7px 0 8px; font-size:12px; position:relative; z-index:2; }
+.auth-forgot .text-button { position:relative; z-index:3; display:inline-flex; align-items:center; min-height:32px; padding:6px 4px; cursor:pointer; pointer-events:auto; touch-action:manipulation; }
 .auth-forgot .text-button:disabled { opacity:.6; cursor:wait; }
+
+
+/* Dedicated password reset request screen */
+.recovery-request-card { width:min(440px,100%); }
+.recovery-request-card > .muted { font-size:13px; line-height:1.7; margin:0 0 22px; }
+.recovery-request-card .form-actions { margin-top:8px; }
+.recovery-request-card .form-actions .btn { min-height:42px; }

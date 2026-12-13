@@ -137,6 +137,24 @@
     <div class="modal-backdrop" data-close-detail></div><div class="modal-card detail-card"><div class="modal-heading"><div><div class="eyebrow" id="detailId">TICKET DETAILS</div><h2 id="detailTitle">Ticket</h2></div><button class="icon-button" data-close-detail aria-label="Close">✕</button></div><div id="detailContent"></div></div>
   </div>
 
+  <div id="forgotRequestModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="forgotRequestTitle">
+    <div class="modal-backdrop" data-close-forgot-request></div>
+    <div class="modal-card recovery-request-card">
+      <div class="modal-heading">
+        <div><div class="eyebrow">ACCOUNT RECOVERY</div><h2 id="forgotRequestTitle">Reset your password</h2></div>
+        <button class="icon-button" type="button" data-close-forgot-request aria-label="Close">✕</button>
+      </div>
+      <p class="muted">Enter the email address registered with CampusConnect. We will send you a secure password reset link.</p>
+      <form id="forgotRequestForm">
+        <div class="field"><label for="recoveryEmail">Registered email address</label><input id="recoveryEmail" type="email" autocomplete="email" required placeholder="Enter your registered email"></div>
+        <div class="form-actions">
+          <button class="btn btn-quiet" type="button" data-close-forgot-request>Cancel</button>
+          <button class="btn btn-primary" id="sendRecoveryLink" type="submit">Send reset link</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div id="recoveryModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="recoveryTitle">
     <div class="modal-backdrop"></div>
     <div class="modal-card">
