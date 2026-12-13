@@ -52,7 +52,8 @@ drop policy if exists "Users read own notifications" on public.notifications;
 create policy "Users read own notifications" on public.notifications for select to authenticated using(user_id=auth.uid());
 drop policy if exists "Users update own notifications" on public.notifications;
 create policy "Users update own notifications" on public.notifications for update to authenticated using(user_id=auth.uid()) with check(user_id=auth.uid());
-grant select,update on public.notifications to authenticated;
+revoke update on public.notifications from authenticated;
+grant select,update(is_read) on public.notifications to authenticated;
 
 create or replace function public.campusconnect_notify_ticket_change()
 returns trigger language plpgsql security definer set search_path=public as $$
@@ -198,7 +199,7 @@ grant select,insert,update,delete on public.announcements to authenticated;
 -- Enable Realtime for in-app notifications when not already published.
 do $$ begin
   alter publication supabase_realtime add table public.notifications;
-exception when duplicate_object then null; when undefined_object then null;
+exception when duplicate_object then null; when undefined_object then null; when insufficient_privilege then null;
 end $$;
 
 commit;
