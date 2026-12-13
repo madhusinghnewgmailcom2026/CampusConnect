@@ -7,7 +7,7 @@ begin;
 alter table public.profiles add column if not exists email text;
 alter table public.profiles add column if not exists requested_role text;
 alter table public.profiles add column if not exists avatar_path text;
-do $
+do $$
 begin
  if not exists(select 1 from pg_constraint where conname='profiles_requested_role_check' and conrelid='public.profiles'::regclass) then
   alter table public.profiles add constraint profiles_requested_role_check
