@@ -1,66 +1,59 @@
 # CampusConnect — setup and deployment
 
-CampusConnect is a browser-based campus service desk for the Major Project-I (BCS20S711). The current build uses a static frontend and Supabase for authentication, PostgreSQL storage and row-level security.
+CampusConnect is a browser-based campus service desk for the B.Tech Major Project-I. The current repository uses a static HTML/CSS/JavaScript frontend and Supabase for authentication, PostgreSQL storage and row-level security.
 
-## 1. Create the backend
+## 1. Configure the Supabase backend
 
-1. Create a free project at https://supabase.com.
+1. Create a Supabase project.
 2. Open **SQL Editor → New query**.
-3. Paste and run all of `supabase/schema.sql`.
-4. Open **Project Settings → API** and copy the Project URL and `anon` / publishable key.
-5. Open `app.js` and replace:
-   - `YOUR_SUPABASE_PROJECT_URL`
-   - `YOUR_SUPABASE_ANON_KEY`
-6. Save the file. The anon key is intended for browser use; never put a service-role key in frontend code.
+3. Copy the complete contents of the repository-root file `schema.sql` into the query editor and run it.
+4. Open **Project Settings → API** and copy the Project URL and the public anon/publishable key.
+5. In `app.js`, set `SUPABASE_URL` and `SUPABASE_ANON_KEY` to those values.
+6. Save and commit the configured frontend only if the repository is private or you are comfortable publishing the public project URL and anon key. Never place a Supabase service-role key in browser code.
+
+The anon/publishable key is designed for browser use. Database access must remain protected by the Row Level Security policies in `schema.sql`.
 
 ## 2. Create the first administrator
 
-1. Open the deployed site and register your own account.
-2. Confirm your email if Supabase email confirmation is enabled.
-3. In Supabase → SQL Editor, run the final `update public.profiles...` statement from `supabase/schema.sql`, replacing `YOUR_EMAIL_HERE` with your registered email.
-4. Sign out and sign in again. The Management page will now be visible.
-5. Use Management → Role administration to assign staff/admin/student roles to other registered users.
+1. Open the deployed site and register your account.
+2. Confirm your email if email confirmation is enabled in Supabase.
+3. In Supabase **SQL Editor**, run the administrator setup statement at the end of the root `schema.sql`, replacing `YOUR_EMAIL_HERE` with the registered account email.
+4. Sign out and sign in again. The Management page should then be available.
+5. Use Management → Role administration to assign staff/student roles to other registered accounts.
 
-Do not expose administrator credentials or service-role keys. Keep administrator accounts limited.
+Keep administrator accounts limited. Do not share passwords or service-role keys.
 
-## 3. Test locally
+## 3. Run and test locally
 
-The project is static. Open `index.html` in a browser after configuring Supabase. If your browser blocks module/CDN behavior on a local file, use a local static server or deploy to GitHub Pages.
+The frontend is static. Open `index.html` through a local static web server after configuring Supabase. A local server is recommended because browser security restrictions can affect scripts opened directly from a `file://` URL.
 
-## 4. Deploy free with GitHub Pages
+## 4. Deploy the existing repository with GitHub Pages
 
-1. Create/sign in to GitHub and create a **public** repository named `campusconnect`.
-2. Upload `index.html`, `styles.css`, `app.js`, `supabase/`, `docs/`, and this README/SETUP file to the repository root.
-3. In GitHub repository settings, open **Pages**.
-4. Under Build and deployment, select **Deploy from a branch**, branch `main`, folder `/ (root)`, then Save.
-5. Wait for the Pages deployment workflow to finish. Your site URL will appear in the Pages section, typically `https://YOUR-USERNAME.github.io/campusconnect/`.
-6. In Supabase → Authentication → URL Configuration, set the Site URL to the GitHub Pages URL and add that URL to Redirect URLs.
+This project already contains its frontend files in the repository root: `index.html`, `styles.css` and `app.js`.
 
-## 5. Important configuration
+1. Open the repository's **Settings → Pages**.
+2. Under **Build and deployment**, select **Deploy from a branch**.
+3. Select the intended branch and the `/(root)` folder, then save.
+4. Wait for the Pages deployment to complete and use the URL shown in the Pages settings.
+5. In Supabase **Authentication → URL Configuration**, set the Site URL to the deployed website URL and add the same URL to the Redirect URLs list.
 
-- The Supabase free tier has usage limits and may pause inactive projects.
-- Use realistic test accounts and non-sensitive sample issue data for demonstration.
-- This build does not currently upload attachments, send email notifications, or provide a production SLA.
-- Do not use the anon key as a secret. Database security is enforced through RLS policies.
-- Before real institutional use, arrange a security review, backups, privacy notice, retention policy and university authorization.
+Do not create extra `supabase/` or `docs/` folders for the current root-level files. The database script is `schema.sql` in the repository root.
 
-## 6. Feature checklist
+## 5. Current scope and limitations
 
-- Email/password registration and login
-- Student, staff and administrator roles
-- Student-owned ticket visibility
-- Staff-wide ticket queue
-- Ticket creation, status, priority and department assignment
-- Automatic ticket number and audit log trigger
-- Workload overview and status breakdown
-- Ticket search and filters
-- Knowledge base
-- Department administration and role management
+- Email confirmation depends on the Supabase Auth settings.
+- The current release does not provide file attachments, email/SMS notifications, SLA escalation or university ERP integration.
+- The knowledge base is currently static frontend content.
+- Ticket comments and a user-facing audit timeline require further interface implementation.
+- Staff assignment requires its complete user-interface workflow and live permission testing.
+- Supabase free-tier limits and inactivity policies may affect availability.
 
-## 7. Troubleshooting
+Before real institutional use, obtain university authorization and arrange security review, backups, privacy notice, data-retention rules and operational ownership.
 
-- **Setup required message:** URL/key placeholders remain in `app.js`.
-- **Profile not found:** confirm the SQL trigger was created and register again; for existing accounts, insert a matching row into `profiles`.
-- **Email confirmation:** check the email inbox or disable confirmation only for a controlled demo environment.
-- **Permission denied:** verify that the SQL schema and RLS policies were applied. Do not solve this by disabling RLS.
-- **Management tab missing:** promote your account using the first-admin SQL step, then sign out/in.
+## 6. Troubleshooting
+
+- **Setup required message:** check the Supabase URL and public anon/publishable key in `app.js`.
+- **Profile not found:** verify that the auth trigger in `schema.sql` was installed. Existing accounts may need a profile row.
+- **Email confirmation:** check the registered inbox and Supabase Auth email settings.
+- **Permission denied:** verify that the SQL schema and policies were applied. Do not fix permission errors by disabling RLS.
+- **Management page missing:** verify that the correct account was promoted to admin, then sign out and sign in again.
