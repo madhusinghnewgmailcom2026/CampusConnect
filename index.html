@@ -33,9 +33,18 @@
             <label for="fullName">Full name</label>
             <input id="fullName" type="text" autocomplete="name" placeholder="Your full name">
           </div>
+          <div id="accountTypeField" class="field hidden">
+            <label for="requestedRole">Account type</label>
+            <select id="requestedRole" required>
+              <option value="student">Student</option>
+              <option value="staff">Staff</option>
+              <option value="admin">Admin</option>
+            </select>
+            <small class="muted">Staff and Admin access requires approval from an existing administrator.</small>
+          </div>
           <div class="field">
-            <label for="email">University email</label>
-            <input id="email" type="email" autocomplete="email" required placeholder="you@university.edu">
+            <label id="emailLabel" for="email">Email address</label>
+            <input id="email" type="email" autocomplete="email" required placeholder="Enter your registered email">
           </div>
           <div class="field">
             <label for="password">Password</label>
@@ -102,6 +111,7 @@
           <div class="management-grid">
             <article class="panel"><div class="panel-heading"><div><h3>Department directory</h3><p class="muted">Departments available for ticket routing.</p></div></div><form id="departmentForm" class="inline-form"><input id="departmentName" placeholder="New department name" required><button class="btn btn-primary">Add</button></form><div id="departmentList" class="simple-list"></div></article>
             <article class="panel"><div class="panel-heading"><div><h3>Role administration</h3><p class="muted">Promote a registered user using their email.</p></div></div><form id="roleForm" class="role-form"><input id="roleEmail" type="email" placeholder="Registered user's email" required><select id="newRole"><option value="staff">Staff</option><option value="admin">Administrator</option><option value="student">Student</option></select><button class="btn btn-primary">Update role</button></form><p class="tiny muted">Role changes are restricted to administrators and are recorded in the database.</p></article>
+            <article class="panel"><div class="panel-heading"><div><h3>Account requests</h3><p class="muted">Review pending Staff and Admin access requests.</p></div></div><div id="roleRequests" class="simple-list"><div class="muted">Loading requests…</div></div></article>
           </div>
         </section>
       </div>
