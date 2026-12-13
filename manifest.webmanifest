@@ -1,0 +1,18 @@
+{
+  "name": "CampusConnect - Eklavya University",
+  "short_name": "CampusConnect",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f7fb",
+  "theme_color": "#202b43",
+  "description": "Campus service desk for student complaints and campus announcements",
+  "icons": [
+    {
+      "src": "./campusconnect-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
