@@ -78,7 +78,7 @@
       if(profile.role==="admin"){document.querySelector('[data-cc-view="analytics"]').classList.remove("hidden");}
       document.querySelector('[data-cc-view="emergency"]').classList.remove("hidden");
     } else {
-      ["performance","analytics"].forEach(id=>document.querySelector('[data-cc-view="'+id+'"]').classList.add("hidden"));
+      ["performance","analytics","emergency"].forEach(id=>document.querySelector('[data-cc-view="'+id+'"]').classList.add("hidden"));
     }
     document.querySelectorAll('[data-cc-view="lostfound"],[data-cc-view="notices"]').forEach(x=>x.classList.remove("hidden"));
   }
