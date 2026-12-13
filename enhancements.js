@@ -83,8 +83,8 @@
   const locationLabel=x=>[x.building,x.floor,x.room,x.label].filter(Boolean).join(" · ");
   async function loadReferenceData(){
     const [{data:cats,error:catError},{data:locs,error:locError}]=await Promise.all([
-      db.from("ticket_categories").select("id,name,parent_id,department_id,is_active").eq("is_active",true).order("name"),
-      db.from("campus_locations").select("id,building,floor,room,label,is_active").eq("is_active",true).order("building")
+      db.from("ticket_categories").select("id,name,parent_id,department_id,is_active").order("name"),
+      db.from("campus_locations").select("id,building,floor,room,label,is_active").order("building")
     ]);
     if(catError)throw catError;if(locError)throw locError;
     ccCategories=cats||[];ccLocations=locs||[];
@@ -92,12 +92,12 @@
   }
   function renderTicketReferenceSelects(){
     const parent=$("ticketCategory"),sub=$("ticketSubcategory"),loc=$("ticketLocation");if(!parent||!sub||!loc)return;
-    const roots=ccCategories.filter(c=>!c.parent_id);
+    const roots=ccCategories.filter(c=>!c.parent_id&&c.is_active);
     parent.innerHTML='<option value="">Select category</option>'+roots.map(c=>'<option value="'+c.id+'">'+safeText(c.name)+'</option>').join("");
     sub.innerHTML='<option value="">Select subcategory (optional)</option>';
     loc.innerHTML='<option value="">Select building / floor / room</option>'+ccLocations.map(l=>'<option value="'+l.id+'">'+safeText(locationLabel(l))+'</option>').join("")+'<option value="__other__">Other / not listed</option>';
     $("ticketLocationOther")?.classList.add("hidden");
-    parent.onchange=()=>{const root=roots.find(c=>c.id===parent.value);sub.innerHTML='<option value="">No subcategory</option>'+ccCategories.filter(c=>c.parent_id===parent.value).map(c=>'<option value="'+c.id+'">'+safeText(c.name)+'</option>').join("");if(root?.department_id)$("ticketDepartment").value=root.department_id;};
+    parent.onchange=()=>{const root=roots.find(c=>c.id===parent.value);sub.innerHTML='<option value="">No subcategory</option>'+ccCategories.filter(c=>c.is_active&&c.parent_id===parent.value).map(c=>'<option value="'+c.id+'">'+safeText(c.name)+'</option>').join("");if(root?.department_id)$("ticketDepartment").value=root.department_id;};
     sub.onchange=()=>{const selected=ccCategories.find(c=>c.id===sub.value);if(selected?.department_id)$("ticketDepartment").value=selected.department_id;};
     loc.onchange=()=>{$("ticketLocationOther")?.classList.toggle("hidden",loc.value!=="__other__");};
   }
