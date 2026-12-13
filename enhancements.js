@@ -60,10 +60,12 @@
     addNav("analytics","Analytics","◫");
     addNav("lostfound","Lost & Found","⌕");
     addNav("notices","Notice board","▣");
+    addNav("emergency","Emergency queue","⚠");
     addPage("performance","Staff performance","Workload, resolution speed and service quality.");
     addPage("analytics","Admin analytics","Campus service trends and exportable ticket data.");
     addPage("lostfound","Campus Lost & Found","Report or browse lost and found belongings.");
     addPage("notices","Notice board","Campus announcements and service updates.");
+    addPage("emergency","Emergency queue","Immediate safety and campus incidents requiring attention.");
     if(profile.role==="admin"&&!$("ccReferenceAdmin")){const box=document.createElement("article");box.id="ccReferenceAdmin";box.className="cc-panel";box.innerHTML="<h3>Ticket setup</h3><p class=\"cc-muted\">Manage ticket categories, subcategories and campus locations.</p>";$("managementPage").querySelector(".management-grid").after(box);}
     const top=document.querySelector(".top-actions");
     if(!$("ccNotificationBell")){const bell=document.createElement("button");bell.id="ccNotificationBell";bell.className="cc-bell";bell.type="button";bell.innerHTML='Notifications <span id="ccNotificationCount" class="cc-count">0</span>';top.insertBefore(bell,top.firstChild);}
@@ -74,8 +76,9 @@
     if(roleStaff()) {
       document.querySelector('[data-cc-view="performance"]').classList.remove("hidden");
       if(profile.role==="admin"){document.querySelector('[data-cc-view="analytics"]').classList.remove("hidden");}
+      document.querySelector('[data-cc-view="emergency"]').classList.remove("hidden");
     } else {
-      ["performance","analytics"].forEach(id=>document.querySelector('[data-cc-view="'+id+'"]').classList.add("hidden"));
+      ["performance","analytics","emergency"].forEach(id=>document.querySelector('[data-cc-view="'+id+'"]').classList.add("hidden"));
     }
     document.querySelectorAll('[data-cc-view="lostfound"],[data-cc-view="notices"]').forEach(x=>x.classList.remove("hidden"));
   }
@@ -149,6 +152,11 @@
     $("ccScheduleForm").addEventListener("submit",async ev=>{ev.preventDefault();const user_id=$("ccScheduleStaff").value,day_of_week=Number($("ccScheduleDay").value),start_time=$("ccScheduleStart").value,end_time=$("ccScheduleEnd").value;if(start_time>=end_time){toast("End time must be later than start time.",true);return}const {error}=await db.from("staff_schedule").upsert({user_id,day_of_week,start_time,end_time},{onConflict:"user_id,day_of_week"});if(error){toast(error.message,true);return}toast("Working hours saved.");await renderScheduleAdmin();});
   }
   async function deleteStaffSchedule(id){const {error}=await db.from("staff_schedule").delete().eq("id",id);if(error){toast(error.message,true);return}toast("Working hours removed.");await renderScheduleAdmin();}
+  function renderEmergencyQueue(){
+    const host=$("emergencyContent");if(!host)return;
+    const list=(tickets||[]).filter(t=>t.is_emergency&&!["Resolved","Closed"].includes(t.status));
+    host.innerHTML='<div class="cc-panel"><h3>Active emergency tickets</h3>'+ (list.map(t=>'<div class="cc-notice urgent" data-ticket="'+t.id+'"><b>'+esc(t.ticket_no)+' · '+esc(t.title)+'</b><p>'+esc(t.description)+'</p><small>'+esc(t.location||"Location not specified")+' · '+esc(t.status)+' · '+dateTime(t.created_at)+'</small></div>').join("")||'<p class="cc-muted">No active emergency tickets.</p>')+'</div>';
+  }
   async function loadNotifications(){
     const {data,error}=await db.from("notifications").select("*").order("created_at",{ascending:false}).limit(30);
     if(error){console.warn("Notifications unavailable",error.message);return}
@@ -295,10 +303,10 @@
     document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
     $(view+"Page").classList.remove("hidden");
     document.querySelectorAll(".nav-item").forEach(n=>n.classList.toggle("active",n.dataset.ccView===view));
-    $("pageTitle").textContent=({performance:"Staff performance",analytics:"Admin analytics",lostfound:"Lost & Found",notices:"Notice board"})[view];
+    $("pageTitle").textContent=({performance:"Staff performance",analytics:"Admin analytics",lostfound:"Lost & Found",notices:"Notice board",emergency:"Emergency queue"})[view];
     $("pageEyebrow").textContent="CAMPUS OPERATIONS";
     $("sidebar").classList.remove("open");
-    if(view==="performance")renderPerformance();if(view==="analytics")renderAnalytics();if(view==="lostfound")loadLostFound();if(view==="notices")loadNotices();
+    if(view==="performance")renderPerformance();if(view==="analytics")renderAnalytics();if(view==="lostfound")loadLostFound();if(view==="notices")loadNotices();if(view==="emergency")renderEmergencyQueue();
   }
   async function init(){
     if(!db||!profile||cc.ready)return;cc.ready=true;addWorkspace();
@@ -354,11 +362,11 @@
       if(can){loadInternalNotes(t.id);loadCanned();}
     };
     const originalGo=goView;
-    goView=function(v){if(["performance","analytics","lostfound","notices"].includes(v)){showCcView(v);return}originalGo(v)};
+    goView=function(v){if(["performance","analytics","lostfound","notices","emergency"].includes(v)){showCcView(v);return}originalGo(v)};
     const oldRender=renderTicketTable;
     renderTicketTable=function(){oldRender();renderQueueWithSla()};
     const oldLoad=loadTickets;
-    loadTickets=async function(){await oldLoad();renderQueueWithSla();if($("performancePage")&&!$("performancePage").classList.contains("hidden"))renderPerformance();};
+    loadTickets=async function(){await oldLoad();renderQueueWithSla();if($("performancePage")&&!$("performancePage").classList.contains("hidden"))renderPerformance();if($("emergencyPage")&&!$("emergencyPage").classList.contains("hidden"))renderEmergencyQueue();};
     if("serviceWorker" in navigator){navigator.serviceWorker.register("./service-worker.js").catch(err=>console.warn("PWA service worker:",err));}
   }
   const oldEnter=enterWorkspace;
