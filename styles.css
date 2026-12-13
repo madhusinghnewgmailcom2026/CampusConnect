@@ -72,3 +72,21 @@
 .password-toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:34px;height:34px;border:0;border-radius:7px;background:transparent;color:#667286;display:grid;place-items:center;font-size:17px;line-height:1;padding:0}
 .password-toggle:hover{background:#f0f2f7;color:#4546c8}
 .password-toggle:focus-visible{outline:2px solid #7778ff;outline-offset:2px}
+
+
+/* Mobile navigation and reliable sidebar scrolling */
+.sidebar{height:100vh;height:100dvh;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#46536b #101827}
+.sidebar nav{flex:1 0 auto}
+.sidebar-bottom{flex:0 0 auto;padding-bottom:max(4px,env(safe-area-inset-bottom))}
+.user-mini{flex-wrap:wrap}
+#signOut{flex:0 0 auto;min-width:78px;min-height:36px;padding:7px 10px;border:1px solid #46536b;border-radius:8px;color:#fff;font-size:11px;font-weight:700;white-space:nowrap}
+#signOut:hover{background:#29364e}
+.sidebar-backdrop{display:none}
+@media(max-width:900px){
+  .sidebar{width:min(300px,86vw);height:100vh;height:100dvh;max-height:100dvh;z-index:21;transform:translateX(-105%);padding-top:max(22px,env(safe-area-inset-top))}
+  .sidebar.open{transform:translateX(0)}
+  .sidebar-backdrop{display:block;position:fixed;inset:0;z-index:20;background:rgba(8,13,24,.52);opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
+  .sidebar-backdrop.open{opacity:1;visibility:visible}
+  .main-area{margin-left:0;width:100%;min-width:0}
+  .topbar{min-width:0}
+}
