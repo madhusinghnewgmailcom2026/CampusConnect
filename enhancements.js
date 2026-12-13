@@ -167,8 +167,24 @@
   async function loadLostFound(){
     const {data,error}=await db.from("lost_found").select("*").order("created_at",{ascending:false}).limit(100);
     if(error){$("lostfoundContent").innerHTML='<p class="cc-muted">Lost & Found needs the combined SQL migration. '+esc(error.message)+'</p>';return}
-    $("lostfoundContent").innerHTML='<div class="cc-panel"><h3>Report a lost or found item</h3><form id="ccLostForm" class="cc-form"><select id="ccLostType"><option>Lost</option><option>Found</option></select><input id="ccLostTitle" maxlength="120" required placeholder="Item name"><textarea id="ccLostDescription" required maxlength="1200" placeholder="Description and identifying details"></textarea><input id="ccLostLocation" placeholder="Last seen / found location"><button class="btn btn-primary">Publish listing</button></form></div><div class="cc-panel"><h3>Recent listings</h3>'+((data||[]).map(x=>'<div class="cc-row"><div><b>'+esc(x.item_type)+': '+esc(x.title)+'</b><p>'+esc(x.description)+'</p><small class="cc-muted">'+esc(x.location||"Location not provided")+' · '+dateTime(x.created_at)+'</small></div><span class="cc-tag">'+esc(x.status)+'</span></div>').join("")||'<p class="cc-muted">No listings yet.</p>')+'</div>';
-    $("ccLostForm").addEventListener("submit",async e=>{e.preventDefault();const payload={owner_id:currentUser.id,item_type:$("ccLostType").value,title:$("ccLostTitle").value.trim(),description:$("ccLostDescription").value.trim(),location:$("ccLostLocation").value.trim()||null};const {error}=await db.from("lost_found").insert(payload);if(error){toast(error.message,true);return}toast("Listing published.");loadLostFound();});
+    const listings=await Promise.all((data||[]).map(async x=>{
+      let photo="";
+      if(x.image_path){const {data:img}=await db.storage.from(UPLOAD_BUCKET).createSignedUrl(x.image_path,3600);if(img?.signedUrl)photo='<img src="'+esc(img.signedUrl)+'" alt="'+esc(x.title)+'" style="width:100px;height:88px;object-fit:cover;border-radius:9px;margin-top:8px">';}
+      return '<div class="cc-row"><div><b>'+esc(x.item_type)+': '+esc(x.title)+'</b><p>'+esc(x.description)+'</p><small class="cc-muted">'+esc(x.location||"Location not provided")+' · '+dateTime(x.created_at)+'</small>'+photo+'</div><span class="cc-tag">'+esc(x.status)+'</span></div>';
+    }));
+    $("lostfoundContent").innerHTML='<div class="cc-panel"><h3>Report a lost or found item</h3><form id="ccLostForm" class="cc-form"><select id="ccLostType"><option>Lost</option><option>Found</option></select><input id="ccLostTitle" maxlength="120" required placeholder="Item name"><textarea id="ccLostDescription" required maxlength="1200" placeholder="Description and identifying details"></textarea><input id="ccLostLocation" maxlength="180" placeholder="Last seen / found location"><label for="ccLostPhoto">Item photo (optional)</label><input id="ccLostPhoto" type="file" accept="image/jpeg,image/png,image/webp"><small class="cc-muted">JPG, PNG or WEBP · Maximum 10 MB</small><button class="btn btn-primary">Publish listing</button></form></div><div class="cc-panel"><h3>Recent listings</h3>'+(listings.join("")||'<p class="cc-muted">No listings yet.</p>')+'</div>';
+    $("ccLostForm").addEventListener("submit",async e=>{
+      e.preventDefault();const btn=e.currentTarget.querySelector("button");btn.disabled=true;btn.textContent="Publishing…";
+      let image_path=null;
+      try{
+        const file=$("ccLostPhoto").files[0];
+        if(file){if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>10*1024*1024)throw new Error("Choose a JPG, PNG or WEBP image up to 10 MB.");const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";image_path="lost-found/"+currentUser.id+"/"+crypto.randomUUID()+"."+ext;const {error:uploadError}=await db.storage.from(UPLOAD_BUCKET).upload(image_path,file,{contentType:file.type,upsert:false});if(uploadError)throw uploadError;}
+        const payload={owner_id:currentUser.id,item_type:$("ccLostType").value,title:$("ccLostTitle").value.trim(),description:$("ccLostDescription").value.trim(),location:$("ccLostLocation").value.trim()||null,image_path};
+        const {error:insertError}=await db.from("lost_found").insert(payload);if(insertError)throw insertError;
+        toast("Lost & Found listing published.");await loadLostFound();
+      }catch(err){if(image_path)await db.storage.from(UPLOAD_BUCKET).remove([image_path]);toast(err.message||"Could not publish listing.",true)}
+      finally{const current=$("ccLostForm")?.querySelector("button");if(current){current.disabled=false;current.textContent="Publish listing";}}
+    });
   }
   async function loadNotices(){
     const {data,error}=await db.from("announcements").select("*").order("created_at",{ascending:false}).limit(50);
