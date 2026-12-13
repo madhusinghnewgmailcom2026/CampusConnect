@@ -568,18 +568,19 @@
     const allowed={
       overview:["student","staff","admin"],
       tickets:["student","staff","admin"],
-      services:["student","admin"],
+      services:["student"],
       profile:["student","staff","admin"],
-      knowledge:["student","staff","admin"],
+      knowledge:["student","staff"],
       management:["admin"],
       performance:["staff","admin"],
       analytics:["admin"],
       emergency:["staff","admin"],
       datatools:["admin"],
       lostfound:["student","staff","admin"],
-      notices:["student","staff","admin"],
+      notices:["student","staff"],
       statuspage:["student","staff","admin"]
     };
+    document.querySelector(".help-card")?.classList.toggle("hidden",role==="admin");
     document.querySelectorAll("[data-view]").forEach(el=>{
       const view=el.dataset.view;
       if(allowed[view])el.classList.toggle("hidden",!allowed[view].includes(role));
