@@ -1,0 +1,234 @@
+/* CampusConnect roadmap enhancements: Features 2-13. */
+(() => {
+  const cc = { ready:false, notifications:[], notes:[], canned:[], dark:false };
+  const roleStaff = () => ["staff","admin"].includes(profile?.role);
+  const active = t => !["Resolved","Closed"].includes(t.status);
+  const hours = p => p==="High"||p==="Critical"?4:p==="Low"?72:24;
+  const remaining = d => { if(!d)return "SLA pending"; const ms=new Date(d)-Date.now(); if(ms<=0)return "Overdue"; const h=Math.floor(ms/3600000),m=Math.floor(ms%3600000/60000); return h? h+"h "+m+"m left":m+"m left"; };
+  const dateTime = d => d?new Date(d).toLocaleString():"—";
+  const notify = (title,message) => { if(typeof toast==="function")toast(title+": "+message); };
+  const style = document.createElement("style");
+  style.textContent = `
+    .cc-nav{margin:12px 0 4px;padding:12px 10px 4px;border-top:1px solid #293348;color:#8794aa;font-size:9px;letter-spacing:.14em;font-weight:800}
+    .cc-bell{position:relative;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:9px;padding:8px 11px;font-size:12px;cursor:pointer}
+    .cc-count{display:inline-grid;place-items:center;min-width:17px;height:17px;margin-left:4px;border-radius:50%;background:#d94e59;color:white;font-size:9px}
+    .cc-panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px;margin:16px 0}
+    .cc-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+    .cc-card{border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--paper,#fff)}
+    .cc-card b{display:block;font-size:13px}.cc-card small{display:block;color:var(--muted);margin-top:5px;font-size:10px}
+    .cc-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+    .cc-row:first-child{border-top:0}.cc-row p{margin:4px 0 0;font-size:11px;color:var(--muted)}
+    .cc-tag{display:inline-flex;border-radius:20px;padding:4px 8px;font-size:10px;font-weight:800;background:#fff1e9;color:#b65d35}
+    .cc-overdue{color:#b42335;font-weight:800}.cc-muted{color:var(--muted);font-size:11px}
+    .cc-form{display:grid;gap:9px;margin:12px 0}.cc-form input,.cc-form textarea,.cc-form select{width:100%;border:1px solid var(--line);border-radius:8px;padding:10px;background:#fff;color:#263449}
+    .cc-form textarea{min-height:75px;resize:vertical}.cc-actions{display:flex;gap:8px;flex-wrap:wrap}
+    .cc-notice{border-left:3px solid #7778e9;padding:12px 14px;background:#f8f8ff;border-radius:8px;margin:9px 0}
+    .cc-notice.urgent{border-left-color:#d34c4c;background:#fff7f7}
+    .cc-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
+    .cc-toolbar input,.cc-toolbar select{border:1px solid var(--line);border-radius:8px;padding:9px;background:white;color:#263449}
+    body.cc-dark{background:#101827;color:#e6ebf4}body.cc-dark .main-area,body.cc-dark .topbar,body.cc-dark .panel,body.cc-dark .stat-card,body.cc-dark .cc-panel,body.cc-dark .cc-card,body.cc-dark .service-card,body.cc-dark .kb-card{background:#172338;color:#e6ebf4;border-color:#2b3a52}
+    body.cc-dark .topbar{border-color:#2b3a52}body.cc-dark .content,body.cc-dark td,body.cc-dark td b{color:#dce4ef}body.cc-dark th{background:#1d2b41;color:#aab7ca}
+    body.cc-dark .cc-form input,body.cc-dark .cc-form textarea,body.cc-dark .cc-form select,body.cc-dark .cc-toolbar input,body.cc-dark .cc-toolbar select{background:#101827;color:#e6ebf4;border-color:#34445e}
+    body.cc-dark .cc-notice{background:#202943;color:#e6ebf4}body.cc-dark .detail-description,body.cc-dark .detail-meta div{background:#202d43;color:#e6ebf4}
+    @media(max-width:720px){.cc-grid{grid-template-columns:1fr 1fr}.cc-row{align-items:flex-start;flex-direction:column}}
+    @media(max-width:460px){.cc-grid{grid-template-columns:1fr}}
+  `;
+  document.head.appendChild(style);
+
+  function addPage(id,title,subtitle) {
+    if($(id+"Page")) return;
+    const page=document.createElement("section"); page.id=id+"Page";page.className="page hidden";
+    page.innerHTML='<div class="toolbar"><div><h3>'+title+'</h3><p class="muted">'+subtitle+'</p></div></div><div id="'+id+'Content"></div>';
+    document.querySelector(".content").appendChild(page);
+  }
+  function addNav(id,label,icon) {
+    if(document.querySelector('[data-cc-view="'+id+'"]'))return;
+    const b=document.createElement("button");b.className="nav-item";b.dataset.ccView=id;b.innerHTML='<span>'+icon+'</span> '+label;
+    document.querySelector(".sidebar nav").appendChild(b);
+  }
+  function addWorkspace() {
+    addNav("performance","Staff performance","▥");
+    addNav("analytics","Analytics","◫");
+    addNav("lostfound","Lost & Found","⌕");
+    addNav("notices","Notice board","▣");
+    addPage("performance","Staff performance","Workload, resolution speed and service quality.");
+    addPage("analytics","Admin analytics","Campus service trends and exportable ticket data.");
+    addPage("lostfound","Campus Lost & Found","Report or browse lost and found belongings.");
+    addPage("notices","Notice board","Campus announcements and service updates.");
+    const top=document.querySelector(".top-actions");
+    if(!$("ccNotificationBell")){const bell=document.createElement("button");bell.id="ccNotificationBell";bell.className="cc-bell";bell.type="button";bell.innerHTML='Notifications <span id="ccNotificationCount" class="cc-count">0</span>';top.insertBefore(bell,top.firstChild);}
+    if(!$("ccThemeToggle")){const b=document.createElement("button");b.id="ccThemeToggle";b.className="cc-bell";b.type="button";b.textContent="◐ Theme";top.insertBefore(b,top.firstChild);}
+    if(roleStaff()) {
+      document.querySelector('[data-cc-view="performance"]').classList.remove("hidden");
+      if(profile.role==="admin"){document.querySelector('[data-cc-view="analytics"]').classList.remove("hidden");}
+    } else {
+      ["performance","analytics"].forEach(id=>document.querySelector('[data-cc-view="'+id+'"]').classList.add("hidden"));
+    }
+    document.querySelectorAll('[data-cc-view="lostfound"],[data-cc-view="notices"]').forEach(x=>x.classList.remove("hidden"));
+  }
+  async function loadNotifications(){
+    const {data,error}=await db.from("notifications").select("*").order("created_at",{ascending:false}).limit(30);
+    if(error){console.warn("Notifications unavailable",error.message);return}
+    cc.notifications=data||[];
+    const unread=cc.notifications.filter(n=>!n.is_read).length;
+    $("ccNotificationCount").textContent=unread>99?"99+":unread;
+    $("ccNotificationCount").style.display=unread?"inline-grid":"none";
+  }
+  function notificationPanel(){
+    let host=$("ccNotificationPanel");
+    if(!host){host=document.createElement("div");host.id="ccNotificationPanel";host.className="cc-panel";host.style.cssText="position:fixed;right:18px;top:76px;z-index:25;width:min(390px,calc(100vw - 28px));max-height:70vh;overflow:auto;box-shadow:0 15px 45px #1114";document.body.appendChild(host);}
+    host.innerHTML='<div class="cc-row"><b>Notifications</b><button class="table-action" id="ccMarkAll">Mark all read</button></div>'+
+      (cc.notifications.length?cc.notifications.map(n=>'<div class="cc-row" data-cc-notification="'+n.id+'"><div><b>'+esc(n.title)+'</b><p>'+esc(n.message)+'</p><small class="cc-muted">'+dateTime(n.created_at)+(n.is_read?"":" · New")+'</small></div></div>').join(""):'<p class="cc-muted">You are all caught up.</p>');
+    host.classList.toggle("hidden");
+  }
+  async function markAllRead(){const ids=cc.notifications.filter(n=>!n.is_read).map(n=>n.id);if(ids.length){const {error}=await db.from("notifications").update({is_read:true}).in("id",ids);if(error){toast(error.message,true);return}}await loadNotifications();notificationPanel();}
+  function renderSla(t){
+    if(!active(t))return '<span class="cc-muted">Stopped on resolution</span>';
+    const overdue=t.sla_deadline&&new Date(t.sla_deadline)<new Date();
+    return '<span class="'+(overdue?'cc-overdue':'cc-muted')+'">'+(overdue?'OVERDUE · ':'')+remaining(t.sla_deadline)+'</span>';
+  }
+  function renderAdvancedQueue(){
+    const root=$("ticketsPage");if(!root||$("ccAdvancedFilters"))return;
+    const filters=document.createElement("div");filters.id="ccAdvancedFilters";filters.className="cc-toolbar";
+    filters.innerHTML='<input id="ccSearchAll" placeholder="Search ticket, student name or email"><select id="ccSort"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="priority">Priority</option><option value="sla">SLA deadline</option></select><input id="ccFromDate" type="date" aria-label="From date"><input id="ccToDate" type="date" aria-label="To date"><select id="ccDepartmentFilter"><option value="">All departments</option>'+departments.map(d=>'<option value="'+d.id+'">'+esc(d.name)+'</option>').join("")+'</select>';
+    root.querySelector(".toolbar").after(filters);
+    ["ccSearchAll","ccSort","ccFromDate","ccToDate","ccDepartmentFilter"].forEach(id=>$(id).addEventListener("input",renderQueueWithSla));
+    renderQueueWithSla();
+  }
+  const priorityRank={Critical:0,High:1,Medium:2,Low:3};
+  function renderQueueWithSla(){
+    if(!$("ticketRows")||!$("ccSearchAll"))return;
+    const q=$("ccSearchAll").value.toLowerCase(),status=$("statusFilter").value,priority=$("priorityFilter").value,dept=$("ccDepartmentFilter").value,from=$("ccFromDate").value,to=$("ccToDate").value;
+    let list=tickets.filter(t=>{
+      const hay=[t.ticket_no,t.title,t.description,t.profiles?.full_name,t.profiles?.email].join(" ").toLowerCase();
+      const day=(t.created_at||"").slice(0,10);
+      return (!q||hay.includes(q))&&(!status||t.status===status)&&(!priority||t.priority===priority)&&(!dept||String(t.department_id)===dept)&&(!from||day>=from)&&(!to||day<=to);
+    });
+    const sort=$("ccSort").value;
+    list.sort((a,b)=>sort==="oldest"?new Date(a.created_at)-new Date(b.created_at):sort==="priority"?(priorityRank[a.priority]??9)-(priorityRank[b.priority]??9):sort==="sla"?new Date(a.sla_deadline||"9999")-new Date(b.sla_deadline||"9999"):new Date(b.created_at)-new Date(a.created_at));
+    $("ticketRows").innerHTML=list.length?list.map(t=>{
+      const rate=profile.role==="student"&&t.status==="Resolved"?(t.rating?'<span class="status status-resolved">Rated '+Number(t.rating)+'/5</span>':'<button class="table-action" data-rate-ticket="'+t.id+'">Rate resolution</button>'):"";
+      const overdue=active(t)&&t.sla_deadline&&new Date(t.sla_deadline)<new Date();
+      return '<tr><td><b>'+esc(t.title)+'</b><span class="ticket-id">'+esc(t.ticket_no)+' · '+esc(t.location||"Location not specified")+'</span></td><td>'+esc(t.category)+'</td><td><span class="priority '+priorityClass(t.priority)+'">'+esc(t.priority)+'</span></td><td><span class="status '+statusClass(t.status)+'">'+esc(t.status)+'</span></td><td>'+dateLabel(t.created_at)+'<span class="ticket-id '+(overdue?'cc-overdue':'')+'">'+esc(remaining(t.sla_deadline))+'</span></td><td><button class="table-action" data-ticket="'+t.id+'">View details</button>'+rate+(t.escalated?'<span class="cc-tag">Escalated</span>':"")+'</td></tr>';
+    }).join(""):'<tr><td colspan="6" class="empty-state">No matching tickets found.</td></tr>';
+  }
+  async function loadInternalNotes(ticketId){
+    const host=$("ccNotesList");if(!host)return;
+    const {data,error}=await db.from("ticket_notes").select("*").eq("ticket_id",ticketId).order("created_at",{ascending:false});
+    if(error){host.innerHTML='<p class="cc-muted">Internal notes unavailable: '+esc(error.message)+'</p>';return}
+    host.innerHTML=(data||[]).length?data.map(n=>'<div class="cc-row"><div><b>Staff note</b><p>'+esc(n.note)+'</p><small class="cc-muted">'+dateTime(n.created_at)+'</small></div></div>').join(""):'<p class="cc-muted">No internal notes yet.</p>';
+  }
+  async function addInternalNote(){
+    const note=$("ccInternalNote").value.trim();if(!note||!selectedTicket)return;
+    const {error}=await db.from("ticket_notes").insert({ticket_id:selectedTicket.id,user_id:currentUser.id,note});
+    if(error){toast(error.message,true);return}$("ccInternalNote").value="";await loadInternalNotes(selectedTicket.id);toast("Internal note saved.");
+  }
+  async function loadCanned(){
+    const {data,error}=await db.from("canned_responses").select("*").order("title");
+    if(error){console.warn(error.message);return}cc.canned=data||[];
+    const select=$("ccCannedSelect");if(select)select.innerHTML='<option value="">Insert a saved response…</option>'+cc.canned.map(x=>'<option value="'+x.id+'">'+esc(x.title)+'</option>').join("");
+  }
+  async function addCanned(){
+    const title=$("ccCannedTitle").value.trim(),body=$("ccCannedBody").value.trim();if(!title||!body)return;
+    const {error}=await db.from("canned_responses").insert({title,body,created_by:currentUser.id});
+    if(error){toast(error.message,true);return}await loadCanned();$("ccCannedTitle").value="";$("ccCannedBody").value="";toast("Saved response added.");
+  }
+  async function reopenSelected(){
+    if(!selectedTicket)return;
+    const {error}=await db.rpc("campusconnect_reopen_ticket",{target_ticket_id:selectedTicket.id});
+    if(error){toast(error.message,true);return}
+    $("detailModal").classList.add("hidden");toast("Ticket reopened.");await loadTickets();
+  }
+  async function escalateOverdue(){
+    if(!roleStaff())return;
+    const {data,error}=await db.rpc("campusconnect_escalate_overdue");
+    if(error){console.warn("Escalation check:",error.message);return}
+    if(data)toast(data+" overdue ticket(s) escalated.");
+  }
+  function renderPerformance(){
+    const total=tickets.length,resolved=tickets.filter(t=>["Resolved","Closed"].includes(t.status)),pending=tickets.filter(active),overdue=pending.filter(t=>t.sla_deadline&&new Date(t.sla_deadline)<new Date()),ratings=tickets.map(t=>Number(t.rating)).filter(n=>n>=1&&n<=5);
+    const avg=ratings.length?(ratings.reduce((a,b)=>a+b,0)/ratings.length).toFixed(1):"—";
+    const times=resolved.map(t=>t.resolved_at&&t.created_at?(new Date(t.resolved_at)-new Date(t.created_at))/3600000:null).filter(n=>n!==null&&n>=0);
+    const avgTime=times.length?(times.reduce((a,b)=>a+b,0)/times.length).toFixed(1)+" h":"—";
+    $("performanceContent").innerHTML='<div class="cc-grid"><div class="cc-card"><b>'+total+'</b><small>Tickets in current view</small></div><div class="cc-card"><b>'+resolved.length+'</b><small>Resolved / closed</small></div><div class="cc-card"><b>'+pending.length+'</b><small>Pending workload</small></div><div class="cc-card"><b>'+overdue.length+'</b><small>Overdue</small></div><div class="cc-card"><b>'+avgTime+'</b><small>Average resolution time</small></div><div class="cc-card"><b>'+avg+'/5</b><small>Average student rating</small></div></div><div class="cc-panel"><h3>Workload by priority</h3>'+["Critical","High","Medium","Low"].map(p=>'<div class="cc-row"><b>'+p+'</b><span>'+tickets.filter(t=>t.priority===p&&active(t)).length+' active tickets</span></div>').join("")+'</div>';
+  }
+  function renderAnalytics(){
+    const total=tickets.length,months=[];
+    for(let i=5;i>=0;i--){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);const key=d.toISOString().slice(0,7);months.push({key,label:d.toLocaleDateString(undefined,{month:"short",year:"2-digit"}),count:tickets.filter(t=>(t.created_at||"").slice(0,7)===key).length});}
+    const resolved=tickets.filter(t=>["Resolved","Closed"].includes(t.status)).length,overdue=tickets.filter(t=>active(t)&&t.sla_deadline&&new Date(t.sla_deadline)<new Date()).length;
+    const depts=departments.map(d=>({name:d.name,count:tickets.filter(t=>t.department_id===d.id).length})).sort((a,b)=>b.count-a.count).slice(0,8);
+    $("analyticsContent").innerHTML='<div class="cc-grid"><div class="cc-card"><b>'+total+'</b><small>Tickets analysed (loaded records)</small></div><div class="cc-card"><b>'+(total?Math.round(resolved/total*100):0)+'%</b><small>Resolution rate</small></div><div class="cc-card"><b>'+(total?Math.round(overdue/Math.max(1,total-resolved)*100):0)+'%</b><small>Current overdue share</small></div></div><div class="cc-panel"><div class="cc-row"><h3>Monthly ticket trend</h3><button class="btn btn-primary" id="ccExportCsv">Export CSV</button></div>'+months.map(m=>'<div class="cc-row"><b>'+m.label+'</b><div style="flex:1;background:#edf0f5;border-radius:20px;height:8px;overflow:hidden"><div style="width:'+Math.min(100,total?m.count/Math.max(1,...months.map(x=>x.count))*100:0)+'%;height:8px;background:#7778e9"></div></div><strong>'+m.count+'</strong></div>').join("")+'</div><div class="cc-panel"><h3>Complaints by department</h3>'+depts.map(d=>'<div class="cc-row"><b>'+esc(d.name)+'</b><span>'+d.count+'</span></div>').join("")+'</div>';
+  }
+  function exportCsv(){
+    const cols=["ticket_no","title","category","priority","status","created_at","sla_deadline","resolved_at","escalated"];
+    const rows=[cols.join(","),...tickets.map(t=>cols.map(k=>'"'+String(t[k]??"").replace(/"/g,'""')+'"').join(","))];
+    const blob=new Blob([rows.join("\n")],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="campusconnect-ticket-analytics.csv";a.click();URL.revokeObjectURL(url);
+  }
+  async function loadLostFound(){
+    const {data,error}=await db.from("lost_found").select("*").order("created_at",{ascending:false}).limit(100);
+    if(error){$("lostfoundContent").innerHTML='<p class="cc-muted">Lost & Found needs the combined SQL migration. '+esc(error.message)+'</p>';return}
+    $("lostfoundContent").innerHTML='<div class="cc-panel"><h3>Report a lost or found item</h3><form id="ccLostForm" class="cc-form"><select id="ccLostType"><option>Lost</option><option>Found</option></select><input id="ccLostTitle" maxlength="120" required placeholder="Item name"><textarea id="ccLostDescription" required maxlength="1200" placeholder="Description and identifying details"></textarea><input id="ccLostLocation" placeholder="Last seen / found location"><button class="btn btn-primary">Publish listing</button></form></div><div class="cc-panel"><h3>Recent listings</h3>'+((data||[]).map(x=>'<div class="cc-row"><div><b>'+esc(x.item_type)+': '+esc(x.title)+'</b><p>'+esc(x.description)+'</p><small class="cc-muted">'+esc(x.location||"Location not provided")+' · '+dateTime(x.created_at)+'</small></div><span class="cc-tag">'+esc(x.status)+'</span></div>').join("")||'<p class="cc-muted">No listings yet.</p>')+'</div>';
+    $("ccLostForm").addEventListener("submit",async e=>{e.preventDefault();const payload={owner_id:currentUser.id,item_type:$("ccLostType").value,title:$("ccLostTitle").value.trim(),description:$("ccLostDescription").value.trim(),location:$("ccLostLocation").value.trim()||null};const {error}=await db.from("lost_found").insert(payload);if(error){toast(error.message,true);return}toast("Listing published.");loadLostFound();});
+  }
+  async function loadNotices(){
+    const {data,error}=await db.from("announcements").select("*").order("created_at",{ascending:false}).limit(50);
+    if(error){$("noticesContent").innerHTML='<p class="cc-muted">Notice board needs the combined SQL migration. '+esc(error.message)+'</p>';return}
+    const form=profile.role==="admin"?'<div class="cc-panel"><h3>Publish announcement</h3><form id="ccNoticeForm" class="cc-form"><input id="ccNoticeTitle" required maxlength="160" placeholder="Notice title"><textarea id="ccNoticeBody" required maxlength="4000" placeholder="Announcement details"></textarea><label><input id="ccNoticeUrgent" type="checkbox"> Mark as urgent</label><input id="ccNoticeExpiry" type="date"><button class="btn btn-primary">Publish notice</button></form></div>':"";
+    $("noticesContent").innerHTML=form+'<div class="cc-panel"><h3>Campus announcements</h3>'+((data||[]).map(n=>'<article class="cc-notice '+(n.is_urgent?'urgent':'')+'"><b>'+esc(n.title)+(n.is_urgent?' · URGENT':'')+'</b><p>'+esc(n.body)+'</p><small class="cc-muted">'+dateTime(n.created_at)+(n.expires_at?' · Expires '+dateLabel(n.expires_at):'')+'</small></article>').join("")||'<p class="cc-muted">No active announcements.</p>')+'</div>';
+    if(profile.role==="admin"&&$("ccNoticeForm"))$("ccNoticeForm").addEventListener("submit",async e=>{e.preventDefault();const exp=$("ccNoticeExpiry").value;const {error}=await db.from("announcements").insert({title:$("ccNoticeTitle").value.trim(),body:$("ccNoticeBody").value.trim(),is_urgent:$("ccNoticeUrgent").checked,expires_at:exp?new Date(exp+"T23:59:59").toISOString():null,created_by:currentUser.id});if(error){toast(error.message,true);return}toast("Announcement published.");loadNotices();});
+  }
+  function showCcView(view){
+    document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
+    $(view+"Page").classList.remove("hidden");
+    document.querySelectorAll(".nav-item").forEach(n=>n.classList.toggle("active",n.dataset.ccView===view));
+    $("pageTitle").textContent=({performance:"Staff performance",analytics:"Admin analytics",lostfound:"Lost & Found",notices:"Notice board"})[view];
+    $("pageEyebrow").textContent="CAMPUS OPERATIONS";
+    $("sidebar").classList.remove("open");
+    if(view==="performance")renderPerformance();if(view==="analytics")renderAnalytics();if(view==="lostfound")loadLostFound();if(view==="notices")loadNotices();
+  }
+  async function init(){
+    if(!db||!profile||cc.ready)return;cc.ready=true;addWorkspace();
+    const pref=localStorage.getItem("campusconnect-theme");if(pref==="dark")document.body.classList.add("cc-dark");
+    await Promise.all([loadNotifications(),loadCanned()]);
+    renderAdvancedQueue();
+    if(roleStaff())await escalateOverdue();
+    const channel=db.channel("campusconnect-notifications-"+currentUser.id).on("postgres_changes",{event:"*",schema:"public",table:"notifications",filter:"user_id=eq."+currentUser.id},()=>loadNotifications()).subscribe();
+    document.addEventListener("click",async e=>{
+      const view=e.target.closest("[data-cc-view]");if(view){showCcView(view.dataset.ccView);return}
+      if(e.target.closest("#ccNotificationBell")){notificationPanel();return}
+      if(e.target.closest("#ccMarkAll")){await markAllRead();return}
+      const n=e.target.closest("[data-cc-notification]");if(n){const id=n.dataset.ccNotification;const {error}=await db.from("notifications").update({is_read:true}).eq("id",id);if(!error){await loadNotifications();notificationPanel()}return}
+      if(e.target.closest("#ccThemeToggle")){document.body.classList.toggle("cc-dark");localStorage.setItem("campusconnect-theme",document.body.classList.contains("cc-dark")?"dark":"light");return}
+      if(e.target.closest("#ccAddNote")){addInternalNote();return}
+      if(e.target.closest("#ccReopenTicket")){reopenSelected();return}
+      if(e.target.closest("#ccAddCanned")){addCanned();return}
+      if(e.target.closest("#ccExportCsv")){exportCsv();return}
+    });
+    document.addEventListener("change",e=>{
+      if(e.target.id==="ccCannedSelect"){const item=cc.canned.find(x=>x.id===e.target.value);if(item){const box=$("ticketCommentInput");box.value=(box.value?box.value+"\n\n":"")+item.body;box.focus();e.target.value=""}}
+    });
+    document.addEventListener("input",e=>{if(["ticketSearch","statusFilter","priorityFilter"].includes(e.target.id))renderQueueWithSla()});
+    const origOpen=openTicket;
+    openTicket=async function(id){
+      await origOpen(id);
+      const t=tickets.find(x=>String(x.id)===String(id));if(!t)return;
+      const can=roleStaff();
+      const box=document.createElement("section");box.className="cc-panel";
+      box.innerHTML='<h3>Service controls</h3><div class="cc-row"><div><b>SLA deadline</b><p>'+dateTime(t.sla_deadline)+' · '+renderSla(t)+'</p></div>'+(t.escalated?'<span class="cc-tag">Escalated</span>':"")+'</div>'+
+      (can?'<div class="cc-row"><div><b>Internal staff notes</b><p>Visible to staff and administrators only.</p></div></div><div id="ccNotesList"><p class="cc-muted">Loading notes…</p></div><textarea id="ccInternalNote" maxlength="3000" placeholder="Add a private internal note" style="width:100%;border:1px solid var(--line);border-radius:8px;padding:10px"></textarea><button class="btn btn-primary" id="ccAddNote" type="button">Save internal note</button><div class="cc-row"><b>Manage saved replies</b></div><select id="ccCannedSelect" style="width:100%;padding:9px;border:1px solid var(--line);border-radius:8px"><option value="">Insert a saved response…</option></select>'+(profile.role==="admin"?'<div class="cc-form"><input id="ccCannedTitle" placeholder="New response title"><textarea id="ccCannedBody" placeholder="Response text"></textarea><button class="btn btn-quiet" type="button" id="ccAddCanned">Save canned response</button></div>':""):"")+
+      (profile.role==="student"&&["Resolved","Closed"].includes(t.status)?'<button class="btn btn-primary" id="ccReopenTicket" type="button">Reopen this ticket</button>':"");
+      $("detailContent").appendChild(box);
+      if(can){loadInternalNotes(t.id);loadCanned();}
+    };
+    const originalGo=goView;
+    goView=function(v){if(["performance","analytics","lostfound","notices"].includes(v)){showCcView(v);return}originalGo(v)};
+    const oldRender=renderTicketTable;
+    renderTicketTable=function(){oldRender();renderQueueWithSla()};
+    const oldLoad=loadTickets;
+    loadTickets=async function(){await oldLoad();renderQueueWithSla();if($("performancePage")&&!$("performancePage").classList.contains("hidden"))renderPerformance();};
+    if("serviceWorker" in navigator){navigator.serviceWorker.register("./service-worker.js").catch(err=>console.warn("PWA service worker:",err));}
+  }
+  const oldEnter=enterWorkspace;
+  enterWorkspace=async function(){await oldEnter();try{await init()}catch(e){console.error("CampusConnect enhancements:",e);toast("Some new dashboard tools could not load. Run the combined SQL migration.",true)}};
+  if(profile)setTimeout(init,0);
+})();
