@@ -191,7 +191,19 @@
     const pref=localStorage.getItem("campusconnect-theme");if(pref==="dark")document.body.classList.add("cc-dark");
     await Promise.all([loadNotifications(),loadCanned()]);
     renderAdvancedQueue();
+    if(!$("ccSlaSummary")){
+      const card=document.createElement("article");card.id="ccSlaSummary";card.className="stat-card staff-admin-only";
+      card.innerHTML='<div class="stat-top"><span>Overdue tickets</span><span class="stat-icon amber">◷</span></div><strong id="ccOverdueCount">0</strong><small class="muted">Past SLA deadline</small>';
+      document.querySelector(".stats-grid").appendChild(card);
+    }
     if(roleStaff())await escalateOverdue();
+    setInterval(()=>{renderQueueWithSla();const n=tickets.filter(t=>active(t)&&t.sla_deadline&&new Date(t.sla_deadline)<new Date()).length;if($("ccOverdueCount"))$("ccOverdueCount").textContent=n;},60000);
+    const noticeWidget=document.createElement("article");noticeWidget.id="ccNoticeWidget";noticeWidget.className="cc-panel";
+    noticeWidget.innerHTML="<h3>Campus notices</h3><p class='cc-muted'>Loading announcements…</p>";
+    document.querySelector("#overviewPage .dashboard-grid").after(noticeWidget);
+    db.from("announcements").select("id,title,body,is_urgent,created_at").order("created_at",{ascending:false}).limit(3).then(({data,error})=>{
+      if(!error)noticeWidget.innerHTML="<h3>Campus notices</h3>"+((data||[]).map(n=>"<article class='cc-notice "+(n.is_urgent?"urgent":"")+"'><b>"+esc(n.title)+(n.is_urgent?" · URGENT":"")+"</b><p>"+esc(n.body)+"</p></article>").join("")||"<p class='cc-muted'>No current announcements.</p>")+"<button class='text-button' data-cc-view='notices'>View all notices →</button>";
+    });
     const channel=db.channel("campusconnect-notifications-"+currentUser.id).on("postgres_changes",{event:"*",schema:"public",table:"notifications",filter:"user_id=eq."+currentUser.id},()=>loadNotifications()).subscribe();
     document.addEventListener("click",async e=>{
       const view=e.target.closest("[data-cc-view]");if(view){showCcView(view.dataset.ccView);return}
