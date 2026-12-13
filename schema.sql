@@ -6,6 +6,8 @@ create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   full_name text not null default 'Campus User',
   role text not null default 'student' check (role in ('student','staff','admin')),
+  email text,
+  requested_role text check (requested_role in ('staff','admin') or requested_role is null),
   created_at timestamptz not null default now()
 );
 
