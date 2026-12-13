@@ -614,7 +614,7 @@
     if(!cc.ready){cc.ready=true;addWorkspace();}
     syncRoleNavigation();
     setOverviewToolbarVisibility("overview");
-    const pref=localStorage.getItem("campusconnect-theme");if(pref==="dark")document.body.classList.add("cc-dark");
+    let pref=localStorage.getItem("campusconnect-theme");if(!pref){pref="light";localStorage.setItem("campusconnect-theme","light")}document.body.classList.toggle("cc-dark",pref==="dark");
     await Promise.all([loadNotifications(),loadCanned(),loadReferenceData(),loadTicketTemplates()]);
     await applyLanguage(currentLanguage);improveAccessibility();
     if(!localStorage.getItem("campusconnect-tour-complete"))startGuidedTour(false);
