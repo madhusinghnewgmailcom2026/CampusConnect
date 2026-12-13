@@ -107,3 +107,13 @@
 .cc-faq-item{padding:8px 0;border-top:1px solid #e7eaf3;margin-top:6px}
 .cc-faq-item b{font-size:11px}.cc-faq-item p{font-size:10px;line-height:1.5;color:var(--muted);margin:4px 0 0}
 #ticketLocationSearch{margin-bottom:7px;width:100%}
+
+.cc-ticket-qr{margin:12px 0;min-height:128px;display:flex;align-items:center}
+@media print{
+  body *{visibility:hidden!important}
+  #detailModal,#detailModal *{visibility:visible!important}
+  #detailModal{position:absolute!important;inset:0!important;display:block!important;background:white!important;padding:0!important}
+  #detailModal .modal-backdrop,#detailModal .modal-heading button,#detailModal .form-actions,#detailModal .comment-form,#detailModal .cc-print-share button{display:none!important}
+  #detailModal .modal-card{position:static!important;width:100%!important;max-height:none!important;overflow:visible!important;box-shadow:none!important;border:0!important;padding:0!important}
+  #detailModal .ticket-comments{max-height:none!important;overflow:visible!important}
+}
