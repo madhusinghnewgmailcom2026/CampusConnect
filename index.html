@@ -65,7 +65,9 @@
       <div class="workspace-label">WORKSPACE</div>
       <nav>
         <button class="nav-item active" data-view="overview"><span>▦</span> Overview</button>
-        <button class="nav-item" data-view="tickets"><span>▤</span> Ticket queue</button>
+        <button class="nav-item" data-view="tickets"><span>▤</span> My Complaints</button>
+        <button class="nav-item" data-view="services"><span>⌂</span> Campus Services</button>
+        <button class="nav-item" data-view="profile"><span>◉</span> My Profile</button>
         <button class="nav-item" data-view="knowledge"><span>◇</span> Knowledge base</button>
         <button class="nav-item admin-only hidden" data-view="management"><span>⚙</span> Management</button>
       </nav>
@@ -95,6 +97,20 @@
             <article class="panel recent-panel"><div class="panel-heading"><div><h3>Recent tickets</h3><p class="muted">Latest activity from the service desk</p></div><button class="text-button" data-view="tickets">View all →</button></div><div id="recentTickets" class="ticket-list"><div class="empty-state">Loading tickets…</div></div></article>
             <article class="panel"><div class="panel-heading"><div><h3>Ticket breakdown</h3><p class="muted">Current workload by status</p></div></div><div id="statusBreakdown" class="breakdown"></div><div class="panel-divider"></div><div class="panel-heading compact"><h3>Priority watch</h3></div><div id="priorityWatch" class="priority-watch"></div></article>
           </div>
+          <div class="panel student-shortcuts"><div class="panel-heading"><div><h3>Your campus workspace</h3><p class="muted">Jump directly to the tools you use most.</p></div></div><div class="shortcut-grid"><button class="shortcut-card" data-view="tickets"><span>▤</span><b>My Complaints</b><small>Track requests and reply to updates</small></button><button class="shortcut-card" data-view="services"><span>⌂</span><b>Campus Services</b><small>Find the right support department</small></button><button class="shortcut-card" data-view="profile"><span>◉</span><b>My Profile</b><small>Manage your account details</small></button><button class="shortcut-card" data-open-ticket><span>＋</span><b>Raise a Request</b><small>Report a campus issue</small></button></div></div>
+        </section>
+
+        <section id="servicesPage" class="page hidden">
+          <div class="toolbar"><div><h3>Campus Services</h3><p class="muted">Explore support departments and get help from the right campus team.</p></div></div>
+          <div class="service-intro panel"><div><div class="eyebrow">EKLAVYA UNIVERSITY</div><h3>Support, organised around your campus</h3><p class="muted">Choose a department to understand the services it handles. If you need assistance, raise a ticket and include the location and relevant details.</p></div><button class="btn btn-primary" data-open-ticket>＋ Raise a request</button></div>
+          <div class="service-grid" id="serviceDirectory"><div class="empty-state">Loading departments…</div></div>
+          <div class="panel service-guidance"><div class="panel-heading"><div><h3>Before submitting a request</h3><p class="muted">A few details help the campus team resolve issues faster.</p></div></div><div class="guidance-grid"><div><b>01 · Be specific</b><p>Describe what happened, when it started and how it affects your work.</p></div><div><b>02 · Add a location</b><p>Mention the block, floor, classroom, laboratory or other exact campus location.</p></div><div><b>03 · Choose urgency carefully</b><p>Reserve Critical and High priority for issues that need prompt attention.</p></div></div></div>
+        </section>
+
+        <section id="profilePage" class="page hidden">
+          <div class="toolbar"><div><h3>My Profile</h3><p class="muted">View your account information and keep your display name up to date.</p></div></div>
+          <div class="profile-layout"><article class="panel profile-summary"><div class="profile-avatar" id="profileAvatar">U</div><h3 id="profileDisplayName">Student</h3><p class="muted" id="profileDisplayRole">Student account</p><span class="profile-role-chip">Verified CampusConnect account</span></article>
+            <article class="panel"><div class="panel-heading"><div><h3>Personal information</h3><p class="muted">Your registered email and assigned role are protected account fields.</p></div></div><form id="profileForm"><div class="field"><label for="profileFullName">Full name</label><input id="profileFullName" type="text" maxlength="100" required></div><div class="field"><label for="profileEmail">Registered email</label><input id="profileEmail" type="email" readonly disabled></div><div class="field"><label for="profileRole">Account role</label><input id="profileRole" type="text" readonly disabled></div><div class="field"><label for="profileJoined">Member since</label><input id="profileJoined" type="text" readonly disabled></div><button class="btn btn-primary" id="saveProfileBtn" type="submit">Save profile changes</button></form></article></div>
         </section>
 
         <section id="ticketsPage" class="page hidden">
