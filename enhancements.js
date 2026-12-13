@@ -68,6 +68,8 @@
     const top=document.querySelector(".top-actions");
     if(!$("ccNotificationBell")){const bell=document.createElement("button");bell.id="ccNotificationBell";bell.className="cc-bell";bell.type="button";bell.innerHTML='Notifications <span id="ccNotificationCount" class="cc-count">0</span>';top.insertBefore(bell,top.firstChild);}
     if(!$("ccThemeToggle")){const b=document.createElement("button");b.id="ccThemeToggle";b.className="cc-bell";b.type="button";b.textContent="◐ Theme";top.insertBefore(b,top.firstChild);}
+    if(profile.role==="staff"&&!$("ccStaffStatus")){const wrap=document.createElement("label");wrap.className="cc-status-wrap";wrap.innerHTML='<span class="cc-muted">Availability</span><select id="ccStaffStatus" aria-label="Set staff availability"><option value="available">Available</option><option value="busy">Busy</option><option value="on_leave">On leave</option></select>';top.insertBefore(wrap,top.firstChild);}
+    if(profile.role==="admin"&&!$("ccAvailabilityAdmin")){const panel=document.createElement("div");panel.id="ccAvailabilityAdmin";document.querySelector("#managementPage .management-grid").after(panel);}
     if(roleStaff()) {
       document.querySelector('[data-cc-view="performance"]').classList.remove("hidden");
       if(profile.role==="admin"){document.querySelector('[data-cc-view="analytics"]').classList.remove("hidden");}
@@ -112,6 +114,27 @@
   }
   async function toggleReference(table,id,active){
     const {error}=await db.from(table).update({is_active:!active}).eq("id",id);if(error){toast(error.message,true);return}toast(active?"Item deactivated.":"Item activated.");await loadReferenceData();
+  }
+  async function loadMyStaffStatus(){
+    if(profile?.role!=="staff")return;
+    const {data,error}=await db.from("staff_status").select("status").eq("user_id",currentUser.id).maybeSingle();
+    if(error){console.warn("Staff availability:",error.message);return}
+    const top=$("ccStaffStatus");if(top)top.value=data?.status||"available";
+  }
+  async function saveMyStaffStatus(status){
+    if(!["available","busy","on_leave"].includes(status))return;
+    const {error}=await db.from("staff_status").upsert({user_id:currentUser.id,status,updated_at:new Date().toISOString()},{onConflict:"user_id"});
+    if(error){toast(error.message,true);return}toast("Availability updated: "+status.replace("_"," ")+".");
+  }
+  async function renderAvailabilityAdmin(){
+    const host=$("ccAvailabilityAdmin");if(!host||profile?.role!=="admin")return;
+    const [{data:staff,error:staffError},{data:statuses,error:statusError}]=await Promise.all([
+      db.from("profiles").select("id,full_name,email").eq("role","staff").order("full_name"),
+      db.from("staff_status").select("user_id,status,updated_at")
+    ]);
+    if(staffError||statusError){host.innerHTML='<p class="cc-muted">Availability data unavailable.</p>';return}
+    const map=new Map((statuses||[]).map(x=>[x.user_id,x]));
+    host.innerHTML='<div class="cc-panel"><h3>Staff availability</h3>'+((staff||[]).map(s=>{const st=map.get(s.id);return '<div class="cc-row"><div><b>'+esc(s.full_name||s.email||"Staff")+'</b><small class="cc-muted">'+esc(s.email||"")+'</small></div><span class="cc-tag">'+esc(st?.status||"available")+'</span></div>'}).join("")||'<p class="cc-muted">No staff accounts found.</p>')+'</div>';
   }
   async function loadNotifications(){
     const {data,error}=await db.from("notifications").select("*").order("created_at",{ascending:false}).limit(30);
@@ -268,6 +291,7 @@
     if(!db||!profile||cc.ready)return;cc.ready=true;addWorkspace();
     const pref=localStorage.getItem("campusconnect-theme");if(pref==="dark")document.body.classList.add("cc-dark");
     await Promise.all([loadNotifications(),loadCanned(),loadReferenceData()]);
+    if(profile.role==="staff")await loadMyStaffStatus();if(profile.role==="admin")await renderAvailabilityAdmin();
     renderAdvancedQueue();
     if(!$("ccSlaSummary")){
       const card=document.createElement("article");card.id="ccSlaSummary";card.className="stat-card staff-admin-only";
@@ -299,6 +323,7 @@
       if(e.target.closest("#ccExportCsv")){exportCsv();return}
     });
     document.addEventListener("change",e=>{
+      if(e.target.id==="ccStaffStatus"){saveMyStaffStatus(e.target.value);return}
       if(e.target.id==="ccCannedSelect"){const item=cc.canned.find(x=>x.id===e.target.value);if(item){const box=$("ticketCommentInput");box.value=(box.value?box.value+"\n\n":"")+item.body;box.focus();e.target.value=""}}
     });
     document.addEventListener("input",e=>{if(["ticketSearch","statusFilter","priorityFilter"].includes(e.target.id))renderQueueWithSla()});
