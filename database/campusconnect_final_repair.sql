@@ -12,6 +12,18 @@ alter table public.tickets
   add column if not exists is_emergency boolean not null default false,
   add column if not exists merged_into uuid;
 
+-- Restore a missing profile row for any pre-existing Auth account without changing existing roles.
+insert into public.profiles(id,full_name,email,role,requested_role)
+select u.id,
+       coalesce(nullif(u.raw_user_meta_data->>'full_name',''),'Campus User'),
+       u.email,
+       'student',
+       case when u.raw_user_meta_data->>'requested_role' in ('staff','admin')
+            then u.raw_user_meta_data->>'requested_role' else null end
+from auth.users u
+where not exists(select 1 from public.profiles p where p.id=u.id)
+on conflict(id) do nothing;
+
 -- Ensure the reference tables exist even if an earlier feature migration was incomplete.
 create table if not exists public.ticket_categories (
   id uuid primary key default gen_random_uuid(),
@@ -125,6 +137,12 @@ where not exists(
  select 1 from public.ticket_categories c
  where c.parent_id is null and lower(c.name)=lower(v.category)
 );
+
+update public.ticket_categories c
+set department_id=d.id
+from public.departments d
+where c.parent_id is null and c.department_id is null
+  and lower(c.name)=lower(d.name);
 
 -- Four standard subcategories under every active main category.
 insert into public.ticket_categories(name,parent_id,department_id)
