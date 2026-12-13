@@ -451,7 +451,33 @@
   }
   function setOverviewToolbarVisibility(view){
     const visible=view==="overview";
-    ["ccNotificationBell","ccLanguageToggle","ccStartTour","ccThemeToggle"].forEach(id=>{const el=$(id);if(el)el.classList.toggle("hidden",!visible)});
+    ["ccNotificationBell","ccLanguageToggle","ccStartTour","ccThemeToggle"].forEach(id=>{
+      const el=$(id);if(!el)return;
+      el.classList.toggle("hidden",!visible);
+      el.setAttribute("aria-hidden",String(!visible));
+      if("tabIndex" in el)el.tabIndex=visible?0:-1;
+    });
+  }
+  function syncRoleNavigation(){
+    const role=profile?.role||"";
+    const allowed={
+      management:["admin"],
+      performance:["staff","admin"],
+      analytics:["admin"],
+      emergency:["staff","admin"],
+      datatools:["admin"],
+      lostfound:["student","staff","admin"],
+      notices:["student","staff","admin"],
+      statuspage:["student","staff","admin"]
+    };
+    document.querySelectorAll("[data-cc-view]").forEach(el=>{
+      const view=el.dataset.ccView,roles=allowed[view]||[];
+      el.classList.toggle("hidden",!roles.includes(role));
+    });
+    document.querySelectorAll(".admin-only").forEach(el=>el.classList.toggle("hidden",role!=="admin"));
+    document.querySelectorAll(".staff-admin-only").forEach(el=>el.classList.toggle("hidden",!["staff","admin"].includes(role)));
+    document.querySelectorAll(".student-only").forEach(el=>el.classList.toggle("hidden",role!=="student"));
+    setOverviewToolbarVisibility(document.querySelector(".page:not(.hidden)")?.id?.replace(/Page$/,"")||"overview");
   }
   function showCcView(view){
     document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
@@ -460,11 +486,14 @@
     $("pageTitle").textContent=({performance:"Staff performance",analytics:"Admin analytics",lostfound:"Lost & Found",notices:"Notice board",emergency:"Emergency queue",statuspage:"Service status",datatools:"Data tools"})[view];
     $("pageEyebrow").textContent="CAMPUS OPERATIONS";
     $("sidebar").classList.remove("open");
+    syncRoleNavigation();
     setOverviewToolbarVisibility(view);
     if(view==="performance")renderPerformance();if(view==="analytics"){renderAnalytics();loadRecurringIssues();loadCsatAnalytics();}if(view==="lostfound")loadLostFound();if(view==="notices")loadNotices();if(view==="emergency")renderEmergencyQueue();if(view==="statuspage")loadServiceStatus();if(view==="datatools"){renderDataTools();loadAdminLogs();}
   }
   async function init(){
-    if(!db||!profile||cc.ready)return;cc.ready=true;addWorkspace();
+    if(!db||!profile)return;
+    if(!cc.ready){cc.ready=true;addWorkspace();}
+    syncRoleNavigation();
     const pref=localStorage.getItem("campusconnect-theme");if(pref==="dark")document.body.classList.add("cc-dark");
     await Promise.all([loadNotifications(),loadCanned(),loadReferenceData(),loadTicketTemplates()]);
     await applyLanguage(currentLanguage);improveAccessibility();
@@ -539,7 +568,14 @@
       if(can){loadInternalNotes(t.id);loadCanned();}
     };
     const originalGo=goView;
-    goView=function(v){if(["performance","analytics","lostfound","notices","emergency","statuspage","datatools"].includes(v)){showCcView(v);return}originalGo(v);setOverviewToolbarVisibility(v);if(languageDictionary&&Object.keys(languageDictionary).length)applyLanguage(currentLanguage)};
+    goView=function(v){
+      const role=profile?.role||"";
+      const allowed={performance:["staff","admin"],analytics:["admin"],lostfound:["student","staff","admin"],notices:["student","staff","admin"],emergency:["staff","admin"],statuspage:["student","staff","admin"],datatools:["admin"]};
+      if(allowed[v]&&!allowed[v].includes(role)){toast("You do not have permission to open this section.",true);return}
+      if(v==="management"&&role!=="admin"){toast("Administrator access is required.",true);return}
+      if(["performance","analytics","lostfound","notices","emergency","statuspage","datatools"].includes(v)){showCcView(v);return}
+      originalGo(v);setOverviewToolbarVisibility(v);if(languageDictionary&&Object.keys(languageDictionary).length)applyLanguage(currentLanguage);
+    };
     const oldRender=renderTicketTable;
     renderTicketTable=function(){oldRender();renderQueueWithSla()};
     const oldLoad=loadTickets;
