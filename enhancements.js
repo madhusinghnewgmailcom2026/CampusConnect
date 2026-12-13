@@ -73,6 +73,7 @@
     if(profile.role==="staff"&&!$("ccStaffStatus")){const wrap=document.createElement("label");wrap.className="cc-status-wrap";wrap.innerHTML='<span class="cc-muted">Availability</span><select id="ccStaffStatus" aria-label="Set staff availability"><option value="available">Available</option><option value="busy">Busy</option><option value="on_leave">On leave</option></select>';top.insertBefore(wrap,top.firstChild);}
     if(profile.role==="admin"&&!$("ccAvailabilityAdmin")){const panel=document.createElement("div");panel.id="ccAvailabilityAdmin";document.querySelector("#managementPage .management-grid").after(panel);}
     if(profile.role==="admin"&&!$("ccScheduleAdmin")){const panel=document.createElement("div");panel.id="ccScheduleAdmin";$("ccAvailabilityAdmin").after(panel);}
+    if(profile.role==="admin"&&!$("ccTemplateAdmin")){const panel=document.createElement("div");panel.id="ccTemplateAdmin";$("ccScheduleAdmin").after(panel);}
     if(roleStaff()) {
       document.querySelector('[data-cc-view="performance"]').classList.remove("hidden");
       if(profile.role==="admin"){document.querySelector('[data-cc-view="analytics"]').classList.remove("hidden");}
@@ -95,6 +96,11 @@
     if(catError)throw catError;if(locError)throw locError;
     ccCategories=cats||[];ccLocations=locs||[];
     renderTicketReferenceSelects();if(profile.role==="admin")renderReferenceAdmin();
+  }
+  function filterLocationOptions(term){
+    const select=$("ticketLocation");if(!select)return;const value=select.value,q=(term||"").toLowerCase();
+    select.innerHTML='<option value="">Select building / floor / room</option>'+ccLocations.filter(l=>l.is_active&&locationLabel(l).toLowerCase().includes(q)).map(l=>'<option value="'+l.id+'">'+safeText(locationLabel(l))+'</option>').join("")+'<option value="__other__">Other / not listed</option>';
+    if(value&&[...select.options].some(o=>o.value===value))select.value=value;
   }
   function renderTicketReferenceSelects(){
     const parent=$("ticketCategory"),sub=$("ticketSubcategory"),loc=$("ticketLocation");if(!parent||!sub||!loc)return;
@@ -156,6 +162,44 @@
     const host=$("emergencyContent");if(!host)return;
     const list=(tickets||[]).filter(t=>t.is_emergency&&!["Resolved","Closed"].includes(t.status));
     host.innerHTML='<div class="cc-panel"><h3>Active emergency tickets</h3>'+ (list.map(t=>'<div class="cc-notice urgent" data-ticket="'+t.id+'"><b>'+esc(t.ticket_no)+' · '+esc(t.title)+'</b><p>'+esc(t.description)+'</p><small>'+esc(t.location||"Location not specified")+' · '+esc(t.status)+' · '+dateTime(t.created_at)+'</small></div>').join("")||'<p class="cc-muted">No active emergency tickets.</p>')+'</div>';
+  }
+  let ccTicketTemplates=[];
+  async function loadTicketTemplates(){
+    const {data,error}=await db.from("ticket_templates").select("*").eq("is_active",true).order("title");
+    if(error){console.warn("Ticket templates:",error.message);return}
+    ccTicketTemplates=data||[];
+    const select=$("ticketTemplate");if(select)select.innerHTML='<option value="">Choose a common issue template</option>'+ccTicketTemplates.map(t=>'<option value="'+t.id+'">'+esc(t.title)+'</option>').join("");
+    if(profile.role==="admin")renderTicketTemplateAdmin();
+  }
+  function applyTicketTemplate(id){
+    const item=ccTicketTemplates.find(x=>x.id===id);if(!item)return;
+    const p=item.prefill_json||{};$("ticketTitle").value=p.title||item.title;$("ticketDescription").value=p.description||"";
+    if(p.category_id){const cat=ccCategories.find(x=>x.id===p.category_id);if(cat){const root=cat.parent_id?ccCategories.find(x=>x.id===cat.parent_id):cat;$("ticketCategory").value=root?.id||"";$("ticketCategory").dispatchEvent(new Event("change"));if(cat.parent_id)$("ticketSubcategory").value=cat.id;}}
+    if(p.department_id)$("ticketDepartment").value=p.department_id;if(p.priority)$("ticketUrgency").value=p.priority;
+    updateFaqSuggestions();
+  }
+  function renderTicketTemplateAdmin(){
+    const host=$("ccTemplateAdmin");if(!host||profile.role!=="admin")return;
+    host.innerHTML='<div class="cc-panel"><h3>Student ticket templates</h3><form id="ccTemplateForm" class="cc-form"><input id="ccTemplateTitle" maxlength="100" required placeholder="Template name"><select id="ccTemplateCategory"><option value="">No category preset</option>'+ccCategories.filter(c=>c.is_active).map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join("")+'</select><input id="ccTemplatePrefillTitle" maxlength="120" placeholder="Prefilled ticket title"><textarea id="ccTemplateDescription" maxlength="3000" placeholder="Prefilled description"></textarea><button class="btn btn-primary">Add template</button></form>'+ccTicketTemplates.map(t=>'<div class="cc-row"><b>'+esc(t.title)+'</b><button class="table-action" data-cc-template-toggle="'+t.id+'">Deactivate</button></div>').join("")+'</div>';
+    $("ccTemplateForm").addEventListener("submit",async ev=>{ev.preventDefault();const title=$("ccTemplateTitle").value.trim(),category_id=$("ccTemplateCategory").value||null,prefill_json={title:$("ccTemplatePrefillTitle").value.trim(),description:$("ccTemplateDescription").value.trim(),category_id};const {error}=await db.from("ticket_templates").insert({title,category_id,prefill_json,created_by:currentUser.id});if(error){toast(error.message,true);return}toast("Ticket template added.");await loadTicketTemplates();});
+  }
+  async function toggleTicketTemplate(id){const {error}=await db.from("ticket_templates").update({is_active:false}).eq("id",id);if(error){toast(error.message,true);return}toast("Template deactivated.");await loadTicketTemplates();}
+  function updateFaqSuggestions(){
+    const host=$("ccFaqSuggestions");if(!host)return;const q=($("ticketTitle").value+" "+$("ticketDescription").value).trim().toLowerCase();
+    if(q.length<5){host.classList.add("hidden");host.innerHTML="";return}
+    const matches=(knowledge||[]).map(k=>({title:k[0],body:k[2],score:(q.split(/\s+/).filter(w=>w.length>2&&((k[0]+" "+k[2]).toLowerCase().includes(w))).length)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,3);
+    host.innerHTML=matches.length?'<b>Shayad aapka solution yahan hai</b>'+matches.map(x=>'<div class="cc-faq-item"><b>'+esc(x.title)+'</b><p>'+esc(x.body)+'</p></div>').join(""):"";
+    host.classList.toggle("hidden",!matches.length);
+  }
+  function startVoiceInput(lang){
+    const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(!Speech){toast("Voice typing is not supported in this browser. Try Chrome.",true);return}
+    const recognition=new Speech();recognition.lang=lang;recognition.interimResults=false;recognition.maxAlternatives=1;
+    const button=document.querySelector('[data-voice-lang="'+lang+'"]');if(button){button.disabled=true;button.textContent="Listening…"}
+    recognition.onresult=event=>{const text=event.results?.[0]?.[0]?.transcript||"";if(text){const box=$("ticketDescription");box.value=(box.value?box.value+" ":"")+text;box.dispatchEvent(new Event("input"));}};
+    recognition.onerror=event=>toast("Voice input: "+event.error,true);
+    recognition.onend=()=>{if(button){button.disabled=false;button.textContent=lang==="hi-IN"?"🎙 Hindi voice":"🎙 English voice"}};
+    recognition.start();
   }
   async function loadNotifications(){
     const {data,error}=await db.from("notifications").select("*").order("created_at",{ascending:false}).limit(30);
@@ -311,8 +355,8 @@
   async function init(){
     if(!db||!profile||cc.ready)return;cc.ready=true;addWorkspace();
     const pref=localStorage.getItem("campusconnect-theme");if(pref==="dark")document.body.classList.add("cc-dark");
-    await Promise.all([loadNotifications(),loadCanned(),loadReferenceData()]);
-    if(profile.role==="staff")await loadMyStaffStatus();if(profile.role==="admin"){await renderAvailabilityAdmin();await renderScheduleAdmin();}
+    await Promise.all([loadNotifications(),loadCanned(),loadReferenceData(),loadTicketTemplates()]);
+    if(profile.role==="staff")await loadMyStaffStatus();if(profile.role==="admin"){await renderAvailabilityAdmin();await renderScheduleAdmin();renderTicketTemplateAdmin();}
     renderAdvancedQueue();
     if(!$("ccSlaSummary")){
       const card=document.createElement("article");card.id="ccSlaSummary";card.className="stat-card staff-admin-only";
@@ -342,13 +386,16 @@
       const ct=e.target.closest("[data-cc-category-toggle]");if(ct){const item=ccCategories.find(x=>x.id===ct.dataset.ccCategoryToggle);if(item)await toggleReference("ticket_categories",item.id,item.is_active);return}
       const lt=e.target.closest("[data-cc-location-toggle]");if(lt){const item=ccLocations.find(x=>x.id===lt.dataset.ccLocationToggle);if(item)await toggleReference("campus_locations",item.id,item.is_active);return}
       const scheduleDelete=e.target.closest("[data-cc-schedule-delete]");if(scheduleDelete){deleteStaffSchedule(scheduleDelete.dataset.ccScheduleDelete);return}
+      const templateToggle=e.target.closest("[data-cc-template-toggle]");if(templateToggle){toggleTicketTemplate(templateToggle.dataset.ccTemplateToggle);return}
+      const voice=e.target.closest("[data-voice-lang]");if(voice){startVoiceInput(voice.dataset.voiceLang);return}
       if(e.target.closest("#ccExportCsv")){exportCsv();return}
     });
     document.addEventListener("change",e=>{
+      if(e.target.id==="ticketTemplate"){applyTicketTemplate(e.target.value);return}
       if(e.target.id==="ccStaffStatus"){saveMyStaffStatus(e.target.value);return}
       if(e.target.id==="ccCannedSelect"){const item=cc.canned.find(x=>x.id===e.target.value);if(item){const box=$("ticketCommentInput");box.value=(box.value?box.value+"\n\n":"")+item.body;box.focus();e.target.value=""}}
     });
-    document.addEventListener("input",e=>{if(["ticketSearch","statusFilter","priorityFilter"].includes(e.target.id))renderQueueWithSla()});
+    document.addEventListener("input",e=>{if(["ticketSearch","statusFilter","priorityFilter"].includes(e.target.id))renderQueueWithSla();if(["ticketTitle","ticketDescription"].includes(e.target.id))updateFaqSuggestions();if(e.target.id==="ticketLocationSearch")filterLocationOptions(e.target.value)});
     const origOpen=openTicket;
     openTicket=async function(id){
       await origOpen(id);
