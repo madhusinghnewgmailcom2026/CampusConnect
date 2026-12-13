@@ -625,7 +625,7 @@
       document.querySelector(".stats-grid").appendChild(card);
     }
     if(roleStaff())await escalateOverdue();
-    if(!cc.interval)cc.interval=setInterval(()=>{renderQueueWithSla();const n=tickets.filter(t=>active(t)&&t.sla_deadline&&new Date(t.sla_deadline)<new Date()).length;if($("ccOverdueCount"))$("ccOverdueCount").textContent=n;},60000);
+    if(!cc.interval)cc.interval=setInterval(()=>{if(!profile||!currentUser)return;renderQueueWithSla();const n=tickets.filter(t=>active(t)&&t.sla_deadline&&new Date(t.sla_deadline)<new Date()).length;if($("ccOverdueCount"))$("ccOverdueCount").textContent=n;},60000);
     let noticeWidget=$("ccNoticeWidget");
     if(!noticeWidget){noticeWidget=document.createElement("article");noticeWidget.id="ccNoticeWidget";noticeWidget.className="cc-panel";document.querySelector("#overviewPage .dashboard-grid")?.after(noticeWidget);}
     noticeWidget.innerHTML="<h3>Campus notices</h3><p class='cc-muted'>Loading announcements…</p>";
