@@ -32,6 +32,15 @@
     body.cc-dark .cc-notice{background:#202943;color:#e6ebf4}body.cc-dark .detail-description,body.cc-dark .detail-meta div{background:#202d43;color:#e6ebf4}
     @media(max-width:720px){.cc-grid{grid-template-columns:1fr 1fr}.cc-row{align-items:flex-start;flex-direction:column}}
     @media(max-width:460px){.cc-grid{grid-template-columns:1fr}}
+    .cc-reference-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+    .cc-reference-card{background:var(--paper,#fff);border:1px solid var(--line);border-radius:12px;padding:16px}
+    .cc-reference-card h3{font-size:15px;margin:0 0 8px}
+    .cc-reference-list{display:grid;gap:7px;margin-top:12px}
+    .cc-reference-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px;border-top:1px solid var(--line);font-size:11px}
+    .cc-reference-item small{display:block;color:var(--muted);margin-top:3px}
+    .cc-reference-item button{flex:none}
+    @media(max-width:650px){.cc-reference-grid{grid-template-columns:1fr}}
+
   `;
   document.head.appendChild(style);
 
@@ -55,6 +64,7 @@
     addPage("analytics","Admin analytics","Campus service trends and exportable ticket data.");
     addPage("lostfound","Campus Lost & Found","Report or browse lost and found belongings.");
     addPage("notices","Notice board","Campus announcements and service updates.");
+    if(profile.role==="admin"&&!$("ccReferenceAdmin")){const box=document.createElement("article");box.id="ccReferenceAdmin";box.className="cc-panel";box.innerHTML="<h3>Ticket setup</h3><p class=\"cc-muted\">Manage ticket categories, subcategories and campus locations.</p>";$("managementPage").querySelector(".management-grid").after(box);}
     const top=document.querySelector(".top-actions");
     if(!$("ccNotificationBell")){const bell=document.createElement("button");bell.id="ccNotificationBell";bell.className="cc-bell";bell.type="button";bell.innerHTML='Notifications <span id="ccNotificationCount" class="cc-count">0</span>';top.insertBefore(bell,top.firstChild);}
     if(!$("ccThemeToggle")){const b=document.createElement("button");b.id="ccThemeToggle";b.className="cc-bell";b.type="button";b.textContent="◐ Theme";top.insertBefore(b,top.firstChild);}
@@ -65,6 +75,43 @@
       ["performance","analytics"].forEach(id=>document.querySelector('[data-cc-view="'+id+'"]').classList.add("hidden"));
     }
     document.querySelectorAll('[data-cc-view="lostfound"],[data-cc-view="notices"]').forEach(x=>x.classList.remove("hidden"));
+  }
+
+  // F1/F2 reference data is loaded once per signed-in workspace.
+  let ccCategories=[],ccLocations=[];
+  const safeText=value=>String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+  const locationLabel=x=>[x.building,x.floor,x.room,x.label].filter(Boolean).join(" · ");
+  async function loadReferenceData(){
+    const [{data:cats,error:catError},{data:locs,error:locError}]=await Promise.all([
+      db.from("ticket_categories").select("id,name,parent_id,department_id,is_active").order("name"),
+      db.from("campus_locations").select("id,building,floor,room,label,is_active").order("building")
+    ]);
+    if(catError)throw catError;if(locError)throw locError;
+    ccCategories=cats||[];ccLocations=locs||[];
+    renderTicketReferenceSelects();if(profile.role==="admin")renderReferenceAdmin();
+  }
+  function renderTicketReferenceSelects(){
+    const parent=$("ticketCategory"),sub=$("ticketSubcategory"),loc=$("ticketLocation");if(!parent||!sub||!loc)return;
+    const roots=ccCategories.filter(c=>!c.parent_id&&c.is_active);
+    parent.innerHTML='<option value="">Select category</option>'+roots.map(c=>'<option value="'+c.id+'">'+safeText(c.name)+'</option>').join("");
+    sub.innerHTML='<option value="">Select subcategory (optional)</option>';
+    loc.innerHTML='<option value="">Select building / floor / room</option>'+ccLocations.filter(l=>l.is_active).map(l=>'<option value="'+l.id+'">'+safeText(locationLabel(l))+'</option>').join("")+'<option value="__other__">Other / not listed</option>';
+    $("ticketLocationOther")?.classList.add("hidden");
+    parent.onchange=()=>{const root=roots.find(c=>c.id===parent.value);sub.innerHTML='<option value="">No subcategory</option>'+ccCategories.filter(c=>c.is_active&&c.parent_id===parent.value).map(c=>'<option value="'+c.id+'">'+safeText(c.name)+'</option>').join("");if(root?.department_id)$("ticketDepartment").value=root.department_id;};
+    sub.onchange=()=>{const selected=ccCategories.find(c=>c.id===sub.value);if(selected?.department_id)$("ticketDepartment").value=selected.department_id;};
+    loc.onchange=()=>{$("ticketLocationOther")?.classList.toggle("hidden",loc.value!=="__other__");};
+  }
+  function renderReferenceAdmin(){
+    const host=$("ccReferenceAdmin");if(!host||profile.role!=="admin")return;
+    const roots=ccCategories.filter(c=>!c.parent_id&&c.is_active);
+    host.innerHTML='<div class="cc-reference-grid">'+
+      '<section class="cc-reference-card"><h3>Ticket categories & subcategories</h3><form id="ccCategoryForm" class="cc-form"><input id="ccCategoryName" maxlength="100" required placeholder="Category / subcategory name"><select id="ccCategoryParent"><option value="">Top-level category</option>'+roots.map(c=>'<option value="'+c.id+'">Subcategory of '+safeText(c.name)+'</option>').join("")+'</select><select id="ccCategoryDepartment"><option value="">No linked department</option>'+departments.map(d=>'<option value="'+d.id+'">'+safeText(d.name)+'</option>').join("")+'</select><button class="btn btn-primary">Add category</button></form><div class="cc-reference-list">'+ccCategories.map(c=>'<div class="cc-reference-item"><span>'+safeText(c.name)+'<small>'+(c.parent_id?'Subcategory':'Main category')+(c.is_active?' · Active':' · Inactive')+'</small></span><button class="table-action" data-cc-category-toggle="'+c.id+'">'+(c.is_active?'Deactivate':'Activate')+'</button></div>').join("")+'</div></section>'+
+      '<section class="cc-reference-card"><h3>Campus locations</h3><form id="ccLocationForm" class="cc-form"><input id="ccLocationBuilding" maxlength="120" required placeholder="Building / block"><input id="ccLocationFloor" maxlength="60" placeholder="Floor (optional)"><input id="ccLocationRoom" maxlength="60" placeholder="Room / lab (optional)"><input id="ccLocationLabel" maxlength="120" placeholder="Extra description (optional)"><button class="btn btn-primary">Add location</button></form><div class="cc-reference-list">'+ccLocations.map(l=>'<div class="cc-reference-item"><span>'+safeText(locationLabel(l))+(l.is_active?' · Active':' · Inactive')+'</span><button class="table-action" data-cc-location-toggle="'+l.id+'">'+(l.is_active?'Deactivate':'Activate')+'</button></div>').join("")+'</div></section></div>';
+    $("ccCategoryForm").addEventListener("submit",async ev=>{ev.preventDefault();const name=$("ccCategoryName").value.trim(),parent_id=$("ccCategoryParent").value||null,department_id=$("ccCategoryDepartment").value||null;const {error}=await db.from("ticket_categories").insert({name,parent_id,department_id});if(error){toast(error.message,true);return}toast("Category added.");await loadReferenceData();});
+    $("ccLocationForm").addEventListener("submit",async ev=>{ev.preventDefault();const building=$("ccLocationBuilding").value.trim(),floor=$("ccLocationFloor").value.trim()||null,room=$("ccLocationRoom").value.trim()||null,label=$("ccLocationLabel").value.trim()||null;const {error}=await db.from("campus_locations").insert({building,floor,room,label});if(error){toast(error.message,true);return}toast("Campus location added.");await loadReferenceData();});
+  }
+  async function toggleReference(table,id,active){
+    const {error}=await db.from(table).update({is_active:!active}).eq("id",id);if(error){toast(error.message,true);return}toast(active?"Item deactivated.":"Item activated.");await loadReferenceData();
   }
   async function loadNotifications(){
     const {data,error}=await db.from("notifications").select("*").order("created_at",{ascending:false}).limit(30);
@@ -205,7 +252,7 @@
   async function init(){
     if(!db||!profile||cc.ready)return;cc.ready=true;addWorkspace();
     const pref=localStorage.getItem("campusconnect-theme");if(pref==="dark")document.body.classList.add("cc-dark");
-    await Promise.all([loadNotifications(),loadCanned()]);
+    await Promise.all([loadNotifications(),loadCanned(),loadReferenceData()]);
     renderAdvancedQueue();
     if(!$("ccSlaSummary")){
       const card=document.createElement("article");card.id="ccSlaSummary";card.className="stat-card staff-admin-only";
@@ -230,6 +277,10 @@
       if(e.target.closest("#ccAddNote")){addInternalNote();return}
       if(e.target.closest("#ccReopenTicket")){reopenSelected();return}
       if(e.target.closest("#ccAddCanned")){addCanned();return}
+      const ce=e.target.closest("[data-cc-category-edit]");if(ce){const item=ccCategories.find(x=>x.id===ce.dataset.ccCategoryEdit);if(item){const name=prompt("Rename category",item.name);if(name&&name.trim()){const {error}=await db.from("ticket_categories").update({name:name.trim()}).eq("id",item.id);if(error)toast(error.message,true);else{toast("Category renamed.");await loadReferenceData();}}}return}
+      const le=e.target.closest("[data-cc-location-edit]");if(le){const item=ccLocations.find(x=>x.id===le.dataset.ccLocationEdit);if(item){const label=prompt("Update location label",item.label||"");if(label!==null){const {error}=await db.from("campus_locations").update({label:label.trim()||null}).eq("id",item.id);if(error)toast(error.message,true);else{toast("Location label updated.");await loadReferenceData();}}}return}
+      const ct=e.target.closest("[data-cc-category-toggle]");if(ct){const item=ccCategories.find(x=>x.id===ct.dataset.ccCategoryToggle);if(item)await toggleReference("ticket_categories",item.id,item.is_active);return}
+      const lt=e.target.closest("[data-cc-location-toggle]");if(lt){const item=ccLocations.find(x=>x.id===lt.dataset.ccLocationToggle);if(item)await toggleReference("campus_locations",item.id,item.is_active);return}
       if(e.target.closest("#ccExportCsv")){exportCsv();return}
     });
     document.addEventListener("change",e=>{
