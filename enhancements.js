@@ -74,6 +74,7 @@
     if(profile.role==="admin"&&!$("ccAvailabilityAdmin")){const panel=document.createElement("div");panel.id="ccAvailabilityAdmin";document.querySelector("#managementPage .management-grid").after(panel);}
     if(profile.role==="admin"&&!$("ccScheduleAdmin")){const panel=document.createElement("div");panel.id="ccScheduleAdmin";$("ccAvailabilityAdmin").after(panel);}
     if(profile.role==="admin"&&!$("ccTemplateAdmin")){const panel=document.createElement("div");panel.id="ccTemplateAdmin";$("ccScheduleAdmin").after(panel);}
+    if(profile.role==="admin"&&!$("ccRecurringIssues")){const panel=document.createElement("div");panel.id="ccRecurringIssues";$("ccTemplateAdmin").after(panel);}
     if(roleStaff()) {
       document.querySelector('[data-cc-view="performance"]').classList.remove("hidden");
       if(profile.role==="admin"){document.querySelector('[data-cc-view="analytics"]').classList.remove("hidden");}
@@ -200,6 +201,17 @@
     recognition.onerror=event=>toast("Voice input: "+event.error,true);
     recognition.onend=()=>{if(button){button.disabled=false;button.textContent=lang==="hi-IN"?"🎙 Hindi voice":"🎙 English voice"}};
     recognition.start();
+  }
+  async function loadRecurringIssues(){
+    const host=$("ccRecurringIssues");if(!host||profile?.role!=="admin")return;
+    const {data,error}=await db.from("campusconnect_recurring_issues").select("*").limit(20);
+    if(error){host.innerHTML='<p class="cc-muted">Recurring issue analysis unavailable: '+esc(error.message)+'</p>';return}
+    host.innerHTML='<div class="cc-panel"><h3>Recurring campus issues</h3>'+((data||[]).map(x=>'<div class="cc-row"><div><b>'+esc(x.category||"Uncategorised")+'</b><small class="cc-muted">'+esc(x.location||"Location not recorded")+' · '+esc(x.department||"No department")+'</small></div><span class="cc-tag">'+x.ticket_count+' tickets / 30 days</span></div>').join("")||'<p class="cc-muted">No recurring issues detected in the last 30 days.</p>')+'</div>';
+  }
+  async function mergeSelectedTicket(){
+    const source=selectedTicket?.id,target=$("ccMergeTarget")?.value;if(!source||!target||source===target){toast("Choose another ticket to merge into.",true);return}
+    const {error}=await db.rpc("campusconnect_merge_ticket",{source_ticket_id:source,target_ticket_id:target});
+    if(error){toast(error.message,true);return}toast("Ticket merged successfully.");$("detailModal").classList.add("hidden");await loadTickets();
   }
   async function loadNotifications(){
     const {data,error}=await db.from("notifications").select("*").order("created_at",{ascending:false}).limit(30);
@@ -350,13 +362,13 @@
     $("pageTitle").textContent=({performance:"Staff performance",analytics:"Admin analytics",lostfound:"Lost & Found",notices:"Notice board",emergency:"Emergency queue"})[view];
     $("pageEyebrow").textContent="CAMPUS OPERATIONS";
     $("sidebar").classList.remove("open");
-    if(view==="performance")renderPerformance();if(view==="analytics")renderAnalytics();if(view==="lostfound")loadLostFound();if(view==="notices")loadNotices();if(view==="emergency")renderEmergencyQueue();
+    if(view==="performance")renderPerformance();if(view==="analytics"){renderAnalytics();loadRecurringIssues();}if(view==="lostfound")loadLostFound();if(view==="notices")loadNotices();if(view==="emergency")renderEmergencyQueue();
   }
   async function init(){
     if(!db||!profile||cc.ready)return;cc.ready=true;addWorkspace();
     const pref=localStorage.getItem("campusconnect-theme");if(pref==="dark")document.body.classList.add("cc-dark");
     await Promise.all([loadNotifications(),loadCanned(),loadReferenceData(),loadTicketTemplates()]);
-    if(profile.role==="staff")await loadMyStaffStatus();if(profile.role==="admin"){await renderAvailabilityAdmin();await renderScheduleAdmin();renderTicketTemplateAdmin();}
+    if(profile.role==="staff")await loadMyStaffStatus();if(profile.role==="admin"){await renderAvailabilityAdmin();await renderScheduleAdmin();renderTicketTemplateAdmin();await loadRecurringIssues();}
     renderAdvancedQueue();
     if(!$("ccSlaSummary")){
       const card=document.createElement("article");card.id="ccSlaSummary";card.className="stat-card staff-admin-only";
@@ -388,6 +400,7 @@
       const scheduleDelete=e.target.closest("[data-cc-schedule-delete]");if(scheduleDelete){deleteStaffSchedule(scheduleDelete.dataset.ccScheduleDelete);return}
       const templateToggle=e.target.closest("[data-cc-template-toggle]");if(templateToggle){toggleTicketTemplate(templateToggle.dataset.ccTemplateToggle);return}
       const voice=e.target.closest("[data-voice-lang]");if(voice){startVoiceInput(voice.dataset.voiceLang);return}
+      if(e.target.closest("#ccMergeTicket")){mergeSelectedTicket();return}
       if(e.target.closest("#ccExportCsv")){exportCsv();return}
     });
     document.addEventListener("change",e=>{
@@ -406,6 +419,10 @@
       (can?'<div class="cc-row"><div><b>Internal staff notes</b><p>Visible to staff and administrators only.</p></div></div><div id="ccNotesList"><p class="cc-muted">Loading notes…</p></div><textarea id="ccInternalNote" maxlength="3000" placeholder="Add a private internal note" style="width:100%;border:1px solid var(--line);border-radius:8px;padding:10px"></textarea><button class="btn btn-primary" id="ccAddNote" type="button">Save internal note</button><div class="cc-row"><b>Manage saved replies</b></div><select id="ccCannedSelect" style="width:100%;padding:9px;border:1px solid var(--line);border-radius:8px"><option value="">Insert a saved response…</option></select>'+(profile.role==="admin"?'<div class="cc-form"><input id="ccCannedTitle" placeholder="New response title"><textarea id="ccCannedBody" placeholder="Response text"></textarea><button class="btn btn-quiet" type="button" id="ccAddCanned">Save canned response</button></div>':""):"")+
       (profile.role==="student"&&["Resolved","Closed"].includes(t.status)?'<button class="btn btn-primary" id="ccReopenTicket" type="button">Reopen this ticket</button>':"");
       $("detailContent").appendChild(box);
+      if(profile.role==="admin"){
+        const {data:mergeTargets,error:mergeError}=await db.from("tickets").select("id,ticket_no,title").neq("id",t.id).is("merged_into",null).order("created_at",{ascending:false}).limit(100);
+        if(!mergeError){const mergeBox=document.createElement("div");mergeBox.className="cc-panel";mergeBox.innerHTML='<h3>Merge duplicate ticket</h3><select id="ccMergeTarget" style="width:100%;padding:9px;border:1px solid var(--line);border-radius:8px"><option value="">Choose destination ticket</option>'+(mergeTargets||[]).map(x=>'<option value="'+x.id+'">'+esc(x.ticket_no)+' · '+esc(x.title)+'</option>').join("")+'</select><button class="btn btn-primary" id="ccMergeTicket" type="button">Merge into selected ticket</button><p class="cc-muted">This ticket will be closed and linked to the destination; the original record is retained.</p>';$("detailContent").appendChild(mergeBox);}
+      }
       if(can){loadInternalNotes(t.id);loadCanned();}
     };
     const originalGo=goView;
