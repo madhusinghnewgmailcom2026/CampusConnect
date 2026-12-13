@@ -1,6 +1,6 @@
 /* CampusConnect roadmap enhancements: Features 2-13. */
 (() => {
-  const cc = { ready:false, notifications:[], notes:[], canned:[], dark:false };
+  const cc = { ready:false, eventsBound:false, hooksBound:false, notifications:[], notes:[], canned:[], dark:false, interval:null, channel:null };
   const roleStaff = () => ["staff","admin"].includes(profile?.role);
   const active = t => !["Resolved","Closed"].includes(t.status);
   const hours = p => p==="High"||p==="Critical"?4:p==="Low"?72:24;
@@ -80,24 +80,26 @@
     addPage("emergency","Emergency queue","Immediate safety and campus incidents requiring attention.");
     addPage("statuspage","Campus service status","Live operational status of campus services.");
     addPage("datatools","Data export and import","Administrator backup and historical ticket import tools.");
-    if(profile.role==="admin"&&!$("ccReferenceAdmin")){const box=document.createElement("article");box.id="ccReferenceAdmin";box.className="cc-panel";box.innerHTML="<h3>Ticket setup</h3><p class=\"cc-muted\">Manage ticket categories, subcategories and campus locations.</p>";$("managementPage").querySelector(".management-grid").after(box);}
-    const top=document.querySelector(".top-actions");
-    if(!$("ccNotificationBell")){const bell=document.createElement("button");bell.id="ccNotificationBell";bell.className="cc-bell";bell.type="button";bell.innerHTML='Notifications <span id="ccNotificationCount" class="cc-count">0</span>';top.insertBefore(bell,top.firstChild);}
-    if(!$("ccThemeToggle")){const b=document.createElement("button");b.id="ccThemeToggle";b.className="cc-bell";b.type="button";b.textContent="◐ Theme";top.insertBefore(b,top.firstChild);}
-    if(profile.role==="staff"&&!$("ccStaffStatus")){const wrap=document.createElement("label");wrap.className="cc-status-wrap";wrap.innerHTML='<span class="cc-muted">Availability</span><select id="ccStaffStatus" aria-label="Set staff availability"><option value="available">Available</option><option value="busy">Busy</option><option value="on_leave">On leave</option></select>';top.insertBefore(wrap,top.firstChild);}
-    if(profile.role==="admin"&&!$("ccAvailabilityAdmin")){const panel=document.createElement("div");panel.id="ccAvailabilityAdmin";document.querySelector("#managementPage .management-grid").after(panel);}
-    if(profile.role==="admin"&&!$("ccScheduleAdmin")){const panel=document.createElement("div");panel.id="ccScheduleAdmin";$("ccAvailabilityAdmin").after(panel);}
-    if(profile.role==="admin"&&!$("ccTemplateAdmin")){const panel=document.createElement("div");panel.id="ccTemplateAdmin";$("ccScheduleAdmin").after(panel);}
-    if(profile.role==="admin"&&!$("ccRecurringIssues")){const panel=document.createElement("div");panel.id="ccRecurringIssues";$("ccTemplateAdmin").after(panel);}
-    if(roleStaff()) {
-      document.querySelector('[data-cc-view="performance"]').classList.remove("hidden");
-      if(profile.role==="admin"){document.querySelector('[data-cc-view="analytics"]').classList.remove("hidden");document.querySelector('[data-cc-view="datatools"]').classList.remove("hidden");}
-      document.querySelector('[data-cc-view="emergency"]').classList.remove("hidden");
-    } else {
-      ["performance","analytics","emergency","datatools"].forEach(id=>document.querySelector('[data-cc-view="'+id+'"]').classList.add("hidden"));
+    const managementGrid=document.querySelector("#managementPage .management-grid");
+    if(managementGrid&&!$("ccReferenceAdmin")){
+      const box=document.createElement("article");box.id="ccReferenceAdmin";box.className="cc-panel admin-only";
+      box.innerHTML="<h3>Ticket setup</h3><p class=\"cc-muted\">Manage ticket categories, subcategories and campus locations.</p>";
+      managementGrid.after(box);
     }
-    document.querySelectorAll('[data-cc-view="lostfound"],[data-cc-view="notices"]').forEach(x=>x.classList.remove("hidden"));
+    const top=document.querySelector(".top-actions");
+    if(top&&!$("ccNotificationBell")){const bell=document.createElement("button");bell.id="ccNotificationBell";bell.className="cc-bell";bell.type="button";bell.innerHTML='Notifications <span id="ccNotificationCount" class="cc-count">0</span>';top.insertBefore(bell,top.firstChild);}
+    if(top&&!$("ccThemeToggle")){const b=document.createElement("button");b.id="ccThemeToggle";b.className="cc-bell";b.type="button";b.textContent="◐ Theme";top.insertBefore(b,top.firstChild);}
+    if(top&&!$("ccStaffStatus")){
+      const wrap=document.createElement("label");wrap.className="cc-status-wrap staff-only";
+      wrap.innerHTML='<span class="cc-muted">Availability</span><select id="ccStaffStatus" aria-label="Set staff availability"><option value="available">Available</option><option value="busy">Busy</option><option value="on_leave">On leave</option></select>';
+      top.insertBefore(wrap,top.firstChild);
+    }
+    if(managementGrid&&!$("ccAvailabilityAdmin")){const panel=document.createElement("div");panel.id="ccAvailabilityAdmin";panel.className="admin-only";managementGrid.after(panel);}
+    if(!$("ccScheduleAdmin")){const panel=document.createElement("div");panel.id="ccScheduleAdmin";panel.className="admin-only";$("ccAvailabilityAdmin")?.after(panel);}
+    if(!$("ccTemplateAdmin")){const panel=document.createElement("div");panel.id="ccTemplateAdmin";panel.className="admin-only";$("ccScheduleAdmin")?.after(panel);}
+    if(!$("ccRecurringIssues")){const panel=document.createElement("div");panel.id="ccRecurringIssues";panel.className="admin-only";$("ccTemplateAdmin")?.after(panel);}
     mountSettingsMenu();
+    syncRoleNavigation();
   }
 
   function mountSettingsMenu(){
@@ -394,7 +396,7 @@
   }
   function notificationPanel(){
     let host=$("ccNotificationPanel");
-    if(!host){host=document.createElement("div");host.id="ccNotificationPanel";host.className="cc-panel";host.style.cssText="position:fixed;right:18px;top:76px;z-index:25;width:min(390px,calc(100vw - 28px));max-height:70vh;overflow:auto;box-shadow:0 15px 45px #1114";document.body.appendChild(host);}
+    if(!host){host=document.createElement("div");host.id="ccNotificationPanel";host.className="cc-panel hidden";host.style.cssText="position:fixed;right:18px;top:76px;z-index:25;width:min(390px,calc(100vw - 28px));max-height:70vh;overflow:auto;box-shadow:0 15px 45px #1114";document.body.appendChild(host);}
     host.innerHTML='<div class="cc-row"><b>Notifications</b><button class="table-action" id="ccMarkAll">Mark all read</button></div>'+
       (cc.notifications.length?cc.notifications.map(n=>'<div class="cc-row" data-cc-notification="'+n.id+'"><div><b>'+esc(n.title)+'</b><p>'+esc(n.message)+'</p><small class="cc-muted">'+dateTime(n.created_at)+(n.is_read?"":" · New")+'</small></div></div>').join(""):'<p class="cc-muted">You are all caught up.</p>');
     host.classList.toggle("hidden");
@@ -406,27 +408,45 @@
     return '<span class="'+(overdue?'cc-overdue':'cc-muted')+'">'+(overdue?'OVERDUE · ':'')+remaining(t.sla_deadline)+'</span>';
   }
   function renderAdvancedQueue(){
-    const root=$("ticketsPage");if(!root||$("ccAdvancedFilters"))return;
-    const filters=document.createElement("div");filters.id="ccAdvancedFilters";filters.className="cc-toolbar";
-    filters.innerHTML='<input id="ccSearchAll" placeholder="Search ticket, student name or email"><select id="ccSort"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="priority">Priority</option><option value="sla">SLA deadline</option></select><input id="ccFromDate" type="date" aria-label="From date"><input id="ccToDate" type="date" aria-label="To date"><select id="ccDepartmentFilter"><option value="">All departments</option>'+departments.map(d=>'<option value="'+d.id+'">'+esc(d.name)+'</option>').join("")+'</select>';
-    root.querySelector(".toolbar").after(filters);
-    const saved=document.createElement("div");saved.id="ccSavedFilterBar";saved.className="cc-toolbar";saved.innerHTML='<select id="ccSavedFilterSelect"><option value="">Saved views…</option></select><button class="table-action" id="ccApplySavedFilter" type="button">Apply view</button><button class="table-action" id="ccDeleteSavedFilter" type="button">Delete view</button><button class="table-action" id="ccSaveCurrentFilter" type="button">Save current filters</button>';filters.after(saved);
-    if(roleStaff()){const bulk=document.createElement("div");bulk.id="ccBulkActions";bulk.className="cc-toolbar cc-bulk-actions";bulk.innerHTML='<label><input type="checkbox" id="ccBulkAll"> Select all visible</label><select id="ccBulkStatus"><option value="">Keep status</option><option>Open</option><option>Assigned</option><option>In Progress</option><option>Resolved</option><option>Closed</option></select><select id="ccBulkPriority"><option value="">Keep priority</option><option>Low</option><option>Medium</option><option>High</option><option>Critical</option></select><select id="ccBulkAssignee"><option value="__unchanged__">Keep assignee</option><option value="__unassigned__">Unassign</option></select><button class="btn btn-primary" id="ccBulkApply" type="button">Apply to selected</button><span id="ccBulkCount" class="cc-muted">0 selected</span>';root.querySelector(".table-panel").before(bulk);
-    ["ccSearchAll","ccSort","ccFromDate","ccToDate","ccDepartmentFilter"].forEach(id=>$(id).addEventListener("input",renderQueueWithSla));
-    $("ccBulkAll").addEventListener("change",()=>{document.querySelectorAll(".cc-bulk-ticket").forEach(x=>x.checked=$("ccBulkAll").checked);updateBulkCount()});
-    $("ccBulkApply").addEventListener("click",applyBulkActions);
-    db.from("profiles").select("id,full_name,email").in("role",["staff","admin"]).order("full_name").then(({data,error})=>{if(!error)$("ccBulkAssignee").innerHTML='<option value="__unchanged__">Keep assignee</option><option value="__unassigned__">Unassign</option>'+(data||[]).map(p=>'<option value="'+p.id+'">'+esc(p.full_name||p.email||"Staff")+"</option>").join("")});
+    const root=$("ticketsPage");if(!root)return;
+    let filters=$("ccAdvancedFilters");
+    if(!filters){
+      filters=document.createElement("div");filters.id="ccAdvancedFilters";filters.className="cc-toolbar";
+      filters.innerHTML='<input id="ccSearchAll" placeholder="Search ticket, student name or email"><select id="ccSort"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="priority">Priority</option><option value="sla">SLA deadline</option></select><input id="ccFromDate" type="date" aria-label="From date"><input id="ccToDate" type="date" aria-label="To date"><select id="ccDepartmentFilter"><option value="">All departments</option>'+departments.map(d=>'<option value="'+d.id+'">'+esc(d.name)+'</option>').join("")+'</select>';
+      root.querySelector(".toolbar")?.after(filters);
     }
-    loadSavedFilters();$("ccSaveCurrentFilter").addEventListener("click",saveCurrentFilter);$("ccApplySavedFilter").addEventListener("click",applySavedFilter);$("ccDeleteSavedFilter").addEventListener("click",deleteSavedFilter);
-    renderQueueWithSla();
+    let saved=$("ccSavedFilterBar");
+    if(!saved){
+      saved=document.createElement("div");saved.id="ccSavedFilterBar";saved.className="cc-toolbar";
+      saved.innerHTML='<select id="ccSavedFilterSelect"><option value="">Saved views…</option></select><button class="table-action" id="ccApplySavedFilter" type="button">Apply view</button><button class="table-action" id="ccDeleteSavedFilter" type="button">Delete view</button><button class="table-action" id="ccSaveCurrentFilter" type="button">Save current filters</button>';
+      filters.after(saved);
+    }
+    ["ccSearchAll","ccSort","ccFromDate","ccToDate","ccDepartmentFilter"].forEach(id=>{
+      const el=$(id);if(el&&el.dataset.ccBound!=="true"){el.addEventListener("input",renderQueueWithSla);el.dataset.ccBound="true";}
+    });
+    if(roleStaff()&&!$("ccBulkActions")){
+      const bulk=document.createElement("div");bulk.id="ccBulkActions";bulk.className="cc-toolbar cc-bulk-actions";
+      bulk.innerHTML='<label><input type="checkbox" id="ccBulkAll"> Select all visible</label><select id="ccBulkStatus"><option value="">Keep status</option><option>Open</option><option>Assigned</option><option>In Progress</option><option>Resolved</option><option>Closed</option></select><select id="ccBulkPriority"><option value="">Keep priority</option><option>Low</option><option>Medium</option><option>High</option><option>Critical</option></select><select id="ccBulkAssignee"><option value="__unchanged__">Keep assignee</option><option value="__unassigned__">Unassign</option></select><button class="btn btn-primary" id="ccBulkApply" type="button">Apply to selected</button><span id="ccBulkCount" class="cc-muted">0 selected</span>';
+      root.querySelector(".table-panel")?.before(bulk);
+      $("ccBulkAll").addEventListener("change",()=>{document.querySelectorAll(".cc-bulk-ticket").forEach(x=>x.checked=$("ccBulkAll").checked);updateBulkCount()});
+      $("ccBulkApply").addEventListener("click",applyBulkActions);
+      db.from("profiles").select("id,full_name,email").in("role",["staff","admin"]).order("full_name").then(({data,error})=>{
+        const select=$("ccBulkAssignee");if(!error&&select)select.innerHTML='<option value="__unchanged__">Keep assignee</option><option value="__unassigned__">Unassign</option>'+(data||[]).map(p=>'<option value="'+p.id+'">'+esc(p.full_name||p.email||"Staff")+"</option>").join("");
+      });
+    }else if(!roleStaff()&&$("ccBulkActions"))$("ccBulkActions").remove();
+    if($("ccSaveCurrentFilter")&&$("ccSaveCurrentFilter").dataset.ccBound!=="true"){
+      $("ccSaveCurrentFilter").addEventListener("click",saveCurrentFilter);$("ccApplySavedFilter").addEventListener("click",applySavedFilter);$("ccDeleteSavedFilter").addEventListener("click",deleteSavedFilter);
+      $("ccSaveCurrentFilter").dataset.ccBound="true";
+    }
+    loadSavedFilters();renderQueueWithSla();
   }
   let savedFilters=[];
-  async function loadSavedFilters(){const {data,error}=await db.from("saved_filters").select("id,name,filter_json").order("name");if(error){console.warn("Saved filters:",error.message);return}savedFilters=data||[];$("ccSavedFilterSelect").innerHTML='<option value="">Saved views…</option>'+savedFilters.map(f=>'<option value="'+f.id+'">'+esc(f.name)+'</option>').join("")}
+  async function loadSavedFilters(){const select=$("ccSavedFilterSelect");if(!select)return;const {data,error}=await db.from("saved_filters").select("id,name,filter_json").order("name");if(error){console.warn("Saved filters:",error.message);return}savedFilters=data||[];select.innerHTML='<option value="">Saved views…</option>'+savedFilters.map(f=>'<option value="'+f.id+'">'+esc(f.name)+'</option>').join("")}
   async function saveCurrentFilter(){const name=prompt("Name this saved view");if(!name||!name.trim())return;const filter_json={search:$("ccSearchAll").value,status:$("statusFilter").value,priority:$("priorityFilter").value,department:$("ccDepartmentFilter").value,from:$("ccFromDate").value,to:$("ccToDate").value,sort:$("ccSort").value};const {error}=await db.from("saved_filters").insert({user_id:currentUser.id,name:name.trim(),filter_json});if(error){toast(error.message,true);return}toast("View saved.");await loadSavedFilters()}
   function applySavedFilter(){const f=savedFilters.find(x=>x.id===$("ccSavedFilterSelect").value);if(!f)return;const v=f.filter_json||{};$("ccSearchAll").value=v.search||"";$("statusFilter").value=v.status||"";$("priorityFilter").value=v.priority||"";$("ccDepartmentFilter").value=v.department||"";$("ccFromDate").value=v.from||"";$("ccToDate").value=v.to||"";$("ccSort").value=v.sort||"newest";renderQueueWithSla()}
   async function deleteSavedFilter(){const id=$("ccSavedFilterSelect").value;if(!id)return;const {error}=await db.from("saved_filters").delete().eq("id",id);if(error){toast(error.message,true);return}toast("Saved view deleted.");await loadSavedFilters()}
   function updateBulkCount(){const n=document.querySelectorAll(".cc-bulk-ticket:checked").length;if($("ccBulkCount"))$("ccBulkCount").textContent=n+" selected";}
-  async function applyBulkActions(){const ids=[...document.querySelectorAll(".cc-bulk-ticket:checked")].map(x=>x.value);if(!ids.length){toast("Select at least one ticket.",true);return}const updates={};if($("ccBulkStatus").value)updates.status=$("ccBulkStatus").value;if($("ccBulkPriority").value)updates.priority=$("ccBulkPriority").value;const assignee=$("ccBulkAssignee").value;if(assignee==="__unassigned__")updates.assigned_to=null;else if(assignee!=="__unchanged__")updates.assigned_to=assignee;if(!Object.keys(updates).length){toast("Choose at least one bulk change.",true);return}const button=$("ccBulkApply");button.disabled=true;try{const {error}=await db.from("tickets").update(updates).in("id",ids);if(error)throw error;toast("Updated "+ids.length+" ticket(s).");await loadTickets();$("ccBulkAll").checked=false;$("ccBulkStatus").value="";$("ccBulkPriority").value="";$("ccBulkAssignee").value="__unchanged__"}catch(err){toast(err.message||"Bulk update failed.",true)}finally{button.disabled=false}}
+  async function applyBulkActions(){if(!roleStaff()){toast("Staff access required.",true);return}const ids=[...document.querySelectorAll(".cc-bulk-ticket:checked")].map(x=>x.value);if(!ids.length){toast("Select at least one ticket.",true);return}const updates={};if($("ccBulkStatus").value)updates.status=$("ccBulkStatus").value;if($("ccBulkPriority").value)updates.priority=$("ccBulkPriority").value;const assignee=$("ccBulkAssignee").value;if(assignee==="__unassigned__")updates.assigned_to=null;else if(assignee!=="__unchanged__")updates.assigned_to=assignee;if(!Object.keys(updates).length){toast("Choose at least one bulk change.",true);return}const button=$("ccBulkApply");button.disabled=true;try{const {error}=await db.from("tickets").update(updates).in("id",ids);if(error)throw error;toast("Updated "+ids.length+" ticket(s).");await loadTickets();$("ccBulkAll").checked=false;$("ccBulkStatus").value="";$("ccBulkPriority").value="";$("ccBulkAssignee").value="__unchanged__"}catch(err){toast(err.message||"Bulk update failed.",true)}finally{button.disabled=false}}
   const priorityRank={Critical:0,High:1,Medium:2,Low:3};
   function renderQueueWithSla(){
     if(!$("ticketRows")||!$("ccSearchAll"))return;
@@ -571,6 +591,7 @@
     document.querySelectorAll(".admin-only").forEach(el=>el.classList.toggle("hidden",role!=="admin"));
     document.querySelectorAll(".staff-admin-only").forEach(el=>el.classList.toggle("hidden",!["staff","admin"].includes(role)));
     document.querySelectorAll(".student-only").forEach(el=>el.classList.toggle("hidden",role!=="student"));
+    document.querySelectorAll(".staff-only").forEach(el=>el.classList.toggle("hidden",role!=="staff"));
     setOverviewToolbarVisibility(document.querySelector(".page:not(.hidden)")?.id?.replace(/Page$/,"")||"overview");
   }
   function showCcView(view){
@@ -604,14 +625,16 @@
       document.querySelector(".stats-grid").appendChild(card);
     }
     if(roleStaff())await escalateOverdue();
-    setInterval(()=>{renderQueueWithSla();const n=tickets.filter(t=>active(t)&&t.sla_deadline&&new Date(t.sla_deadline)<new Date()).length;if($("ccOverdueCount"))$("ccOverdueCount").textContent=n;},60000);
-    const noticeWidget=document.createElement("article");noticeWidget.id="ccNoticeWidget";noticeWidget.className="cc-panel";
+    if(!cc.interval)cc.interval=setInterval(()=>{renderQueueWithSla();const n=tickets.filter(t=>active(t)&&t.sla_deadline&&new Date(t.sla_deadline)<new Date()).length;if($("ccOverdueCount"))$("ccOverdueCount").textContent=n;},60000);
+    let noticeWidget=$("ccNoticeWidget");
+    if(!noticeWidget){noticeWidget=document.createElement("article");noticeWidget.id="ccNoticeWidget";noticeWidget.className="cc-panel";document.querySelector("#overviewPage .dashboard-grid")?.after(noticeWidget);}
     noticeWidget.innerHTML="<h3>Campus notices</h3><p class='cc-muted'>Loading announcements…</p>";
-    document.querySelector("#overviewPage .dashboard-grid").after(noticeWidget);
     db.from("announcements").select("id,title,body,is_urgent,created_at").order("created_at",{ascending:false}).limit(3).then(({data,error})=>{
       if(!error)noticeWidget.innerHTML="<h3>Campus notices</h3>"+((data||[]).map(n=>"<article class='cc-notice "+(n.is_urgent?"urgent":"")+"'><b>"+esc(n.title)+(n.is_urgent?" · URGENT":"")+"</b><p>"+esc(n.body)+"</p></article>").join("")||"<p class='cc-muted'>No current announcements.</p>")+"<button class='text-button' data-cc-view='notices'>View all notices →</button>";
     });
-    const channel=db.channel("campusconnect-notifications-"+currentUser.id).on("postgres_changes",{event:"*",schema:"public",table:"notifications",filter:"user_id=eq."+currentUser.id},()=>loadNotifications()).subscribe();
+    if(cc.channel){db.removeChannel(cc.channel);cc.channel=null;}
+    cc.channel=db.channel("campusconnect-notifications-"+currentUser.id).on("postgres_changes",{event:"*",schema:"public",table:"notifications",filter:"user_id=eq."+currentUser.id},()=>loadNotifications()).subscribe();
+    if(!cc.eventsBound){
     document.addEventListener("click",async e=>{
       const view=e.target.closest("[data-cc-view]");if(view){showCcView(view.dataset.ccView);return}
       if(e.target.closest("#ccNotificationBell")){notificationPanel();return}
@@ -646,6 +669,9 @@
       if(e.target.id==="ccCannedSelect"){const item=cc.canned.find(x=>x.id===e.target.value);if(item){const box=$("ticketCommentInput");box.value=(box.value?box.value+"\n\n":"")+item.body;box.focus();e.target.value=""}}
     });
     document.addEventListener("input",e=>{if(["ticketSearch","statusFilter","priorityFilter"].includes(e.target.id))renderQueueWithSla();if(["ticketTitle","ticketDescription"].includes(e.target.id))updateFaqSuggestions();if(e.target.id==="ticketLocationSearch")filterLocationOptions(e.target.value)});
+    cc.eventsBound=true;
+    }
+    if(!cc.hooksBound){
     const origOpen=openTicket;
     openTicket=async function(id){
       await origOpen(id);
@@ -677,6 +703,8 @@
     renderTicketTable=function(){oldRender();renderQueueWithSla()};
     const oldLoad=loadTickets;
     loadTickets=async function(){addSkeletons();await oldLoad();renderQueueWithSla();if($("performancePage")&&!$("performancePage").classList.contains("hidden"))renderPerformance();if($("emergencyPage")&&!$("emergencyPage").classList.contains("hidden"))renderEmergencyQueue();};
+    cc.hooksBound=true;
+    }
   }
   let lastClientErrorAt=0;
   function persistClientError(message,stack){
