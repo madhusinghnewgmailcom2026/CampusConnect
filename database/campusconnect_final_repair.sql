@@ -254,4 +254,12 @@ for delete to authenticated using(
 
 commit;
 
+-- Verification summary: expected 6 main categories, 24 standard subcategories and 4 active templates.
+select
+ (select count(*) from public.ticket_categories where parent_id is null and is_active) as active_main_categories,
+ (select count(*) from public.ticket_categories where parent_id is not null and is_active
+   and name in ('Not Working','Access / Login','Repair / Maintenance','Other')) as active_standard_subcategories,
+ (select count(*) from public.ticket_templates where is_active) as active_ticket_templates,
+ exists(select 1 from storage.buckets where id='campusconnect-uploads' and public=false) as private_upload_bucket_ready;
+
 -- After this migration: sign out and back in, then test each role with separate accounts.
