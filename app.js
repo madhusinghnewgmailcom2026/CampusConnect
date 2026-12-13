@@ -53,7 +53,53 @@ function renderKnowledge(){const term=($("kbSearch").value||"").toLowerCase();$(
 function goView(view){document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));$(view+"Page").classList.remove("hidden");document.querySelectorAll(".nav-item").forEach(n=>n.classList.toggle("active",n.dataset.view===view));const labels={overview:"Overview",tickets:profile?.role==="student"?"My Complaints":"Ticket queue",services:"Campus Services",profile:"My Profile",knowledge:"Knowledge base",management:"Management"};$("pageTitle").textContent=labels[view]||"Overview";$("pageEyebrow").textContent=view==="management"?"ADMINISTRATION":view==="profile"?"ACCOUNT":view==="services"?"STUDENT SERVICES":"CAMPUS OPERATIONS";$("sidebar").classList.remove("open");$("sidebarBackdrop")?.classList.remove("open");$("menuToggle")?.setAttribute("aria-expanded","false");if(view==="services")renderServiceDirectory();if(view==="profile")syncProfileView()}
 function openTicketModal(){if(profile?.role!=="student"){toast("Only student accounts can raise a new ticket.",true);return}$("ticketModal").classList.remove("hidden")}
 function closeTicketModal(){$("ticketModal").classList.add("hidden")}
-async function createTicket(e){e.preventDefault();if(profile?.role!=="student"){toast("Only student accounts can raise a new ticket.",true);return}if(!db)return;const files=fileList($("ticketAttachments"));try{validateMedia(files)}catch(err){toast(err.message,true);return}const chosenCategory=$("ticketSubcategory").value||$("ticketCategory").value;const chosenLocation=$("ticketLocation").value;const payload={title:$("ticketTitle").value.trim(),category:$("ticketCategory").selectedOptions[0]?.textContent||"",category_id:chosenCategory||null,department_id:$("ticketDepartment").value||null,priority:$("ticketUrgency").value,is_emergency:$("ticketEmergency").checked,location_id:chosenLocation&&chosenLocation!=="__other__"?chosenLocation:null,location:chosenLocation&&chosenLocation!=="__other__"?null:($("ticketLocationOther").value.trim()||null),description:$("ticketDescription").value.trim(),created_by:currentUser.id};const btn=$("createTicketSubmit");btn.disabled=true;try{const {data:duplicates,error:duplicateError}=await db.rpc("campusconnect_find_similar_tickets",{search_title:payload.title,search_description:payload.description});if(duplicateError)throw duplicateError;if(duplicates?.length){const match=duplicates[0];if(!confirm("A similar open ticket already exists: "+match.ticket_no+" — "+match.title+" ("+Math.round(match.score*100)+"% match). Submit another ticket anyway?"))return;}const {data:created,error}=await db.from("tickets").insert(payload).select("id").single();if(error)throw error;if(files.length){const attachments=await uploadTicketMedia(files,created.id);const {error:commentError}=await db.from("ticket_comments").insert({ticket_id:created.id,author_id:currentUser.id,body:"Attachments submitted with this request.",attachments});if(commentError)throw commentError}$("ticketForm").reset();$("ticketAttachmentNames").textContent="";closeTicketModal();toast("Ticket submitted successfully.");await loadTickets();goView("tickets")}catch(err){toast("Ticket submitted, but media upload failed: "+(err.message||"Please retry."),true);await loadTickets()}finally{btn.disabled=false}}
+async function createTicket(e){
+ e.preventDefault();
+ if(profile?.role!=="student"){toast("Only student accounts can raise a new ticket.",true);return}
+ if(!db||!currentUser)return;
+ const files=fileList($("ticketAttachments"));
+ try{validateMedia(files)}catch(err){toast(err.message,true);return}
+ const categorySelect=$("ticketCategory"),subcategorySelect=$("ticketSubcategory"),locationSelect=$("ticketLocation");
+ const categoryId=subcategorySelect?.value||categorySelect?.value||null;
+ const rootCategory=categorySelect?.selectedOptions?.[0]?.textContent||"";
+ const chosenLocation=locationSelect?.value||"";
+ const payload={
+  title:$("ticketTitle").value.trim(),category:rootCategory,category_id:categoryId,
+  department_id:$("ticketDepartment").value||null,priority:$("ticketUrgency").value,
+  is_emergency:$("ticketEmergency").checked,
+  location_id:chosenLocation&&chosenLocation!=="__other__"?chosenLocation:null,
+  location:chosenLocation&&chosenLocation!=="__other__"?null:($("ticketLocationOther").value.trim()||null),
+  description:$("ticketDescription").value.trim(),created_by:currentUser.id
+ };
+ if(!payload.title||!payload.description||!payload.category){toast("Please complete the title, category and description.",true);return}
+ const btn=$("createTicketSubmit");btn.disabled=true;
+ try{
+  // Similar-ticket detection is advisory. A missing RPC must not block ticket creation.
+  try{
+   const {data:duplicates,error:duplicateError}=await db.rpc("campusconnect_find_similar_tickets",{search_title:payload.title,search_description:payload.description});
+   if(duplicateError)console.warn("Duplicate check unavailable:",duplicateError.message);
+   else if(duplicates?.length){
+    const match=duplicates[0];
+    if(!confirm("A similar open ticket already exists: "+match.ticket_no+" — "+match.title+" ("+Math.round(match.score*100)+"% match). Submit another ticket anyway?"))return;
+   }
+  }catch(checkError){console.warn("Duplicate check skipped:",checkError)}
+  const {data:created,error}=await db.from("tickets").insert(payload).select("id").single();
+  if(error)throw new Error("Ticket could not be submitted: "+error.message);
+  $("ticketForm").reset();$("ticketAttachmentNames").textContent="";closeTicketModal();
+  let attachmentWarning="";
+  if(files.length){
+   try{
+    const attachments=await uploadTicketMedia(files,created.id);
+    const {error:commentError}=await db.from("ticket_comments").insert({ticket_id:created.id,author_id:currentUser.id,body:"Attachments submitted with this request.",attachments});
+    if(commentError)throw commentError;
+   }catch(mediaError){attachmentWarning=" Ticket was created, but its attachments could not be saved: "+(mediaError.message||"Please contact support.")}
+  }
+  toast("Ticket submitted successfully."+attachmentWarning,Boolean(attachmentWarning));
+  try{await loadTickets()}catch(refreshError){console.warn("Ticket list refresh failed:",refreshError);toast("Ticket was submitted. Refresh the page to update the list.",true)}
+  goView("tickets");
+ }catch(err){toast(err.message||"Ticket submission failed. Please try again.",true)}
+ finally{btn.disabled=false}
+}
 function openRatingModal(ticketId){const ticket=tickets.find(t=>String(t.id)===String(ticketId));if(profile.role!=="student"||!ticket||ticket.status!=="Resolved"||ticket.rating){toast("This ticket cannot be rated.",true);return}ratingTicketId=ticket.id;selectedRatingValue=0;$("ticketFeedback").value="";["csatSpeed","csatBehavior","csatQuality"].forEach(id=>$(id).value="");$("ratingHint").textContent="Select 1 to 5 stars";document.querySelectorAll("#ratingStars button").forEach(button=>{button.classList.remove("selected");button.setAttribute("aria-pressed","false")});$("ratingModal").classList.remove("hidden")}
 function closeRatingModal(){$("ratingModal").classList.add("hidden");ratingTicketId=null;selectedRatingValue=0}
 async function submitTicketRating(event){event.preventDefault();if(!ratingTicketId||!selectedRatingValue){toast("Please select a star rating.",true);return}const speed=Number($("csatSpeed").value),staff_behavior=Number($("csatBehavior").value),solution_quality=Number($("csatQuality").value);if(![speed,staff_behavior,solution_quality].every(v=>v>=1&&v<=5)){toast("Please rate speed, staff behavior and solution quality.",true);return}const button=$("submitTicketRating");button.disabled=true;try{const {error}=await db.rpc("campusconnect_submit_ticket_feedback",{target_ticket_id:ratingTicketId,overall_rating:selectedRatingValue,overall_feedback:$("ticketFeedback").value.trim()||null,speed_rating:speed,behavior_rating:staff_behavior,quality_rating:solution_quality,detail_comments:$("ticketFeedback").value.trim()||null});if(error)throw error;closeRatingModal();toast("Thank you! Your rating and detailed survey have been submitted.");await loadTickets()}catch(error){toast(error.message||"Could not submit rating.",true)}finally{button.disabled=false}}
