@@ -514,7 +514,7 @@ create extension if not exists pg_trgm with schema public;
 create index if not exists tickets_title_trgm_idx on public.tickets using gin(title gin_trgm_ops);
 create or replace function public.campusconnect_find_similar_tickets(search_title text, search_description text)
 returns table(id uuid,ticket_no text,title text,score real)
-language sql stable security definer set search_path=public,extensions as $
+language sql stable security definer set search_path=public,extensions as $$
  select t.id,t.ticket_no,t.title,
    greatest(similarity(lower(t.title),lower(coalesce(search_title,''))),
             similarity(lower(t.description),lower(coalesce(search_description,''))))::real as score
