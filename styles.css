@@ -124,3 +124,98 @@
 @keyframes ccShimmer{to{background-position:-200% 0}}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #6366f1;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+
+
+/* Comfortable typography, spacing and responsive sizing */
+:root{--cc-space:18px}
+body{font-size:15px;line-height:1.55}
+.eyebrow{font-size:11px;letter-spacing:.13em}
+.field{gap:9px;margin-bottom:19px}
+.field label{font-size:13px}
+.field input,.field select,.field textarea,.filters select,.search-input{font-size:14px;padding:13px 14px;min-height:46px}
+.btn{font-size:14px;padding:12px 18px;min-height:44px}
+.btn-full{padding:15px}
+.nav-item{font-size:14px;padding:13px 12px;min-height:46px}
+.nav-item span{font-size:19px}
+.topbar{height:96px}
+.topbar h2{font-size:23px}
+.content{padding:36px 44px 44px}
+.welcome-row{margin-bottom:28px}
+.welcome-row h3{font-size:26px}
+.stats-grid{gap:18px;margin-bottom:24px}
+.stat-card{padding:21px}
+.stat-top{font-size:13px}
+.stat-icon{width:36px;height:36px;font-size:17px}
+.stat-card strong{font-size:32px}
+.stat-card small{font-size:11px}
+.dashboard-grid{gap:20px}
+.panel{padding:23px}
+.panel-heading h3{font-size:16px}
+.panel-heading p,.toolbar p{font-size:13px;line-height:1.55}
+.ticket-row{gap:14px;padding:15px 0}
+.ticket-symbol{width:38px;height:38px}
+.ticket-summary b{font-size:13px}
+.ticket-summary small{font-size:11px}
+.status,.priority{font-size:11px;padding:6px 9px}
+td{font-size:12px;padding:16px 18px}
+th{font-size:10px;padding:15px 18px}
+.kb-card{padding:22px}
+.kb-card h3{font-size:15px}
+.kb-card p{font-size:13px}
+@media(max-width:1050px){
+ .content{padding:30px 28px 38px}
+ .topbar{padding:0 28px}
+ .stats-grid{gap:14px}
+}
+@media(max-width:900px){
+ .content{padding:28px 24px 36px}
+}
+@media(max-width:720px){
+ body{font-size:15px}
+ .topbar{height:82px;padding:0 18px}
+ .topbar h2{font-size:20px}
+ .topbar .eyebrow{font-size:10px}
+ .content{padding:25px 18px 34px}
+ .welcome-row{align-items:flex-start;gap:12px;margin-bottom:22px}
+ .welcome-row h3{font-size:23px}
+ .welcome-row p{font-size:14px;line-height:1.55}
+ .date-chip{font-size:11px;padding:9px 11px;white-space:nowrap}
+ .stats-grid{gap:12px;margin-bottom:18px}
+ .stat-card{padding:17px;min-height:126px}
+ .stat-top{font-size:13px;gap:8px}
+ .stat-icon{width:34px;height:34px}
+ .stat-card strong{font-size:29px;margin:10px 0 4px}
+ .stat-card small{font-size:11px}
+ .dashboard-grid{gap:16px}
+ .panel{padding:19px}
+ .panel-heading{gap:12px;margin-bottom:18px}
+ .panel-heading h3{font-size:16px}
+ .panel-heading p{font-size:12px}
+ .ticket-row{gap:12px;padding:15px 0}
+ .ticket-symbol{width:38px;height:38px;flex:none}
+ .ticket-summary b{font-size:13px}
+ .ticket-summary small{font-size:11px}
+ .toolbar{gap:15px;margin-bottom:20px}
+ .toolbar h3{font-size:23px}
+ .toolbar p{font-size:13px}
+ .filters{gap:10px}
+ .filters select,.search-input{font-size:13px;min-height:44px}
+ .btn{font-size:13px;min-height:43px}
+ .shortcut-grid{gap:12px}
+ .shortcut-card{padding:17px}
+ .kb-grid,.management-grid{gap:14px}
+ .kb-card{padding:20px}
+ .kb-card h3{font-size:15px}
+ .kb-card p{font-size:13px}
+ .field label{font-size:13px}
+ .field input,.field select,.field textarea{font-size:15px;min-height:47px}
+}
+@media(max-width:420px){
+ .content{padding:22px 15px 30px}
+ .topbar{padding:0 14px}
+ .stats-grid{gap:10px}
+ .stat-card{padding:15px;min-height:120px}
+ .panel{padding:17px}
+ .top-actions{gap:5px}
+ .top-actions .cc-bell{padding:7px;font-size:12px}
+}
