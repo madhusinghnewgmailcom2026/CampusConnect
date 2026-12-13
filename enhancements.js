@@ -116,13 +116,22 @@
     });
     if(top){top.querySelectorAll(".cc-status-wrap").forEach(el=>tools.appendChild(el));}
     bottom.insertBefore(nav,user);
-    nav.classList.add("hidden");
-    toggle.onclick=()=>{
-      const open=nav.classList.toggle("hidden")===false;
-      toggle.setAttribute("aria-expanded",String(open));
-      toggle.classList.toggle("active",open);
-      if(open)nav.scrollIntoView({block:"nearest"});
-    };
+    // Do not collapse the menu during role-sync or page navigation.
+    if(nav.dataset.settingsReady!=="true"){
+      nav.classList.add("hidden");
+      nav.dataset.settingsReady="true";
+    }
+    const isOpen=!nav.classList.contains("hidden");
+    toggle.setAttribute("aria-expanded",String(isOpen));
+    toggle.classList.toggle("active",isOpen);
+    if(toggle.dataset.settingsBound!=="true"){
+      toggle.onclick=()=>{
+        const open=nav.classList.toggle("hidden")===false;
+        toggle.setAttribute("aria-expanded",String(open));
+        toggle.classList.toggle("active",open);
+      };
+      toggle.dataset.settingsBound="true";
+    }
   }
 
   // F1/F2 reference data is loaded once per signed-in workspace.
