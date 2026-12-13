@@ -323,11 +323,26 @@
       if($("ccLanguageToggle"))$("ccLanguageToggle").textContent=lang==="en"?"हिन्दी":"English";
     }catch(err){console.warn("Language pack:",err.message);toast("Language pack could not be loaded.",true)}
   }
-  let shepherdLoadPromise=null;
+  let shepherdLoadPromise=null,shepherdStylePromise=null;
+  function ensureShepherdStyles(){
+    if(document.querySelector("link[data-cc-shepherd]"))return Promise.resolve(true);
+    if(shepherdStylePromise)return shepherdStylePromise;
+    shepherdStylePromise=(async()=>{
+      for(const href of ["https://cdn.jsdelivr.net/npm/shepherd.js@13.0.0/dist/css/shepherd.css","https://unpkg.com/shepherd.js@13.0.0/dist/css/shepherd.css"]){
+        const loaded=await new Promise(resolve=>{
+          const link=document.createElement("link");link.rel="stylesheet";link.href=href;link.dataset.ccShepherd="1";link.onload=()=>resolve(true);link.onerror=()=>{link.remove();resolve(false)};document.head.appendChild(link);
+        });
+        if(loaded)return true;
+      }
+      return false;
+    })().finally(()=>{if(!document.querySelector("link[data-cc-shepherd]"))shepherdStylePromise=null});
+    return shepherdStylePromise;
+  }
   function ensureShepherd(){
-    if(window.Shepherd)return Promise.resolve(true);
     if(shepherdLoadPromise)return shepherdLoadPromise;
     shepherdLoadPromise=(async()=>{
+      if(!await ensureShepherdStyles())return false;
+      if(window.Shepherd)return true;
       for(const src of ["https://cdn.jsdelivr.net/npm/shepherd.js@13.0.0/dist/js/shepherd.min.js","https://unpkg.com/shepherd.js@13.0.0/dist/js/shepherd.min.js"]){
         const loaded=await new Promise(resolve=>{
           const script=document.createElement("script");script.src=src;script.onload=()=>resolve(!!window.Shepherd);script.onerror=()=>resolve(false);document.head.appendChild(script);
@@ -337,6 +352,21 @@
       return false;
     })().finally(()=>{if(!window.Shepherd)shepherdLoadPromise=null});
     return shepherdLoadPromise;
+  }
+  let qrCodeLoadPromise=null;
+  function ensureQRCode(){
+    if(window.QRCode)return Promise.resolve(true);
+    if(qrCodeLoadPromise)return qrCodeLoadPromise;
+    qrCodeLoadPromise=(async()=>{
+      for(const src of ["https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js","https://unpkg.com/qrcodejs@1.0.0/qrcode.min.js"]){
+        const loaded=await new Promise(resolve=>{
+          const script=document.createElement("script");script.src=src;script.onload=()=>resolve(!!window.QRCode);script.onerror=()=>resolve(false);document.head.appendChild(script);
+        });
+        if(loaded)return true;
+      }
+      return false;
+    })().finally(()=>{if(!window.QRCode)qrCodeLoadPromise=null});
+    return qrCodeLoadPromise;
   }
   async function startGuidedTour(showError=true){
     if(!await ensureShepherd()){if(showError)toast("Guided tour could not load. Check your internet connection and try again.",true);return}
@@ -627,7 +657,7 @@
       (profile.role==="student"&&["Resolved","Closed"].includes(t.status)?'<button class="btn btn-primary" id="ccReopenTicket" type="button">Reopen this ticket</button>':"");
       $("detailContent").appendChild(box);
       const printShare=document.createElement("section");printShare.className="cc-panel cc-print-share";printShare.innerHTML='<div class="cc-actions"><button class="btn btn-quiet" id="ccPrintTicket" type="button">Print ticket slip</button>'+(roleStaff()?'<button class="btn btn-primary" id="ccCopyTicketLink" type="button">Copy internal link</button>':"")+'</div><div id="ccTicketQr" class="cc-ticket-qr"></div><small class="cc-muted">Ticket QR code · Sign-in and ticket permissions are still required to view shared tickets.</small>'; $("detailContent").appendChild(printShare);
-      if(window.QRCode){const shareUrl=new URL(window.location.href);shareUrl.searchParams.set("ticket",t.id);new QRCode($("ccTicketQr"),{text:shareUrl.toString(),width:128,height:128});}
+      ensureQRCode().then(loaded=>{const qr=$("ccTicketQr");if(!loaded||!qr||!qr.isConnected||qr.dataset.rendered==="1")return;const shareUrl=new URL(window.location.href);shareUrl.searchParams.set("ticket",t.id);new QRCode(qr,{text:shareUrl.toString(),width:128,height:128});qr.dataset.rendered="1"});
 
       if(profile.role==="admin"){
         const {data:mergeTargets,error:mergeError}=await db.from("tickets").select("id,ticket_no,title").neq("id",t.id).is("merged_into",null).order("created_at",{ascending:false}).limit(100);
@@ -647,7 +677,6 @@
     renderTicketTable=function(){oldRender();renderQueueWithSla()};
     const oldLoad=loadTickets;
     loadTickets=async function(){addSkeletons();await oldLoad();renderQueueWithSla();if($("performancePage")&&!$("performancePage").classList.contains("hidden"))renderPerformance();if($("emergencyPage")&&!$("emergencyPage").classList.contains("hidden"))renderEmergencyQueue();};
-    if("serviceWorker" in navigator){navigator.serviceWorker.register("./service-worker.js").catch(err=>console.warn("PWA service worker:",err));}
   }
   let lastClientErrorAt=0;
   function persistClientError(message,stack){
