@@ -261,6 +261,13 @@
     const host=$("datatoolsContent");if(!host||profile?.role!=="admin")return;
     host.innerHTML='<div class="cc-panel"><h3>Export campus data</h3><p class="cc-muted">JSON includes the main campus tables; CSV exports ticket records.</p><div class="cc-actions"><button class="btn btn-primary" id="ccExportJson" type="button">Export all data (JSON)</button><button class="btn btn-quiet" id="ccExportAllCsv" type="button">Export tickets (CSV)</button></div></div><div class="cc-panel"><h3>Import historical tickets</h3><p class="cc-muted">CSV columns: title, description, category; optional: student_email, priority, status, location, department_id.</p><input id="ccImportCsv" type="file" accept=".csv,text/csv"><button class="btn btn-primary" id="ccImportTickets" type="button">Import CSV tickets</button></div>';
   }
+  async function loadCsatAnalytics(){
+    const host=$("analyticsContent");if(!host||profile?.role!=="admin")return;
+    const {data,error}=await db.from("feedback_details").select("speed_rating,behavior_rating,quality_rating");
+    if(error){host.insertAdjacentHTML("beforeend",'<div class="cc-panel"><p class="cc-muted">CSAT survey analytics unavailable: '+esc(error.message)+'</p></div>');return}
+    const rows=data||[],avg=rows.length?rows.reduce((sum,x)=>sum+(x.speed_rating+x.behavior_rating+x.quality_rating)/3,0)/rows.length:0;
+    host.insertAdjacentHTML("beforeend",'<div class="cc-panel"><h3>Customer Satisfaction (CSAT)</h3><div class="cc-grid"><div class="cc-card"><b>'+avg.toFixed(2)+'/5</b><small>Average detailed CSAT</small></div><div class="cc-card"><b>'+rows.length+'</b><small>Completed surveys</small></div></div><p class="cc-muted">Average of resolution speed, staff behavior and solution quality.</p></div>');
+  }
   async function loadNotifications(){
     const {data,error}=await db.from("notifications").select("*").order("created_at",{ascending:false}).limit(30);
     if(error){console.warn("Notifications unavailable",error.message);return}
@@ -423,7 +430,7 @@
     $("pageTitle").textContent=({performance:"Staff performance",analytics:"Admin analytics",lostfound:"Lost & Found",notices:"Notice board",emergency:"Emergency queue",statuspage:"Service status",datatools:"Data tools"})[view];
     $("pageEyebrow").textContent="CAMPUS OPERATIONS";
     $("sidebar").classList.remove("open");
-    if(view==="performance")renderPerformance();if(view==="analytics"){renderAnalytics();loadRecurringIssues();}if(view==="lostfound")loadLostFound();if(view==="notices")loadNotices();if(view==="emergency")renderEmergencyQueue();if(view==="statuspage")loadServiceStatus();if(view==="datatools"){renderDataTools();loadAdminLogs();}
+    if(view==="performance")renderPerformance();if(view==="analytics"){renderAnalytics();loadRecurringIssues();loadCsatAnalytics();}if(view==="lostfound")loadLostFound();if(view==="notices")loadNotices();if(view==="emergency")renderEmergencyQueue();if(view==="statuspage")loadServiceStatus();if(view==="datatools"){renderDataTools();loadAdminLogs();}
   }
   async function init(){
     if(!db||!profile||cc.ready)return;cc.ready=true;addWorkspace();
