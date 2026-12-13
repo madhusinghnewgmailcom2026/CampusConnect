@@ -175,3 +175,65 @@ on conflict do nothing;
 -- 2) In Supabase SQL Editor, run this statement with your account email:
 -- update public.profiles p set role='admin'
 -- from auth.users u where p.id=u.id and lower(u.email)=lower('YOUR_EMAIL_HERE');
+
+
+-- Security hardening (safe to re-run after the base schema).
+-- Restrict profile updates to the display name. Role changes remain available
+-- only through the administrator-only SECURITY DEFINER function above.
+drop policy if exists "Users can update own name" on public.profiles;
+create policy "Users can update own name" on public.profiles
+for update to authenticated
+using (id = auth.uid())
+with check (id = auth.uid());
+
+revoke update on public.profiles from authenticated;
+grant update (full_name) on public.profiles to authenticated;
+
+-- Students may create their own tickets only in the initial Open state.
+-- The browser cannot supply a privileged assignment or override generated fields.
+drop policy if exists "Signed-in users create own tickets" on public.tickets;
+create policy "Students create own open tickets" on public.tickets
+for insert to authenticated
+with check (
+  created_by = auth.uid()
+  and status = 'Open'
+  and assigned_to is null
+);
+
+revoke insert on public.tickets from authenticated;
+grant insert (title, description, category, priority, location, department_id, created_by)
+on public.tickets to authenticated;
+
+-- Keep ticket identity, ownership and creation timestamps immutable through
+-- the client API. The existing trigger maintains updated_at on every update.
+revoke update on public.tickets from authenticated;
+grant update (status, priority, department_id, assigned_to)
+on public.tickets to authenticated;
+
+-- A ticket may only be assigned to an account whose current role is staff/admin.
+create or replace function public.validate_ticket_assignee()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if new.assigned_to is not null and not exists (
+    select 1 from public.profiles p
+    where p.id = new.assigned_to and p.role in ('staff', 'admin')
+  ) then
+    raise exception 'Tickets can only be assigned to staff or administrators';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists tickets_validate_assignee on public.tickets;
+create trigger tickets_validate_assignee
+before insert or update of assigned_to on public.tickets
+for each row execute procedure public.validate_ticket_assignee();
+
+-- Avoid exposing the privileged role-management RPC to unauthenticated roles.
+revoke all on function public.admin_set_user_role(text,text) from public;
+revoke all on function public.admin_set_user_role(text,text) from anon;
+grant execute on function public.admin_set_user_role(text,text) to authenticated;
