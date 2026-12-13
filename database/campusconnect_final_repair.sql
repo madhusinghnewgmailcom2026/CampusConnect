@@ -13,7 +13,7 @@ begin
   alter table public.profiles add constraint profiles_requested_role_check
    check(requested_role in ('staff','admin') or requested_role is null);
  end if;
-end $;
+end $$;
 alter table public.ticket_comments add column if not exists attachments jsonb not null default '[]'::jsonb;
 alter table public.tickets
   add column if not exists category_id uuid,
