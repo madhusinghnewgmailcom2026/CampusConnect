@@ -254,7 +254,7 @@ for delete to authenticated using(
 
 commit;
 
--- Verification summary: expected 6 main categories, 24 standard subcategories and 4 active templates.
+-- Verification summary: at least 6 main categories, 24 standard subcategories and 4 active templates; existing custom categories are retained.
 select
  (select count(*) from public.ticket_categories where parent_id is null and is_active) as active_main_categories,
  (select count(*) from public.ticket_categories where parent_id is not null and is_active
