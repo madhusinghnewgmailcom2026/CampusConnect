@@ -58,15 +58,26 @@ create table if not exists public.audit_logs (
 
 -- Automatically create a student profile when a user registers.
 create or replace function public.handle_new_user()
-returns trigger language plpgsql security definer set search_path = public
-as $$
+returns trigger language plpgsql security definer set search_path = ''
+as $
+declare
+  requested text;
 begin
-  insert into public.profiles(id, full_name, role)
-  values (new.id, coalesce(new.raw_user_meta_data->>'full_name','Campus User'), 'student')
-  on conflict (id) do nothing;
+  requested := new.raw_user_meta_data->>'requested_role';
+  insert into public.profiles(id, full_name, email, role, requested_role)
+  values (
+    new.id,
+    coalesce(nullif(new.raw_user_meta_data->>'full_name',''), 'Campus User'),
+    new.email,
+    'student',
+    case when requested in ('staff','admin') then requested else null end
+  )
+  on conflict (id) do update
+    set email = excluded.email,
+        full_name = excluded.full_name;
   return new;
 end;
-$$;
+$;
 drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created after insert on auth.users
 for each row execute procedure public.handle_new_user();
@@ -124,6 +135,27 @@ begin
   if not found then raise exception 'No registered user found with that email'; end if;
 end;
 $$;
+
+create or replace function public.admin_review_role_request(target_user_id uuid, approved boolean)
+returns void language plpgsql security definer set search_path = public
+as $
+declare
+  requested text;
+begin
+  if not public.is_admin() then raise exception 'Administrator access required'; end if;
+  select requested_role into requested
+  from public.profiles
+  where id = target_user_id and role = 'student'
+  for update;
+  if requested is null then raise exception 'No pending Staff/Admin request found'; end if;
+  update public.profiles
+  set role = case when approved then requested else 'student' end,
+      requested_role = null
+  where id = target_user_id;
+end;
+$;
+revoke all on function public.admin_review_role_request(uuid, boolean) from public, anon;
+grant execute on function public.admin_review_role_request(uuid, boolean) to authenticated;
 
 alter table public.profiles enable row level security;
 alter table public.departments enable row level security;
