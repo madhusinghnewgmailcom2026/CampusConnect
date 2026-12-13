@@ -50,3 +50,17 @@
 
 /* Click-to-view profile photo */
 .avatar-viewer{border:0;padding:0;cursor:zoom-in}.avatar-viewer:focus-visible{outline:3px solid #8586ff;outline-offset:3px}.profile-avatar.avatar-viewer{width:76px;height:76px}.photo-viewer{position:fixed;inset:0;z-index:50;background:rgba(8,13,24,.94);display:grid;place-items:center;padding:64px 20px 24px}.photo-viewer.hidden{display:none}.photo-viewer img{display:block;max-width:min(92vw,900px);max-height:82vh;object-fit:contain;border-radius:12px;box-shadow:0 20px 70px #0008}.photo-viewer-close{position:absolute;top:18px;right:20px;width:44px;height:44px;border:1px solid #ffffff55;border-radius:50%;background:#ffffff18;color:#fff;font-size:30px;line-height:1;cursor:pointer}
+
+/* Student resolution feedback */
+.rating-card{max-width:460px;width:calc(100% - 28px)}
+.rating-stars{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rating-stars button{border:0;background:transparent;color:#aab2c0;font-size:36px;line-height:1;padding:4px;cursor:pointer;transition:color .15s,transform .15s}
+.rating-stars button.selected,.rating-stars button:hover{color:#e5a329}
+.rating-stars button:hover{transform:scale(1.12)}
+.rating-stars button:focus-visible{outline:2px solid var(--primary);border-radius:6px}
+.rating-summary{border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:15px;margin:16px 0}
+.rating-summary .rating-value{color:#d99a20;font-size:20px;letter-spacing:2px;margin-top:8px}
+.rating-summary p{margin:8px 0;line-height:1.6;overflow-wrap:anywhere}
+.rating-summary small{color:var(--muted)}
+.rate-ticket-button{margin:5px 0 0;display:inline-block}
+@media(max-width:600px){.rating-stars{gap:5px}.rating-stars button{font-size:32px}.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
