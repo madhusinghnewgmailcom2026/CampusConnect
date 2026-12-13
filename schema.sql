@@ -6,6 +6,8 @@ create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   full_name text not null default 'Campus User',
   role text not null default 'student' check (role in ('student','staff','admin')),
+  email text,
+  requested_role text check (requested_role in ('staff','admin') or requested_role is null),
   created_at timestamptz not null default now()
 );
 
@@ -56,15 +58,26 @@ create table if not exists public.audit_logs (
 
 -- Automatically create a student profile when a user registers.
 create or replace function public.handle_new_user()
-returns trigger language plpgsql security definer set search_path = public
-as $$
+returns trigger language plpgsql security definer set search_path = ''
+as $
+declare
+  requested text;
 begin
-  insert into public.profiles(id, full_name, role)
-  values (new.id, coalesce(new.raw_user_meta_data->>'full_name','Campus User'), 'student')
-  on conflict (id) do nothing;
+  requested := new.raw_user_meta_data->>'requested_role';
+  insert into public.profiles(id, full_name, email, role, requested_role)
+  values (
+    new.id,
+    coalesce(nullif(new.raw_user_meta_data->>'full_name',''), 'Campus User'),
+    new.email,
+    'student',
+    case when requested in ('staff','admin') then requested else null end
+  )
+  on conflict (id) do update
+    set email = excluded.email,
+        full_name = excluded.full_name;
   return new;
 end;
-$$;
+$;
 drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created after insert on auth.users
 for each row execute procedure public.handle_new_user();
@@ -123,11 +136,43 @@ begin
 end;
 $$;
 
+create or replace function public.admin_review_role_request(target_user_id uuid, approved boolean)
+returns void language plpgsql security definer set search_path = public
+as $
+declare
+  requested text;
+begin
+  if not public.is_admin() then raise exception 'Administrator access required'; end if;
+  select requested_role into requested
+  from public.profiles
+  where id = target_user_id and role = 'student'
+  for update;
+  if requested is null then raise exception 'No pending Staff/Admin request found'; end if;
+  update public.profiles
+  set role = case when approved then requested else 'student' end,
+      requested_role = null
+  where id = target_user_id;
+end;
+$;
+revoke all on function public.admin_review_role_request(uuid, boolean) from public, anon;
+grant execute on function public.admin_review_role_request(uuid, boolean) to authenticated;
+
 alter table public.profiles enable row level security;
 alter table public.departments enable row level security;
 alter table public.tickets enable row level security;
 alter table public.ticket_comments enable row level security;
 alter table public.audit_logs enable row level security;
+
+drop policy if exists "Users can read own profile; staff can read all" on public.profiles;
+drop policy if exists "Users can update own name" on public.profiles;
+drop policy if exists "Departments readable by signed-in users" on public.departments;
+drop policy if exists "Admins manage departments" on public.departments;
+drop policy if exists "Students see own tickets; staff see all" on public.tickets;
+drop policy if exists "Signed-in users create own tickets" on public.tickets;
+drop policy if exists "Staff update tickets" on public.tickets;
+drop policy if exists "Ticket participants read comments" on public.ticket_comments;
+drop policy if exists "Ticket participants add comments" on public.ticket_comments;
+drop policy if exists "Ticket participants read audit" on public.audit_logs;
 
 create policy "Users can read own profile; staff can read all" on public.profiles
 for select to authenticated using (id = auth.uid() or public.is_staff_or_admin());
@@ -175,3 +220,65 @@ on conflict do nothing;
 -- 2) In Supabase SQL Editor, run this statement with your account email:
 -- update public.profiles p set role='admin'
 -- from auth.users u where p.id=u.id and lower(u.email)=lower('YOUR_EMAIL_HERE');
+
+
+-- Security hardening (safe to re-run after the base schema).
+-- Restrict profile updates to the display name. Role changes remain available
+-- only through the administrator-only SECURITY DEFINER function above.
+drop policy if exists "Users can update own name" on public.profiles;
+create policy "Users can update own name" on public.profiles
+for update to authenticated
+using (id = auth.uid())
+with check (id = auth.uid());
+
+revoke update on public.profiles from authenticated;
+grant update (full_name) on public.profiles to authenticated;
+
+-- Students may create their own tickets only in the initial Open state.
+-- The browser cannot supply a privileged assignment or override generated fields.
+drop policy if exists "Signed-in users create own tickets" on public.tickets;
+create policy "Students create own open tickets" on public.tickets
+for insert to authenticated
+with check (
+  created_by = auth.uid()
+  and status = 'Open'
+  and assigned_to is null
+);
+
+revoke insert on public.tickets from authenticated;
+grant insert (title, description, category, priority, location, department_id, created_by)
+on public.tickets to authenticated;
+
+-- Keep ticket identity, ownership and creation timestamps immutable through
+-- the client API. The existing trigger maintains updated_at on every update.
+revoke update on public.tickets from authenticated;
+grant update (status, priority, department_id, assigned_to)
+on public.tickets to authenticated;
+
+-- A ticket may only be assigned to an account whose current role is staff/admin.
+create or replace function public.validate_ticket_assignee()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if new.assigned_to is not null and not exists (
+    select 1 from public.profiles p
+    where p.id = new.assigned_to and p.role in ('staff', 'admin')
+  ) then
+    raise exception 'Tickets can only be assigned to staff or administrators';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists tickets_validate_assignee on public.tickets;
+create trigger tickets_validate_assignee
+before insert or update of assigned_to on public.tickets
+for each row execute procedure public.validate_ticket_assignee();
+
+-- Avoid exposing the privileged role-management RPC to unauthenticated roles.
+revoke all on function public.admin_set_user_role(text,text) from public;
+revoke all on function public.admin_set_user_role(text,text) from anon;
+grant execute on function public.admin_set_user_role(text,text) to authenticated;

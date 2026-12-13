@@ -1,15 +1,15 @@
 # CampusConnect
 ## Smart Campus Service Desk & Issue Management System
 
-**Academic context:** B.Tech Computer Science & Engineering — Major Project-I (BCS20S711)  
+**Academic context:** B.Tech Computer Science & Engineering — Major Project-I  
 **Institution:** Eklavya University  
-**Project type:** Full-stack web application (static web client + hosted backend)
+**Project type:** Web-based application (static web client + hosted backend)
 
-CampusConnect provides a centralized workflow for campus service requests. Students submit and track issues; staff review and update requests; administrators manage departments and user roles. The system demonstrates database design, authentication, authorization, API integration, workflow management, audit logging, analytics and deployment.
+CampusConnect provides a centralized workflow for campus service requests. Students submit and track issues; staff review and update requests; administrators manage departments and user roles. The project demonstrates database design, authentication, authorization, API integration, workflow management, audit logging and web deployment.
 
 ### Technology stack
-- Frontend: HTML5, CSS3, JavaScript (ES6)
-- Backend services: Supabase Auth and Postgres
+- Frontend: HTML5, CSS3 and JavaScript (ES6)
+- Backend services: Supabase Auth and PostgreSQL
 - Security: PostgreSQL Row Level Security (RLS), role checks and audit trigger
 - Hosting: GitHub Pages
 
@@ -19,16 +19,13 @@ CampusConnect/
 ├── index.html
 ├── styles.css
 ├── app.js
-├── SETUP.md
-├── supabase/
-│   └── schema.sql
-└── docs/
-    ├── SRS.md
-    └── activity-log-template.md
+├── schema.sql
+├── README.md
+└── SETUP.md
 ```
 
-### Start here
-Follow [`SETUP.md`](SETUP.md) to provision Supabase, configure the browser client and publish the website using GitHub Pages.
+### Setup
+Follow [SETUP.md](SETUP.md) to configure Supabase, run the database schema, test the application and deploy the existing frontend with GitHub Pages.
 
-### Academic integrity
-This repository is a working project base. Before submission, the student should configure and deploy it, run and record actual tests, capture genuine screenshots, add their own implementation observations and maintain the activity log. Do not claim unperformed testing, deployment or organizational interviews.
+### Project verification
+Before academic submission, configure the backend, test each role using separate accounts, verify that students cannot access other users' tickets, capture genuine application screenshots and record actual test results. Do not report tests or institutional workflows that have not been performed.
