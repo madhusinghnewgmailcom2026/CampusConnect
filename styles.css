@@ -219,3 +219,61 @@ th{font-size:10px;padding:15px 18px}
  .top-actions{gap:5px}
  .top-actions .cc-bell{padding:7px;font-size:12px}
 }
+
+
+/* CampusConnect classic university theme */
+:root{
+ --ink:#263044;--muted:#77766f;--line:#e8dfce;--paper:#f5f1e7;--white:#fffdf8;
+ --navy:#17283d;--primary:#9b7434;--primary-dark:#795a28;--green:#39745d;
+ --amber:#ae7b32;--red:#a94e48;--shadow:0 12px 32px rgba(39,43,48,.08)
+}
+body{background:var(--paper);color:var(--ink);font-family:"DM Sans",Arial,sans-serif}
+h1,h2,h3,.auth-brand h1,.stat-card strong{font-family:Georgia,"Times New Roman",serif;letter-spacing:-.025em}
+.auth-shell{background:var(--paper)}
+.auth-brand{background:radial-gradient(ellipse at 78% 18%,#b18b4a30,transparent 34%),linear-gradient(145deg,#14243a,#263d55 72%,#17283d);color:#fffaf0}
+.auth-brand:after{border-color:#d7bd7a20;box-shadow:0 0 0 55px #d7bd7a0d,0 0 0 110px #d7bd7a08}
+.auth-brand .eyebrow{color:#d5c39e}
+.auth-brand h1 span{color:#d9bd7c}
+.auth-brand p{color:#d1d5d6}
+.brand-mark{background:linear-gradient(145deg,#c5a15e,#87632c);box-shadow:0 7px 18px #9b743433}
+.btn-primary{background:linear-gradient(135deg,#a9823e,#88632e);color:#fffdf7;box-shadow:0 5px 13px #8b672c26}
+.btn-primary:hover{background:var(--primary-dark)}
+.text-button{color:#89672f}
+.sidebar{background:linear-gradient(180deg,#17283d,#1e3045);border-right:1px solid #344458}
+.side-brand{border-bottom:1px solid #ffffff15;margin-bottom:22px}
+.side-brand small{color:#c0b18f}
+.nav-item{color:#c0c8d0;border-radius:7px}
+.nav-item:hover,.nav-item.active{background:#ffffff12;color:#fff8e9}
+.nav-item.active{box-shadow:inset 3px 0 #d0ad68}
+.workspace-label{color:#c0ad86}
+.help-card{background:#22384e;border-color:#3a4c60}
+.help-icon{color:#dfc487}
+.help-link{color:#e0c486}
+.avatar{background:#9a793f;color:#fff8e8}
+.topbar{background:#fffdf8;border-bottom-color:var(--line)}
+.content{background:transparent}
+.date-chip,.stat-card,.panel,.kb-card,.service-card,.shortcut-card{background:var(--white);border-color:var(--line)}
+.stat-card,.panel,.kb-card,.service-card{box-shadow:0 4px 16px rgba(55,48,34,.045)}
+.stat-icon.indigo,.ticket-symbol,.service-icon,.kb-card .kb-icon,.shortcut-card span{background:#f1eadb;color:#8c682f}
+.stat-icon.amber{background:#f7efdf;color:#a87932}
+.stat-icon.blue{background:#e9eef2;color:#55748b}
+.stat-icon.green{background:#e8f0e9;color:#47785f}
+.bar span{background:linear-gradient(90deg,#9b7434,#c6a66a)}
+th{background:#f4efe4;color:#81765f}
+td{border-top-color:#eee7da}
+.status-open{background:#f7efdf;color:#986d2e}
+.status-assigned{background:#eaf0f3;color:#526f83}
+.status-in-progress{background:#f1eadb;color:#86642e}
+.status-resolved,.status-closed{background:#e8f0e9;color:#39745d}
+.priority-critical{background:#f8e9e6;color:#a94e48}
+.priority-high{background:#f7eee2;color:#a36c37}
+.priority-medium{background:#f7f0df;color:#92702e}
+.priority-low{background:#edf0ef;color:#697a77}
+.footer{border-top-color:var(--line);color:#8b8476}
+.modal-card{background:#fffdf8;border:1px solid var(--line)}
+.field input,.field select,.field textarea,.filters select,.search-input,.inline-form input,.role-form input,.role-form select{border-color:#ded5c5;background:#fffefa}
+.field input:focus,.field select:focus,.field textarea:focus,input:focus,select:focus{border-color:#b18b4a;box-shadow:0 0 0 3px #b18b4a20}
+.profile-avatar{background:linear-gradient(145deg,#c4a05b,#87632e)}
+.profile-role-chip{background:#eaf1e9;color:#39745d}
+.toast{background:#20354a}
+@media(max-width:720px){.sidebar{box-shadow:12px 0 32px #10182735}.topbar{background:#fffdf8}}
