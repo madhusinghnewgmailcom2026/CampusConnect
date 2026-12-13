@@ -323,12 +323,27 @@
       if($("ccLanguageToggle"))$("ccLanguageToggle").textContent=lang==="en"?"हिन्दी":"English";
     }catch(err){console.warn("Language pack:",err.message);toast("Language pack could not be loaded.",true)}
   }
-  function startGuidedTour(){
-    if(!window.Shepherd){toast("Guided tour library is not available. Refresh and try again.",true);return}
+  let shepherdLoadPromise=null;
+  function ensureShepherd(){
+    if(window.Shepherd)return Promise.resolve(true);
+    if(shepherdLoadPromise)return shepherdLoadPromise;
+    shepherdLoadPromise=(async()=>{
+      for(const src of ["https://cdn.jsdelivr.net/npm/shepherd.js@13.0.0/dist/js/shepherd.min.js","https://unpkg.com/shepherd.js@13.0.0/dist/js/shepherd.min.js"]){
+        const loaded=await new Promise(resolve=>{
+          const script=document.createElement("script");script.src=src;script.onload=()=>resolve(!!window.Shepherd);script.onerror=()=>resolve(false);document.head.appendChild(script);
+        });
+        if(loaded)return true;
+      }
+      return false;
+    })().finally(()=>{if(!window.Shepherd)shepherdLoadPromise=null});
+    return shepherdLoadPromise;
+  }
+  async function startGuidedTour(showError=true){
+    if(!await ensureShepherd()){if(showError)toast("Guided tour could not load. Check your internet connection and try again.",true);return}
     const tour=new Shepherd.Tour({useModalOverlay:true,defaultStepOptions:{cancelIcon:{enabled:true},classes:"campusconnect-tour",scrollTo:true}});
     const steps=[["#sidebar","Campus workspace","Use this menu to move between your campus tools."],["#overviewPage .stats-grid","Overview","Track ticket counts and service activity here."],["#newTicketBtn","Raise a ticket","Students can submit a new campus support request here."],["#profileAvatar","Your profile","Update your profile and account information here."]];
     steps.forEach(([selector,title,text])=>{const el=document.querySelector(selector);if(el)tour.addStep({title,text,attachTo:{element:selector,on:"right"},buttons:[{text:"Back",action:tour.back,classes:"shepherd-button-secondary"},{text:"Next",action:tour.next}]})});
-    if(steps.length)tour.start();localStorage.setItem("campusconnect-tour-complete","1");
+    if(steps.length){tour.start();localStorage.setItem("campusconnect-tour-complete","1")}
   }
   function addSkeletons(){
     const recent=$("recentTickets");if(recent)recent.innerHTML=Array.from({length:4},()=>'<div class="cc-skeleton-row"><span class="cc-skeleton cc-skeleton-icon"></span><span class="cc-skeleton cc-skeleton-line"></span></div>').join("");
@@ -550,7 +565,7 @@
     const pref=localStorage.getItem("campusconnect-theme");if(pref==="dark")document.body.classList.add("cc-dark");
     await Promise.all([loadNotifications(),loadCanned(),loadReferenceData(),loadTicketTemplates()]);
     await applyLanguage(currentLanguage);improveAccessibility();
-    if(!localStorage.getItem("campusconnect-tour-complete"))startGuidedTour();
+    if(!localStorage.getItem("campusconnect-tour-complete"))startGuidedTour(false);
     if(profile.role==="staff")await loadMyStaffStatus();if(profile.role==="admin"){await renderAvailabilityAdmin();await renderScheduleAdmin();renderTicketTemplateAdmin();await loadRecurringIssues();}
     renderAdvancedQueue();
     if(!$("ccSlaSummary")){
