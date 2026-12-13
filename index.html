@@ -10,8 +10,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/shepherd.js@13.0.0/dist/css/shepherd.css">
 </head>
 <body>
+  <a class="cc-skip-link" href="#overviewPage">Skip to main content</a>
   <div id="profilePhotoViewer" class="photo-viewer hidden" role="dialog" aria-modal="true" aria-label="Profile photo viewer"><button id="profilePhotoViewerClose" class="photo-viewer-close" type="button" aria-label="Close photo viewer">×</button><img id="profilePhotoViewerImage" alt="Full-size profile photo"></div>
    <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
@@ -83,7 +85,7 @@
       <header class="topbar">
         <button id="menuToggle" class="icon-button mobile-only" aria-label="Open menu">☰</button>
         <div><div class="eyebrow" id="pageEyebrow">CAMPUS OPERATIONS</div><h2 id="pageTitle">Overview</h2></div>
-        <div class="top-actions"><span class="live-dot"></span><span class="muted top-status">Service desk online</span><button class="btn btn-primary student-only" id="newTicketBtn">＋ New ticket</button></div>
+        <div class="top-actions"><button id="ccLanguageToggle" class="cc-bell" type="button" aria-label="Switch language">हिन्दी</button><button id="ccStartTour" class="cc-bell" type="button" aria-label="Start guided tour">Tour</button><span class="live-dot"></span><span class="muted top-status">Service desk online</span><button class="btn btn-primary student-only" id="newTicketBtn">＋ New ticket</button></div>
       </header>
 
       <div class="content">
@@ -201,6 +203,7 @@
   </div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/shepherd.js@13.0.0/dist/js/shepherd.min.js"></script>
   <script src="app.js"></script>
   <script src="enhancements.js"></script>
 </body>
