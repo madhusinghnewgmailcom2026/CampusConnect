@@ -11,7 +11,10 @@ drop policy if exists "Users read own announcement receipts and admins read all"
 create policy "Users read own announcement receipts and admins read all" on public.announcement_reads for select to authenticated using(user_id=auth.uid() or public.is_admin());
 drop policy if exists "Users mark announcements as read" on public.announcement_reads;
 create policy "Users mark announcements as read" on public.announcement_reads for insert to authenticated with check(user_id=auth.uid());
-grant select,insert on public.announcement_reads to authenticated;
+drop policy if exists "Users update own announcement read receipt" on public.announcement_reads;
+create policy "Users update own announcement read receipt" on public.announcement_reads for update to authenticated
+using(user_id=auth.uid()) with check(user_id=auth.uid());
+grant select,insert,update(read_at) on public.announcement_reads to authenticated;
 create table if not exists public.service_status(
  id uuid primary key default gen_random_uuid(),
  service_name text not null unique check(length(trim(service_name)) between 1 and 100),
