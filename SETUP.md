@@ -1,69 +1,71 @@
 # CampusConnect — setup and deployment
 
-CampusConnect is a browser-based campus service desk for the B.Tech Major Project-I. The current repository uses a static HTML/CSS/JavaScript frontend and Supabase for authentication, PostgreSQL storage and row-level security.
+CampusConnect is a static HTML/CSS/JavaScript campus service desk hosted on GitHub Pages, with Supabase Auth, PostgreSQL, Row Level Security (RLS), Realtime and private Storage.
 
-## 1. Configure the Supabase backend
+## 1. Supabase database setup
 
-1. Create a Supabase project.
-2. Open **SQL Editor → New query**.
-3. Copy the complete contents of `database/schema.sql` into the query editor and run it.
-4. Open **Project Settings → API** and copy the Project URL and the public anon/publishable key.
-5. In `app.js`, set `SUPABASE_URL` and `SUPABASE_ANON_KEY` to those values.
-6. Save and commit the configured frontend only if the repository is private or you are comfortable publishing the public project URL and anon key. Never place a Supabase service-role key in browser code.
+For a new Supabase project, run these files in the order shown from **Supabase Dashboard → SQL Editor**:
 
-The anon/publishable key is designed for browser use. Database access must remain protected by the Row Level Security policies in `database/schema.sql`.
+1. `database/schema.sql` — core profiles, departments, tickets, comments and role approval.
+2. `database/security_hardening.sql` — restricts profile and ticket permissions.
+3. `database/campusconnect_45_features_master_migration.sql` — categories, locations, assignment, SLA, activity, analytics and related features.
+4. `database/campusconnect_combined_upgrade.sql` — notifications, internal notes, saved responses, Lost & Found and announcements.
+5. `database/campusconnect_final_repair.sql` — final permissions, missing fields, default categories/subcategories, ticket templates and private file storage.
 
-## 1A. Upgrade an already-configured Supabase database
+For an existing CampusConnect database where the first four scripts have already been run, run **only step 5**. It is designed to be re-run safely and does not delete existing tickets, accounts, departments or other records.
 
-If your existing Supabase project already has the earlier CampusConnect schema installed, run `database/security_hardening.sql` in **Supabase Dashboard → SQL Editor → New query**. Execute the complete script once. It is safe to re-run. Do not run the complete base schema just to apply this upgrade.
+After the SQL scripts finish, open **Project Settings → API** and verify the project URL and public anon/publishable key in `app.js`. Never put a Supabase service-role key in browser code.
 
-For a brand-new Supabase project, use the complete `database/schema.sql` file above; it already includes the hardening changes.
+## 2. Default ticket setup
 
-## 2. Create the first administrator
+The final repair migration ensures the six department-aligned main categories exist and adds these four subcategories under every active main category:
 
-1. Open the deployed site and register your account.
-2. Confirm your email if email confirmation is enabled in Supabase.
-3. In Supabase **SQL Editor**, run the administrator setup statement at the end of `database/schema.sql`, replacing `YOUR_EMAIL_HERE` with the registered account email.
-4. Sign out and sign in again. The Management page should then be available.
-5. Use Management → Role administration to assign staff/student roles to other registered accounts.
+- Not Working
+- Access / Login
+- Repair / Maintenance
+- Other
 
-Keep administrator accounts limited. Do not share passwords or service-role keys.
+It also adds four student ticket templates: Wi-Fi / Network issue, Classroom Projector issue, Library Access issue and ID Card issue. Admins can manage categories, locations and templates from Management.
 
-## 3. Run and test locally
+## 3. Create the first administrator
 
-The frontend is static. Open `index.html` through a local static web server after configuring Supabase. A local server is recommended because browser security restrictions can affect scripts opened directly from a `file://` URL.
+1. Register your account through the deployed site and confirm your email if confirmation is enabled.
+2. In Supabase SQL Editor, use the administrator promotion statement at the end of `database/schema.sql`, replacing `YOUR_EMAIL_HERE` with the registered account email.
+3. Sign out and sign in again. The Admin Management area should then appear.
+4. Use Management → Role administration to assign staff/student roles or approve pending Staff/Admin requests.
 
-## 4. Deploy the existing repository with GitHub Pages
+New registrations are created as Student accounts. Selecting Staff or Admin during signup creates a pending request; it does not grant privileged access.
 
-This project already contains its frontend files in the repository root: `index.html`, `styles.css`, `app.js` and `enhancements.js`.
+## 4. Storage and attachments
 
-1. Open the repository's **Settings → Pages**.
-2. Under **Build and deployment**, select **Deploy from a branch**.
-3. Select the intended branch and the `/(root)` folder, then save.
-4. Wait for the Pages deployment to complete and use the URL shown in the Pages settings.
-5. In Supabase **Authentication → URL Configuration**, set the Site URL to the deployed website URL and add the same URL to the Redirect URLs list.
+The final repair migration creates the private `campusconnect-uploads` bucket and scoped policies for profile photos, ticket attachments and Lost & Found images. Ticket attachments are visible to the ticket owner and campus staff/admin; profile photos are restricted to their owner; Lost & Found images are available to signed-in campus users.
 
-SQL files in `database/` and guides in `docs/` are repository reference material. The browser does not download them as part of normal website loading.
+## 5. Deploy with GitHub Pages
 
-## 5. Current scope and limitations
+1. Open repository **Settings → Pages**.
+2. Select **Deploy from a branch**, choose `main` and `/(root)`, then save.
+3. Wait for deployment and use the Pages URL.
+4. In Supabase **Authentication → URL Configuration**, set the Site URL to the deployed website URL and add it to Redirect URLs.
 
-- Email confirmation depends on the Supabase Auth settings.
-- The current release does not provide file attachments, email/SMS notifications, SLA escalation or university ERP integration.
-- The knowledge base is currently static frontend content.
-- Ticket comments and a user-facing audit timeline require further interface implementation.
-- Staff assignment requires its complete user-interface workflow and live permission testing.
-- Supabase free-tier limits and inactivity policies may affect availability.
+SQL files in `database/` and guides in `docs/` are not downloaded by the website during normal use.
 
-Before real institutional use, obtain university authorization and arrange security review, backups, privacy notice, data-retention rules and operational ownership.
+## 6. Roles and feature scope
 
-## 6. Troubleshooting
+- **Student:** create and track personal complaints, reply to support, rate resolved tickets, use templates, browse campus services, knowledge base, Lost & Found, notices and service status.
+- **Staff:** view and process the ticket queue, reply, update status/priority/assignment, use internal notes and saved responses, manage availability and view staff performance/emergency tickets.
+- **Admin:** all operational controls plus user roles/requests, departments, categories, locations, templates, staff schedules, analytics, imports/exports, audit/error logs and service status.
 
-- **Setup required message:** check the Supabase URL and public anon/publishable key in `app.js`.
-- **Profile not found:** verify that the auth trigger in `database/schema.sql` was installed. Existing accounts may need a profile row.
-- **Email confirmation:** check the registered inbox and Supabase Auth email settings.
-- **Permission denied:** verify that the SQL schema and policies were applied. Do not fix permission errors by disabling RLS.
-- **Management page missing:** verify that the correct account was promoted to admin, then sign out and sign in again.
+The knowledge base currently uses built-in frontend articles. Notifications are in-app; email/SMS delivery and ERP integration are not included. SLA escalation is checked by the signed-in staff workspace, so it is not a guaranteed background scheduler when nobody is signed in.
 
-## Account type requests
+## 7. Verification and troubleshooting
 
-The signup form offers Student, Staff and Admin account types. Every new Auth account is created with the database role `student`. Staff/Admin selections are stored as pending requests; an existing administrator must approve them before privileged access is granted. For an existing Supabase project, run `database/account_role_requests.sql` once in the Supabase SQL Editor after updating the frontend. For a fresh database, use the updated `database/schema.sql`.
+After the final SQL migration, sign out and back in. Test with separate Student, Staff and Admin accounts. Confirm that students see only their own tickets, staff/admin see the operational queue, and each role sees only its allowed workspace tabs. Test a ticket without attachments first, then with an attachment.
+
+- **Setup required:** check the Supabase URL and public anon/publishable key in `app.js`.
+- **Profile not found:** check the `on_auth_user_created` trigger and the matching profile row.
+- **Permission denied on ticket creation:** confirm the final repair migration ran successfully.
+- **Categories/templates missing:** confirm the final repair migration ran and sign out/in.
+- **Files fail to upload:** confirm the private `campusconnect-uploads` bucket and storage policies exist.
+- **Management missing:** verify the account's database role is `admin`, then sign out/in.
+
+Before real institutional use, obtain university authorization and arrange backups, a privacy notice, data-retention rules and a security review.
