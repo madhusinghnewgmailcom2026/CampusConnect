@@ -12,7 +12,8 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="profilePhotoViewer" class="photo-viewer hidden" role="dialog" aria-modal="true" aria-label="Profile photo viewer"><button id="profilePhotoViewerClose" class="photo-viewer-close" type="button" aria-label="Close photo viewer">×</button><img id="profilePhotoViewerImage" alt="Full-size profile photo"></div>
+   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <main id="authView" class="auth-shell">
     <section class="auth-brand">
@@ -73,7 +74,7 @@
       </nav>
       <div class="sidebar-bottom">
         <div class="help-card"><div class="help-icon">✦</div><b>Need help?</b><p>Check common solutions in the knowledge base.</p><button data-view="knowledge" class="help-link">Browse articles →</button></div>
-        <div class="user-mini"><div class="avatar" id="sideAvatar">U</div><div class="user-meta"><b id="sideName">User</b><small id="sideRole">Student</small></div><button id="signOut" class="icon-button" title="Sign out">↗</button></div>
+        <div class="user-mini"><button class="avatar avatar-viewer" id="sideAvatar" type="button" aria-label="View profile photo">U</button><div class="user-meta"><b id="sideName">User</b><small id="sideRole">Student</small></div><button id="signOut" class="icon-button" title="Sign out">↗</button></div>
       </div>
     </aside>
 
@@ -109,7 +110,7 @@
 
         <section id="profilePage" class="page hidden">
           <div class="toolbar"><div><h3>My Profile</h3><p class="muted">View your account information and keep your display name up to date.</p></div></div>
-          <div class="profile-layout"><article class="panel profile-summary"><div class="profile-avatar" id="profileAvatar">U</div><label class="avatar-upload-label" for="profilePhotoInput">Choose profile photo</label><input id="profilePhotoInput" class="file-input-hidden" type="file" accept="image/jpeg,image/png,image/webp,image/gif"><button class="btn btn-quiet btn-small" id="uploadProfilePhoto" type="button">Upload photo</button><p class="tiny muted">JPG, PNG, WEBP or GIF · Max 5 MB</p><h3 id="profileDisplayName">Student</h3><p class="muted" id="profileDisplayRole">Student account</p><span class="profile-role-chip">Verified CampusConnect account</span></article>
+          <div class="profile-layout"><article class="panel profile-summary"><button class="profile-avatar avatar-viewer" id="profileAvatar" type="button" aria-label="View profile photo">U</button><label class="avatar-upload-label" for="profilePhotoInput">Choose profile photo</label><input id="profilePhotoInput" class="file-input-hidden" type="file" accept="image/jpeg,image/png,image/webp,image/gif"><button class="btn btn-quiet btn-small" id="uploadProfilePhoto" type="button">Upload photo</button><p class="tiny muted">JPG, PNG, WEBP or GIF · Max 5 MB</p><h3 id="profileDisplayName">Student</h3><p class="muted" id="profileDisplayRole">Student account</p><span class="profile-role-chip">Verified CampusConnect account</span></article>
             <article class="panel"><div class="panel-heading"><div><h3>Personal information</h3><p class="muted">Your registered email and assigned role are protected account fields.</p></div></div><form id="profileForm"><div class="field"><label for="profileFullName">Full name</label><input id="profileFullName" type="text" maxlength="100" required></div><div class="field"><label for="profileEmail">Registered email</label><input id="profileEmail" type="email" readonly disabled></div><div class="field"><label for="profileRole">Account role</label><input id="profileRole" type="text" readonly disabled></div><div class="field"><label for="profileJoined">Member since</label><input id="profileJoined" type="text" readonly disabled></div><button class="btn btn-primary" id="saveProfileBtn" type="submit">Save profile changes</button></form></article></div>
         </section>
 

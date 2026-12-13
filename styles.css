@@ -46,3 +46,7 @@
 .attachment-list{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 4px}
 .attachment-link{font-size:11px;color:#5556d8;text-decoration:underline;overflow-wrap:anywhere}
 .attachment-error{font-size:10px;color:#a44}
+
+
+/* Click-to-view profile photo */
+.avatar-viewer{border:0;padding:0;cursor:zoom-in}.avatar-viewer:focus-visible{outline:3px solid #8586ff;outline-offset:3px}.profile-avatar.avatar-viewer{width:76px;height:76px}.photo-viewer{position:fixed;inset:0;z-index:50;background:rgba(8,13,24,.94);display:grid;place-items:center;padding:64px 20px 24px}.photo-viewer.hidden{display:none}.photo-viewer img{display:block;max-width:min(92vw,900px);max-height:82vh;object-fit:contain;border-radius:12px;box-shadow:0 20px 70px #0008}.photo-viewer-close{position:absolute;top:18px;right:20px;width:44px;height:44px;border:1px solid #ffffff55;border-radius:50%;background:#ffffff18;color:#fff;font-size:30px;line-height:1;cursor:pointer}
