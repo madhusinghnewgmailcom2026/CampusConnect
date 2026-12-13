@@ -111,10 +111,10 @@
     const parent=$("ticketCategory"),sub=$("ticketSubcategory"),loc=$("ticketLocation");if(!parent||!sub||!loc)return;
     const roots=ccCategories.filter(c=>!c.parent_id&&c.is_active);
     parent.innerHTML='<option value="">Select category</option>'+roots.map(c=>'<option value="'+c.id+'">'+safeText(c.name)+'</option>').join("");
-    sub.innerHTML='<option value="">Select subcategory (optional)</option>';
+    sub.innerHTML='<option value="">Choose a category first</option>';sub.disabled=true;
     loc.innerHTML='<option value="">Select building / floor / room</option>'+ccLocations.filter(l=>l.is_active).map(l=>'<option value="'+l.id+'">'+safeText(locationLabel(l))+'</option>').join("")+'<option value="__other__">Other / not listed</option>';
     $("ticketLocationOther")?.classList.add("hidden");
-    parent.onchange=()=>{const root=roots.find(c=>c.id===parent.value);sub.innerHTML='<option value="">No subcategory</option>'+ccCategories.filter(c=>c.is_active&&c.parent_id===parent.value).map(c=>'<option value="'+c.id+'">'+safeText(c.name)+'</option>').join("");if(root?.department_id)$("ticketDepartment").value=root.department_id;};
+    parent.onchange=()=>{const root=roots.find(c=>c.id===parent.value),children=ccCategories.filter(c=>c.is_active&&c.parent_id===parent.value);sub.innerHTML='<option value="">'+(children.length?"Select subcategory (optional)":"No subcategories configured")+'</option>'+children.map(c=>'<option value="'+c.id+'">'+safeText(c.name)+'</option>').join("");sub.disabled=!root||!children.length;if(root?.department_id)$("ticketDepartment").value=root.department_id;};
     sub.onchange=()=>{const selected=ccCategories.find(c=>c.id===sub.value);if(selected?.department_id)$("ticketDepartment").value=selected.department_id;};
     loc.onchange=()=>{$("ticketLocationOther")?.classList.toggle("hidden",loc.value!=="__other__");};
   }
@@ -171,9 +171,10 @@
   let ccTicketTemplates=[];
   async function loadTicketTemplates(){
     const {data,error}=await db.from("ticket_templates").select("*").eq("is_active",true).order("title");
-    if(error){console.warn("Ticket templates:",error.message);return}
+    const select=$("ticketTemplate");
+    if(error){console.error("Ticket templates could not load:",error.message);if(select)select.innerHTML='<option value="">Templates unavailable — contact admin</option>';return}
     ccTicketTemplates=data||[];
-    const select=$("ticketTemplate");if(select)select.innerHTML='<option value="">Choose a common issue template</option>'+ccTicketTemplates.map(t=>'<option value="'+t.id+'">'+esc(t.title)+'</option>').join("");
+    if(select)select.innerHTML='<option value="">'+(ccTicketTemplates.length?"Choose a common issue template":"No templates available — ask Admin to add templates")+'</option>'+ccTicketTemplates.map(t=>'<option value="'+t.id+'">'+esc(t.title)+'</option>').join("");
     if(profile.role==="admin")renderTicketTemplateAdmin();
   }
   function applyTicketTemplate(id){
