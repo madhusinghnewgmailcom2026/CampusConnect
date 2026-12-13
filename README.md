@@ -19,9 +19,14 @@ CampusConnect/
 ├── index.html
 ├── styles.css
 ├── app.js
-├── schema.sql
+├── enhancements.js
+├── service-worker.js
+├── database/       # SQL schema and migrations; not loaded by the website
+├── docs/           # Feature setup and rollout guides
+├── i18n/           # English and Hindi language packs
 ├── README.md
-└── SETUP.md
+├── SETUP.md
+└── SRS.md
 ```
 
 ### Setup
