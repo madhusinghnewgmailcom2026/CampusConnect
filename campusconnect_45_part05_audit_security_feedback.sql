@@ -113,5 +113,3 @@ end $$;
 revoke all on function public.campusconnect_submit_ticket_feedback(uuid,integer,text,integer,integer,integer,text) from public,anon;
 grant execute on function public.campusconnect_submit_ticket_feedback(uuid,integer,text,integer,integer,integer,text) to authenticated;
 COMMIT;
-
-COMMIT;
