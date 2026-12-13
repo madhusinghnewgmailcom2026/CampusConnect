@@ -93,6 +93,7 @@
             <article class="stat-card"><div class="stat-top"><span>Open</span><span class="stat-icon amber">◷</span></div><strong id="statOpen">—</strong><small class="muted">Awaiting action</small></article>
             <article class="stat-card"><div class="stat-top"><span>In progress</span><span class="stat-icon blue">↻</span></div><strong id="statProgress">—</strong><small class="muted">Currently being handled</small></article>
             <article class="stat-card"><div class="stat-top"><span>Resolved</span><span class="stat-icon green">✓</span></div><strong id="statResolved">—</strong><small class="muted">Successfully closed</small></article>
+            <article class="stat-card staff-admin-only hidden"><div class="stat-top"><span>Average student rating</span><span class="stat-icon green">★</span></div><strong id="statAvgRating">—</strong><small class="muted" id="statAvgRatingNote">Based on rated tickets</small></article>
           </div>
           <div class="dashboard-grid">
             <article class="panel recent-panel"><div class="panel-heading"><div><h3>Recent tickets</h3><p class="muted">Latest activity from the service desk</p></div><button class="text-button" data-view="tickets">View all →</button></div><div id="recentTickets" class="ticket-list"><div class="empty-state">Loading tickets…</div></div></article>
@@ -154,6 +155,17 @@
     <div class="modal-backdrop" data-close-detail></div><div class="modal-card detail-card"><div class="modal-heading"><div><div class="eyebrow" id="detailId">TICKET DETAILS</div><h2 id="detailTitle">Ticket</h2></div><button class="icon-button" data-close-detail aria-label="Close">✕</button></div><div id="detailContent"></div></div>
   </div>
 
+
+  <div id="ratingModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="ratingModalTitle">
+    <div class="modal-backdrop" data-close-rating></div>
+    <div class="modal-card rating-card"><div class="modal-heading"><div><div class="eyebrow">TICKET FEEDBACK</div><h2 id="ratingModalTitle">Rate this resolution</h2></div><button class="icon-button" type="button" data-close-rating aria-label="Close">✕</button></div>
+      <p class="muted">How satisfied are you with the resolution?</p>
+      <form id="ticketRatingForm"><div class="field"><label>Your rating</label><div id="ratingStars" class="rating-stars" role="group" aria-label="Choose a rating"><button type="button" data-rating-value="1" aria-label="1 star" aria-pressed="false">★</button><button type="button" data-rating-value="2" aria-label="2 stars" aria-pressed="false">★</button><button type="button" data-rating-value="3" aria-label="3 stars" aria-pressed="false">★</button><button type="button" data-rating-value="4" aria-label="4 stars" aria-pressed="false">★</button><button type="button" data-rating-value="5" aria-label="5 stars" aria-pressed="false">★</button></div><small id="ratingHint" class="muted">Select 1 to 5 stars</small></div>
+        <div class="field"><label for="ticketFeedback">Feedback (optional)</label><textarea id="ticketFeedback" rows="4" maxlength="1000" placeholder="Share your experience…"></textarea></div>
+        <div class="form-actions"><button type="button" class="btn btn-quiet" data-close-rating>Cancel</button><button type="submit" class="btn btn-primary" id="submitTicketRating">Submit rating</button></div>
+      </form>
+    </div>
+  </div>
   <div id="forgotRequestModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="forgotRequestTitle">
     <div class="modal-backdrop" data-close-forgot-request></div>
     <div class="modal-card recovery-request-card">
