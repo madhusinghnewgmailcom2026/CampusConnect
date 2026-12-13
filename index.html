@@ -50,6 +50,7 @@
             <label for="password">Password</label>
             <input id="password" type="password" autocomplete="current-password" required minlength="6" placeholder="At least 6 characters">
           </div>
+          <div class="auth-forgot" id="forgotPasswordWrap"><button id="forgotPasswordLink" class="text-button" type="button">Forgot password?</button></div>
           <button class="btn btn-primary btn-full" id="authSubmit" type="submit">Sign in <span>→</span></button>
         </form>
         <p class="auth-switch"><span id="switchText">New to CampusConnect?</span> <button id="switchAuth" class="text-button" type="button">Create account</button></p>
@@ -134,6 +135,20 @@
 
   <div id="detailModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
     <div class="modal-backdrop" data-close-detail></div><div class="modal-card detail-card"><div class="modal-heading"><div><div class="eyebrow" id="detailId">TICKET DETAILS</div><h2 id="detailTitle">Ticket</h2></div><button class="icon-button" data-close-detail aria-label="Close">✕</button></div><div id="detailContent"></div></div>
+  </div>
+
+  <div id="recoveryModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="recoveryTitle">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card">
+      <div class="eyebrow">ACCOUNT RECOVERY</div>
+      <h2 id="recoveryTitle">Set a new password</h2>
+      <p class="muted">Choose a new password for your CampusConnect account.</p>
+      <form id="recoveryForm">
+        <div class="field"><label for="newPassword">New password</label><input id="newPassword" type="password" minlength="6" autocomplete="new-password" required placeholder="At least 6 characters"></div>
+        <div class="field"><label for="confirmNewPassword">Confirm new password</label><input id="confirmNewPassword" type="password" minlength="6" autocomplete="new-password" required placeholder="Re-enter your new password"></div>
+        <button class="btn btn-primary btn-full" id="recoverySubmit" type="submit">Update password</button>
+      </form>
+    </div>
   </div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="app.js"></script>
