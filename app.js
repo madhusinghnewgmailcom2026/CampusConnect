@@ -50,7 +50,7 @@ async function addDepartment(e){e.preventDefault();const name=$("departmentName"
 async function updateRole(e){e.preventDefault();const email=$("roleEmail").value.trim().toLowerCase(),role=$("newRole").value;try{const {data,error}=await db.rpc("admin_set_user_role",{target_email:email,new_role:role});if(error)throw error;$("roleForm").reset();toast("User role updated.")}catch(err){toast(err.message||"Role update failed. Check that the email is registered.",true)}}
 async function signOut(){if(db)await db.auth.signOut();currentUser=null;profile=null;showAuth()}
 function bindEvents(){
- $("authForm").addEventListener("submit",handleAuth);$("forgotPasswordLink").addEventListener("click",sendPasswordReset);$("recoveryForm").addEventListener("submit",saveNewPassword);$("switchAuth").addEventListener("click",()=>setAuthMode(authMode==="signin"?"signup":"signin"));
+ $("authForm").addEventListener("submit",handleAuth);$("forgotPasswordLink").addEventListener("click",event=>{event.preventDefault();event.stopPropagation();sendPasswordReset()});$("recoveryForm").addEventListener("submit",saveNewPassword);$("switchAuth").addEventListener("click",()=>setAuthMode(authMode==="signin"?"signup":"signin"));
  $("signOut").addEventListener("click",signOut);$("newTicketBtn").addEventListener("click",openTicketModal);$("ticketForm").addEventListener("submit",createTicket);
  document.querySelectorAll("[data-close-modal]").forEach(el=>el.addEventListener("click",closeTicketModal));document.querySelectorAll("[data-close-detail]").forEach(el=>el.addEventListener("click",closeDetail));
  document.querySelectorAll("[data-view]").forEach(el=>el.addEventListener("click",()=>goView(el.dataset.view)));

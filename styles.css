@@ -16,5 +16,5 @@
 
 /* Password recovery link */
 
-.auth-forgot { display:flex; justify-content:flex-end; margin:-7px 0 8px; font-size:12px; }
+.auth-forgot { display:flex; justify-content:flex-end; margin:-7px 0 8px; font-size:12px; position:relative; z-index:2; }\n.auth-forgot .text-button { position:relative; z-index:3; display:inline-flex; align-items:center; min-height:32px; padding:6px 4px; cursor:pointer; pointer-events:auto; touch-action:manipulation; }
 .auth-forgot .text-button:disabled { opacity:.6; cursor:wait; }
