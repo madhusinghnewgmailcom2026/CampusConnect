@@ -70,6 +70,7 @@
     if(!$("ccThemeToggle")){const b=document.createElement("button");b.id="ccThemeToggle";b.className="cc-bell";b.type="button";b.textContent="◐ Theme";top.insertBefore(b,top.firstChild);}
     if(profile.role==="staff"&&!$("ccStaffStatus")){const wrap=document.createElement("label");wrap.className="cc-status-wrap";wrap.innerHTML='<span class="cc-muted">Availability</span><select id="ccStaffStatus" aria-label="Set staff availability"><option value="available">Available</option><option value="busy">Busy</option><option value="on_leave">On leave</option></select>';top.insertBefore(wrap,top.firstChild);}
     if(profile.role==="admin"&&!$("ccAvailabilityAdmin")){const panel=document.createElement("div");panel.id="ccAvailabilityAdmin";document.querySelector("#managementPage .management-grid").after(panel);}
+    if(profile.role==="admin"&&!$("ccScheduleAdmin")){const panel=document.createElement("div");panel.id="ccScheduleAdmin";$("ccAvailabilityAdmin").after(panel);}
     if(roleStaff()) {
       document.querySelector('[data-cc-view="performance"]').classList.remove("hidden");
       if(profile.role==="admin"){document.querySelector('[data-cc-view="analytics"]').classList.remove("hidden");}
@@ -136,6 +137,18 @@
     const map=new Map((statuses||[]).map(x=>[x.user_id,x]));
     host.innerHTML='<div class="cc-panel"><h3>Staff availability</h3>'+((staff||[]).map(s=>{const st=map.get(s.id);return '<div class="cc-row"><div><b>'+esc(s.full_name||s.email||"Staff")+'</b><small class="cc-muted">'+esc(s.email||"")+'</small></div><span class="cc-tag">'+esc(st?.status||"available")+'</span></div>'}).join("")||'<p class="cc-muted">No staff accounts found.</p>')+'</div>';
   }
+  async function renderScheduleAdmin(){
+    const host=$("ccScheduleAdmin");if(!host||profile?.role!=="admin")return;
+    const [{data:staff,error:staffError},{data:schedules,error:scheduleError}]=await Promise.all([
+      db.from("profiles").select("id,full_name,email").eq("role","staff").order("full_name"),
+      db.from("staff_schedule").select("*").order("day_of_week").order("start_time")
+    ]);
+    if(staffError||scheduleError){host.innerHTML='<p class="cc-muted">Working-hour schedules unavailable.</p>';return}
+    const days=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+    host.innerHTML='<div class="cc-panel"><h3>Staff working hours</h3><form id="ccScheduleForm" class="cc-form"><select id="ccScheduleStaff" required><option value="">Select staff member</option>'+(staff||[]).map(s=>'<option value="'+s.id+'">'+esc(s.full_name||s.email||"Staff")+'</option>').join("")+'</select><select id="ccScheduleDay">'+days.map((d,i)=>'<option value="'+i+'">'+d+'</option>').join("")+'</select><div class="cc-actions"><input id="ccScheduleStart" type="time" value="09:00" required><input id="ccScheduleEnd" type="time" value="17:00" required></div><button class="btn btn-primary">Save working hours</button></form>'+((schedules||[]).map(s=>{const who=(staff||[]).find(x=>x.id===s.user_id);return '<div class="cc-row"><div><b>'+esc(who?.full_name||who?.email||"Staff")+'</b><small class="cc-muted">'+days[s.day_of_week]+' · '+String(s.start_time).slice(0,5)+'–'+String(s.end_time).slice(0,5)+'</small></div><button class="table-action" data-cc-schedule-delete="'+s.id+'">Remove</button></div>'}).join("")||'<p class="cc-muted">No staff schedules configured.</p>')+'</div>';
+    $("ccScheduleForm").addEventListener("submit",async ev=>{ev.preventDefault();const user_id=$("ccScheduleStaff").value,day_of_week=Number($("ccScheduleDay").value),start_time=$("ccScheduleStart").value,end_time=$("ccScheduleEnd").value;if(start_time>=end_time){toast("End time must be later than start time.",true);return}const {error}=await db.from("staff_schedule").upsert({user_id,day_of_week,start_time,end_time},{onConflict:"user_id,day_of_week"});if(error){toast(error.message,true);return}toast("Working hours saved.");await renderScheduleAdmin();});
+  }
+  async function deleteStaffSchedule(id){const {error}=await db.from("staff_schedule").delete().eq("id",id);if(error){toast(error.message,true);return}toast("Working hours removed.");await renderScheduleAdmin();}
   async function loadNotifications(){
     const {data,error}=await db.from("notifications").select("*").order("created_at",{ascending:false}).limit(30);
     if(error){console.warn("Notifications unavailable",error.message);return}
@@ -291,7 +304,7 @@
     if(!db||!profile||cc.ready)return;cc.ready=true;addWorkspace();
     const pref=localStorage.getItem("campusconnect-theme");if(pref==="dark")document.body.classList.add("cc-dark");
     await Promise.all([loadNotifications(),loadCanned(),loadReferenceData()]);
-    if(profile.role==="staff")await loadMyStaffStatus();if(profile.role==="admin")await renderAvailabilityAdmin();
+    if(profile.role==="staff")await loadMyStaffStatus();if(profile.role==="admin"){await renderAvailabilityAdmin();await renderScheduleAdmin();}
     renderAdvancedQueue();
     if(!$("ccSlaSummary")){
       const card=document.createElement("article");card.id="ccSlaSummary";card.className="stat-card staff-admin-only";
@@ -320,6 +333,7 @@
       const le=e.target.closest("[data-cc-location-edit]");if(le){const item=ccLocations.find(x=>x.id===le.dataset.ccLocationEdit);if(item){const label=prompt("Update location label",item.label||"");if(label!==null){const {error}=await db.from("campus_locations").update({label:label.trim()||null}).eq("id",item.id);if(error)toast(error.message,true);else{toast("Location label updated.");await loadReferenceData();}}}return}
       const ct=e.target.closest("[data-cc-category-toggle]");if(ct){const item=ccCategories.find(x=>x.id===ct.dataset.ccCategoryToggle);if(item)await toggleReference("ticket_categories",item.id,item.is_active);return}
       const lt=e.target.closest("[data-cc-location-toggle]");if(lt){const item=ccLocations.find(x=>x.id===lt.dataset.ccLocationToggle);if(item)await toggleReference("campus_locations",item.id,item.is_active);return}
+      const scheduleDelete=e.target.closest("[data-cc-schedule-delete]");if(scheduleDelete){deleteStaffSchedule(scheduleDelete.dataset.ccScheduleDelete);return}
       if(e.target.closest("#ccExportCsv")){exportCsv();return}
     });
     document.addEventListener("change",e=>{
