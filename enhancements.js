@@ -62,12 +62,14 @@
     addNav("notices","Notice board","▣");
     addNav("emergency","Emergency queue","⚠");
     addNav("statuspage","Service status","●");
+    addNav("datatools","Data tools","⇩");
     addPage("performance","Staff performance","Workload, resolution speed and service quality.");
     addPage("analytics","Admin analytics","Campus service trends and exportable ticket data.");
     addPage("lostfound","Campus Lost & Found","Report or browse lost and found belongings.");
     addPage("notices","Notice board","Campus announcements and service updates.");
     addPage("emergency","Emergency queue","Immediate safety and campus incidents requiring attention.");
     addPage("statuspage","Campus service status","Live operational status of campus services.");
+    addPage("datatools","Data export and import","Administrator backup and historical ticket import tools.");
     if(profile.role==="admin"&&!$("ccReferenceAdmin")){const box=document.createElement("article");box.id="ccReferenceAdmin";box.className="cc-panel";box.innerHTML="<h3>Ticket setup</h3><p class=\"cc-muted\">Manage ticket categories, subcategories and campus locations.</p>";$("managementPage").querySelector(".management-grid").after(box);}
     const top=document.querySelector(".top-actions");
     if(!$("ccNotificationBell")){const bell=document.createElement("button");bell.id="ccNotificationBell";bell.className="cc-bell";bell.type="button";bell.innerHTML='Notifications <span id="ccNotificationCount" class="cc-count">0</span>';top.insertBefore(bell,top.firstChild);}
@@ -79,10 +81,10 @@
     if(profile.role==="admin"&&!$("ccRecurringIssues")){const panel=document.createElement("div");panel.id="ccRecurringIssues";$("ccTemplateAdmin").after(panel);}
     if(roleStaff()) {
       document.querySelector('[data-cc-view="performance"]').classList.remove("hidden");
-      if(profile.role==="admin"){document.querySelector('[data-cc-view="analytics"]').classList.remove("hidden");}
+      if(profile.role==="admin"){document.querySelector('[data-cc-view="analytics"]').classList.remove("hidden");document.querySelector('[data-cc-view="datatools"]').classList.remove("hidden");}
       document.querySelector('[data-cc-view="emergency"]').classList.remove("hidden");
     } else {
-      ["performance","analytics","emergency"].forEach(id=>document.querySelector('[data-cc-view="'+id+'"]').classList.add("hidden"));
+      ["performance","analytics","emergency","datatools"].forEach(id=>document.querySelector('[data-cc-view="'+id+'"]').classList.add("hidden"));
     }
     document.querySelectorAll('[data-cc-view="lostfound"],[data-cc-view="notices"]').forEach(x=>x.classList.remove("hidden"));
   }
@@ -214,6 +216,39 @@
     const source=selectedTicket?.id,target=$("ccMergeTarget")?.value;if(!source||!target||source===target){toast("Choose another ticket to merge into.",true);return}
     const {error}=await db.rpc("campusconnect_merge_ticket",{source_ticket_id:source,target_ticket_id:target});
     if(error){toast(error.message,true);return}toast("Ticket merged successfully.");$("detailModal").classList.add("hidden");await loadTickets();
+  }
+  function downloadBlob(name,content,type){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);}
+  async function exportCampusData(format){
+    if(profile?.role!=="admin"){toast("Administrator access required.",true);return}
+    const tables=["profiles","departments","tickets","ticket_comments","audit_logs","ticket_activity","ticket_categories","campus_locations","announcements","announcement_reads","service_status"];
+    const bundle={exported_at:new Date().toISOString(),project:"CampusConnect",tables:{}};
+    for(const table of tables){const {data,error}=await db.from(table).select("*").limit(10000);if(error){toast("Export stopped at "+table+": "+error.message,true);return}bundle.tables[table]=data||[];}
+    if(format==="json"){downloadBlob("campusconnect-backup-"+new Date().toISOString().slice(0,10)+".json",JSON.stringify(bundle,null,2),"application/json");toast("JSON data export prepared.");return}
+    const rows=bundle.tables.tickets||[];if(!rows.length){toast("No tickets to export.",true);return}
+    const cols=Object.keys(rows[0]);const csv=[cols.join(","),...rows.map(row=>cols.map(k=>'"'+String(row[k]??"").replace(/"/g,'""')+'"').join(","))].join("\r\n");
+    downloadBlob("campusconnect-tickets-"+new Date().toISOString().slice(0,10)+".csv",csv,"text/csv;charset=utf-8");toast("Ticket CSV export prepared.");
+  }
+  function parseCsv(text){
+    const rows=[];let row=[],cell="",quoted=false;
+    for(let i=0;i<text.length;i++){const ch=text[i],next=text[i+1];if(ch==='"'&&quoted&&next==='"'){cell+='"';i++}else if(ch==='"'){quoted=!quoted}else if(ch===','&&!quoted){row.push(cell);cell=""}else if((ch==='\n'||ch==='\r')&&!quoted){if(ch==='\r'&&next==='\n')i++;row.push(cell);if(row.some(v=>v.trim()))rows.push(row);row=[];cell=""}else cell+=ch;}
+    row.push(cell);if(row.some(v=>v.trim()))rows.push(row);
+    if(rows.length<2)return [];
+    const headers=rows.shift().map(x=>x.trim().toLowerCase());
+    return rows.map(values=>Object.fromEntries(headers.map((key,i)=>[key,(values[i]||"").trim()])));
+  }
+  async function importTicketCsv(file){
+    if(!file)return;if(profile?.role!=="admin"){toast("Administrator access required.",true);return}
+    const textData=await file.text(),rows=parseCsv(textData);
+    if(!rows.length){toast("CSV is empty or invalid.",true);return}
+    const required=["title","description","category"];const missing=required.filter(k=>!Object.prototype.hasOwnProperty.call(rows[0],k));
+    if(missing.length){toast("CSV must include: "+required.join(", "),true);return}
+    const button=$("ccImportTickets");button.disabled=true;
+    try{const {data,error}=await db.rpc("campusconnect_admin_import_tickets",{import_rows:rows});if(error)throw error;toast("Imported "+data+" ticket(s).");await loadTickets();}
+    catch(err){toast(err.message||"CSV import failed.",true)}finally{button.disabled=false;$("ccImportCsv").value="";}
+  }
+  function renderDataTools(){
+    const host=$("datatoolsContent");if(!host||profile?.role!=="admin")return;
+    host.innerHTML='<div class="cc-panel"><h3>Export campus data</h3><p class="cc-muted">JSON includes the main campus tables; CSV exports ticket records.</p><div class="cc-actions"><button class="btn btn-primary" id="ccExportJson" type="button">Export all data (JSON)</button><button class="btn btn-quiet" id="ccExportAllCsv" type="button">Export tickets (CSV)</button></div></div><div class="cc-panel"><h3>Import historical tickets</h3><p class="cc-muted">CSV columns: title, description, category; optional: student_email, priority, status, location, department_id.</p><input id="ccImportCsv" type="file" accept=".csv,text/csv"><button class="btn btn-primary" id="ccImportTickets" type="button">Import CSV tickets</button></div>';
   }
   async function loadNotifications(){
     const {data,error}=await db.from("notifications").select("*").order("created_at",{ascending:false}).limit(30);
@@ -374,10 +409,10 @@
     document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
     $(view+"Page").classList.remove("hidden");
     document.querySelectorAll(".nav-item").forEach(n=>n.classList.toggle("active",n.dataset.ccView===view));
-    $("pageTitle").textContent=({performance:"Staff performance",analytics:"Admin analytics",lostfound:"Lost & Found",notices:"Notice board",emergency:"Emergency queue",statuspage:"Service status"})[view];
+    $("pageTitle").textContent=({performance:"Staff performance",analytics:"Admin analytics",lostfound:"Lost & Found",notices:"Notice board",emergency:"Emergency queue",statuspage:"Service status",datatools:"Data tools"})[view];
     $("pageEyebrow").textContent="CAMPUS OPERATIONS";
     $("sidebar").classList.remove("open");
-    if(view==="performance")renderPerformance();if(view==="analytics"){renderAnalytics();loadRecurringIssues();}if(view==="lostfound")loadLostFound();if(view==="notices")loadNotices();if(view==="emergency")renderEmergencyQueue();if(view==="statuspage")loadServiceStatus();
+    if(view==="performance")renderPerformance();if(view==="analytics"){renderAnalytics();loadRecurringIssues();}if(view==="lostfound")loadLostFound();if(view==="notices")loadNotices();if(view==="emergency")renderEmergencyQueue();if(view==="statuspage")loadServiceStatus();if(view==="datatools")renderDataTools();
   }
   async function init(){
     if(!db||!profile||cc.ready)return;cc.ready=true;addWorkspace();
@@ -418,8 +453,12 @@
       const voice=e.target.closest("[data-voice-lang]");if(voice){startVoiceInput(voice.dataset.voiceLang);return}
       if(e.target.closest("#ccMergeTicket")){mergeSelectedTicket();return}
       if(e.target.closest("#ccExportCsv")){exportCsv();return}
+      if(e.target.closest("#ccExportJson")){exportCampusData("json");return}
+      if(e.target.closest("#ccExportAllCsv")){exportCampusData("csv");return}
+      if(e.target.closest("#ccImportTickets")){$("ccImportCsv").click();return}
     });
     document.addEventListener("change",e=>{
+      if(e.target.id==="ccImportCsv"){importTicketCsv(e.target.files[0]);return}
       if(e.target.id==="ticketTemplate"){applyTicketTemplate(e.target.value);return}
       if(e.target.id==="ccStaffStatus"){saveMyStaffStatus(e.target.value);return}
       if(e.target.id==="ccCannedSelect"){const item=cc.canned.find(x=>x.id===e.target.value);if(item){const box=$("ticketCommentInput");box.value=(box.value?box.value+"\n\n":"")+item.body;box.focus();e.target.value=""}}
@@ -442,7 +481,7 @@
       if(can){loadInternalNotes(t.id);loadCanned();}
     };
     const originalGo=goView;
-    goView=function(v){if(["performance","analytics","lostfound","notices","emergency","statuspage"].includes(v)){showCcView(v);return}originalGo(v)};
+    goView=function(v){if(["performance","analytics","lostfound","notices","emergency","statuspage","datatools"].includes(v)){showCcView(v);return}originalGo(v)};
     const oldRender=renderTicketTable;
     renderTicketTable=function(){oldRender();renderQueueWithSla()};
     const oldLoad=loadTickets;
