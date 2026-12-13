@@ -568,16 +568,14 @@
     const allowed={
       overview:["student","staff","admin"],
       tickets:["student","staff","admin"],
-      services:["student"],
       profile:["student","staff","admin"],
-      knowledge:["student","staff"],
       management:["admin"],
       performance:["staff","admin"],
       analytics:["admin"],
       emergency:["staff","admin"],
       datatools:["admin"],
       lostfound:["student","staff","admin"],
-      notices:["student","staff"],
+      notices:["student","staff","admin"],
       statuspage:["student","staff","admin"]
     };
     document.querySelector(".help-card")?.classList.toggle("hidden",role==="admin");
