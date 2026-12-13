@@ -449,6 +449,10 @@
     host.innerHTML=form+'<div class="cc-panel"><h3>Campus service status</h3>'+((data||[]).map(x=>'<div class="cc-row"><div><b>'+esc(x.service_name)+'</b><small class="cc-muted">'+esc(x.details||"")+' · Updated '+dateTime(x.updated_at)+'</small></div><span class="cc-tag">'+esc(x.status)+'</span></div>').join("")||'<p class="cc-muted">No service statuses published yet.</p>')+'</div>';
     if(profile.role==="admin"&&$("ccServiceStatusForm"))$("ccServiceStatusForm").addEventListener("submit",async ev=>{ev.preventDefault();const service_name=$("ccServiceName").value.trim(),status=$("ccServiceState").value,details=$("ccServiceDetails").value.trim()||null;const {error}=await db.from("service_status").upsert({service_name,status,details,updated_by:currentUser.id,updated_at:new Date().toISOString()},{onConflict:"service_name"});if(error){toast(error.message,true);return}toast("Service status updated.");await loadServiceStatus();});
   }
+  function setOverviewToolbarVisibility(view){
+    const visible=view==="overview";
+    ["ccNotificationBell","ccLanguageToggle","ccStartTour","ccThemeToggle"].forEach(id=>{const el=$(id);if(el)el.classList.toggle("hidden",!visible)});
+  }
   function showCcView(view){
     document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
     $(view+"Page").classList.remove("hidden");
@@ -456,6 +460,7 @@
     $("pageTitle").textContent=({performance:"Staff performance",analytics:"Admin analytics",lostfound:"Lost & Found",notices:"Notice board",emergency:"Emergency queue",statuspage:"Service status",datatools:"Data tools"})[view];
     $("pageEyebrow").textContent="CAMPUS OPERATIONS";
     $("sidebar").classList.remove("open");
+    setOverviewToolbarVisibility(view);
     if(view==="performance")renderPerformance();if(view==="analytics"){renderAnalytics();loadRecurringIssues();loadCsatAnalytics();}if(view==="lostfound")loadLostFound();if(view==="notices")loadNotices();if(view==="emergency")renderEmergencyQueue();if(view==="statuspage")loadServiceStatus();if(view==="datatools"){renderDataTools();loadAdminLogs();}
   }
   async function init(){
@@ -534,7 +539,7 @@
       if(can){loadInternalNotes(t.id);loadCanned();}
     };
     const originalGo=goView;
-    goView=function(v){if(["performance","analytics","lostfound","notices","emergency","statuspage","datatools"].includes(v)){showCcView(v);return}originalGo(v);if(languageDictionary&&Object.keys(languageDictionary).length)applyLanguage(currentLanguage)};
+    goView=function(v){if(["performance","analytics","lostfound","notices","emergency","statuspage","datatools"].includes(v)){showCcView(v);return}originalGo(v);setOverviewToolbarVisibility(v);if(languageDictionary&&Object.keys(languageDictionary).length)applyLanguage(currentLanguage)};
     const oldRender=renderTicketTable;
     renderTicketTable=function(){oldRender();renderQueueWithSla()};
     const oldLoad=loadTickets;
