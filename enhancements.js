@@ -9,6 +9,16 @@
   const notify = (title,message) => { if(typeof toast==="function")toast(title+": "+message); };
   const style = document.createElement("style");
   style.textContent = `
+    .cc-settings-toggle{width:100%;display:flex;align-items:center;gap:10px;margin:10px 0 8px;text-align:left;background:#202d43;border:1px solid #3a4961;color:#f4f6fb;border-radius:10px;padding:12px 13px;font-size:13px}
+    .cc-settings-toggle>span:first-child{font-size:19px}.cc-settings-chevron{margin-left:auto;transition:transform .18s}.cc-settings-toggle[aria-expanded="true"] .cc-settings-chevron{transform:rotate(180deg)}
+    .cc-settings-menu{display:grid;gap:4px;max-height:48vh;overflow-y:auto;padding:8px;margin:0 0 10px;border:1px solid #35445b;border-radius:12px;background:#172338}
+    .cc-settings-menu.hidden{display:none!important}.cc-settings-menu .nav-item{width:100%;text-align:left}
+    .cc-settings-tools{display:flex;flex-wrap:wrap;gap:7px;padding:4px 2px 12px;margin-bottom:7px;border-bottom:1px solid #35445b}
+    .cc-settings-heading{width:100%;font-size:9px;letter-spacing:.13em;color:#9eabc0;font-weight:800;padding:2px 4px}
+    .cc-settings-tools .cc-bell,.cc-settings-tools .cc-status-wrap{min-height:36px;display:inline-flex;align-items:center}
+    .cc-settings-tools .cc-status-wrap select{max-width:105px}
+    .sidebar-bottom{gap:8px}
+    @media(max-width:720px){.cc-settings-menu{max-height:42vh}.cc-settings-tools .cc-bell{flex:1;justify-content:center}}
     .cc-nav{margin:12px 0 4px;padding:12px 10px 4px;border-top:1px solid #293348;color:#8794aa;font-size:9px;letter-spacing:.14em;font-weight:800}
     .cc-bell{position:relative;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:9px;padding:8px 11px;font-size:12px;cursor:pointer}
     .cc-count{display:inline-grid;place-items:center;min-width:17px;height:17px;margin-left:4px;border-radius:50%;background:#d94e59;color:white;font-size:9px}
@@ -87,6 +97,32 @@
       ["performance","analytics","emergency","datatools"].forEach(id=>document.querySelector('[data-cc-view="'+id+'"]').classList.add("hidden"));
     }
     document.querySelectorAll('[data-cc-view="lostfound"],[data-cc-view="notices"]').forEach(x=>x.classList.remove("hidden"));
+    mountSettingsMenu();
+  }
+
+  function mountSettingsMenu(){
+    const sidebar=$("sidebar"),nav=sidebar?.querySelector("nav"),bottom=sidebar?.querySelector(".sidebar-bottom"),user=bottom?.querySelector(".user-mini"),top=$("ccLanguageToggle")?.parentElement;
+    if(!sidebar||!nav||!bottom||!user)return;
+    let toggle=$("ccSettingsToggle"),tools=$("ccSettingsTools");
+    if(!toggle){
+      toggle=document.createElement("button");toggle.id="ccSettingsToggle";toggle.type="button";toggle.className="nav-item cc-settings-toggle";toggle.setAttribute("aria-expanded","false");toggle.innerHTML='<span aria-hidden="true">⚙</span> Settings <span class="cc-settings-chevron">⌄</span>';
+      bottom.insertBefore(toggle,user);
+    }
+    nav.classList.add("cc-settings-menu");
+    nav.setAttribute("aria-label","Workspace tabs and settings");
+    if(!tools){tools=document.createElement("div");tools.id="ccSettingsTools";tools.className="cc-settings-tools";tools.innerHTML='<div class="cc-settings-heading">PREFERENCES</div>';nav.insertBefore(tools,nav.firstChild);}
+    ["ccNotificationBell","ccThemeToggle","ccLanguageToggle","ccStartTour","ccStaffStatus"].forEach(id=>{
+      const el=$(id);if(el){el.classList.remove("hidden");el.removeAttribute("aria-hidden");el.tabIndex=0;tools.appendChild(el);}
+    });
+    if(top){top.querySelectorAll(".cc-status-wrap").forEach(el=>tools.appendChild(el));}
+    bottom.insertBefore(nav,user);
+    nav.classList.add("hidden");
+    toggle.onclick=()=>{
+      const open=nav.classList.toggle("hidden")===false;
+      toggle.setAttribute("aria-expanded",String(open));
+      toggle.classList.toggle("active",open);
+      if(open)nav.scrollIntoView({block:"nearest"});
+    };
   }
 
   // F1/F2 reference data is loaded once per signed-in workspace.
@@ -450,13 +486,8 @@
     if(profile.role==="admin"&&$("ccServiceStatusForm"))$("ccServiceStatusForm").addEventListener("submit",async ev=>{ev.preventDefault();const service_name=$("ccServiceName").value.trim(),status=$("ccServiceState").value,details=$("ccServiceDetails").value.trim()||null;const {error}=await db.from("service_status").upsert({service_name,status,details,updated_by:currentUser.id,updated_at:new Date().toISOString()},{onConflict:"service_name"});if(error){toast(error.message,true);return}toast("Service status updated.");await loadServiceStatus();});
   }
   function setOverviewToolbarVisibility(view){
-    const visible=view==="overview";
-    ["ccNotificationBell","ccLanguageToggle","ccStartTour","ccThemeToggle"].forEach(id=>{
-      const el=$(id);if(!el)return;
-      el.classList.toggle("hidden",!visible);
-      el.setAttribute("aria-hidden",String(!visible));
-      if("tabIndex" in el)el.tabIndex=visible?0:-1;
-    });
+    // Preferences are available from the persistent Settings menu on every page.
+    mountSettingsMenu();
   }
   function syncRoleNavigation(){
     const role=profile?.role||"";
