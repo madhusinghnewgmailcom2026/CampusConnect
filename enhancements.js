@@ -569,6 +569,8 @@
       overview:["student","staff","admin"],
       tickets:["student","staff","admin"],
       profile:["student","staff","admin"],
+      services:["student"],
+      knowledge:["student"],
       management:["admin"],
       performance:["staff","admin"],
       analytics:["admin"],
@@ -595,7 +597,7 @@
   }
   function showCcView(view){
     const role=profile?.role||"";
-    const allowed={performance:["staff","admin"],analytics:["admin"],lostfound:["student","staff","admin"],notices:["student","staff","admin"],emergency:["staff","admin"],statuspage:["student","staff","admin"],datatools:["admin"]};
+    const allowed={services:["student"],knowledge:["student"],performance:["staff","admin"],analytics:["admin"],lostfound:["student","staff","admin"],notices:["student","staff","admin"],emergency:["staff","admin"],statuspage:["student","staff","admin"],datatools:["admin"]};
     if(allowed[view]&&!allowed[view].includes(role)){toast("You do not have permission to open this section.",true);return}
     document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
     $(view+"Page").classList.remove("hidden");
