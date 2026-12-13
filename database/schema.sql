@@ -59,7 +59,7 @@ create table if not exists public.audit_logs (
 -- Automatically create a student profile when a user registers.
 create or replace function public.handle_new_user()
 returns trigger language plpgsql security definer set search_path = ''
-as $
+as $$
 declare
   requested text;
 begin
@@ -77,7 +77,7 @@ begin
         full_name = excluded.full_name;
   return new;
 end;
-$;
+$$;
 drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created after insert on auth.users
 for each row execute procedure public.handle_new_user();
@@ -138,7 +138,7 @@ $$;
 
 create or replace function public.admin_review_role_request(target_user_id uuid, approved boolean)
 returns void language plpgsql security definer set search_path = public
-as $
+as $$
 declare
   requested text;
 begin
@@ -153,7 +153,7 @@ begin
       requested_role = null
   where id = target_user_id;
 end;
-$;
+$$;
 revoke all on function public.admin_review_role_request(uuid, boolean) from public, anon;
 grant execute on function public.admin_review_role_request(uuid, boolean) to authenticated;
 
