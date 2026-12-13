@@ -113,7 +113,7 @@
     nav.classList.add("cc-settings-menu");
     nav.setAttribute("aria-label","Workspace tabs and settings");
     if(!tools){tools=document.createElement("div");tools.id="ccSettingsTools";tools.className="cc-settings-tools";tools.innerHTML='<div class="cc-settings-heading">PREFERENCES</div>';nav.insertBefore(tools,nav.firstChild);}
-    ["ccNotificationBell","ccThemeToggle","ccLanguageToggle","ccStartTour","ccStaffStatus"].forEach(id=>{
+    ["ccNotificationBell","ccThemeToggle","ccLanguageToggle","ccStartTour"].forEach(id=>{
       const el=$(id);if(el){el.classList.remove("hidden");el.removeAttribute("aria-hidden");el.tabIndex=0;tools.appendChild(el);}
     });
     if(top){top.querySelectorAll(".cc-status-wrap").forEach(el=>tools.appendChild(el));}
