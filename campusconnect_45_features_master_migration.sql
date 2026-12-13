@@ -1,22 +1,5 @@
--- CampusConnect 45-feature roadmap: new additive Supabase migrations
--- IMPORTANT:
--- 1. Export/backup your database before running.
--- 2. This master file contains only the NEW migrations from the current roadmap.
--- 3. It assumes the existing base schema, student_rating_feedback.sql,
---    campusconnect_combined_upgrade.sql and campusconnect_final_completion.sql
---    have already been applied (the project owner previously confirmed these).
--- 4. Run this entire file once in Supabase SQL Editor.
--- 5. Individual migration files remain in the repository for reference.
-
-
--- =====================================================================
--- campusconnect_f1_ticket_categories.sql
--- =====================================================================
-
--- CampusConnect F1: Ticket categories and subcategories
--- Safe additive migration. Existing tickets.category text is preserved and backfilled.
-begin;
-
+-- CampusConnect: remaining additive feature migrations. Backup first; assumes prior project migrations already ran.
+BEGIN;
 create table if not exists public.ticket_categories (
   id uuid primary key default gen_random_uuid(),
   name text not null check (length(trim(name)) between 1 and 100),
@@ -30,7 +13,6 @@ create index if not exists ticket_categories_parent_idx on public.ticket_categor
 create index if not exists ticket_categories_department_idx on public.ticket_categories(department_id);
 create unique index if not exists ticket_categories_name_parent_uq
   on public.ticket_categories (lower(name), coalesce(parent_id, '00000000-0000-0000-0000-000000000000'::uuid));
-
 alter table public.tickets add column if not exists category_id uuid;
 do $$ begin
   if not exists (select 1 from pg_constraint where conname='tickets_category_id_fkey' and conrelid='public.tickets'::regclass) then
@@ -39,7 +21,6 @@ do $$ begin
   end if;
 end $$;
 create index if not exists tickets_category_id_idx on public.tickets(category_id);
-
 alter table public.ticket_categories enable row level security;
 drop policy if exists "Campus users read active ticket categories" on public.ticket_categories;
 create policy "Campus users read active ticket categories" on public.ticket_categories
@@ -50,16 +31,12 @@ create policy "Admins manage ticket categories" on public.ticket_categories
   using (exists(select 1 from public.profiles p where p.id=auth.uid() and p.role='admin'))
   with check (exists(select 1 from public.profiles p where p.id=auth.uid() and p.role='admin'));
 grant select, insert, update on public.ticket_categories to authenticated;
-
--- Seed existing free-text categories without changing existing ticket rows.
 insert into public.ticket_categories(name, department_id)
 select distinct trim(t.category), min(t.department_id::text)::uuid
 from public.tickets t
 where nullif(trim(t.category),'') is not null
 group by trim(t.category)
 on conflict do nothing;
-
--- Keep the legacy category text and department routing compatible with older UI/reports.
 create or replace function public.campusconnect_sync_ticket_category()
 returns trigger language plpgsql security definer set search_path=public as $$
 declare category_name text; category_department uuid;
@@ -77,25 +54,11 @@ drop trigger if exists campusconnect_sync_ticket_category on public.tickets;
 create trigger campusconnect_sync_ticket_category
 before insert or update of category_id on public.tickets
 for each row execute function public.campusconnect_sync_ticket_category();
-
 update public.tickets t set category_id=c.id
 from public.ticket_categories c
 where t.category_id is null and lower(trim(t.category))=lower(c.name) and c.parent_id is null;
-
 comment on table public.ticket_categories is 'Admin-managed ticket categories; parent_id links subcategories.';
 comment on column public.tickets.category_id is 'Normalized category reference; legacy category text remains populated for compatibility.';
-commit;
-
-
-
--- =====================================================================
--- campusconnect_f2_ticket_locations.sql
--- =====================================================================
-
--- CampusConnect F2: Structured ticket locations
--- Safe additive migration. Existing tickets.location text is retained and backfilled.
-begin;
-
 create table if not exists public.campus_locations (
   id uuid primary key default gen_random_uuid(),
   building text not null check(length(trim(building)) between 1 and 120),
@@ -109,7 +72,6 @@ create table if not exists public.campus_locations (
 create index if not exists campus_locations_active_idx on public.campus_locations(is_active);
 create unique index if not exists campus_locations_identity_uq
   on public.campus_locations(lower(building), lower(coalesce(floor,'')), lower(coalesce(room,'')), lower(coalesce(label,'')));
-
 alter table public.tickets add column if not exists location_id uuid;
 do $$ begin
   if not exists (select 1 from pg_constraint where conname='tickets_location_id_fkey' and conrelid='public.tickets'::regclass) then
@@ -118,7 +80,6 @@ do $$ begin
   end if;
 end $$;
 create index if not exists tickets_location_id_idx on public.tickets(location_id);
-
 alter table public.campus_locations enable row level security;
 drop policy if exists "Campus users read active locations" on public.campus_locations;
 create policy "Campus users read active locations" on public.campus_locations
@@ -129,14 +90,11 @@ create policy "Admins manage campus locations" on public.campus_locations
   using (exists(select 1 from public.profiles p where p.id=auth.uid() and p.role='admin'))
   with check (exists(select 1 from public.profiles p where p.id=auth.uid() and p.role='admin'));
 grant select, insert, update on public.campus_locations to authenticated;
-
--- Preserve old location labels in a structured record for historical tickets.
 insert into public.campus_locations(building,label)
 select distinct 'Existing location', trim(t.location)
 from public.tickets t
 where nullif(trim(t.location),'') is not null
 on conflict do nothing;
-
 create or replace function public.campusconnect_sync_ticket_location()
 returns trigger language plpgsql security definer set search_path=public as $$
 declare loc public.campus_locations%rowtype;
@@ -152,25 +110,11 @@ drop trigger if exists campusconnect_sync_ticket_location on public.tickets;
 create trigger campusconnect_sync_ticket_location
 before insert or update of location_id on public.tickets
 for each row execute function public.campusconnect_sync_ticket_location();
-
 update public.tickets t set location_id=l.id
 from public.campus_locations l
 where t.location_id is null and l.building='Existing location' and lower(coalesce(t.location,''))=lower(coalesce(l.label,''));
-
 comment on table public.campus_locations is 'Admin-managed campus buildings, floors and rooms used by ticket forms.';
 comment on column public.tickets.location_id is 'Structured campus location reference; legacy location text remains populated.';
-commit;
-
-
-
--- =====================================================================
--- campusconnect_f3_ticket_activity.sql
--- =====================================================================
-
--- CampusConnect F3: Ticket timeline / activity log
--- Additive migration. Existing audit_logs remain untouched and continue to be used.
-begin;
-
 create table if not exists public.ticket_activity (
   id uuid primary key default gen_random_uuid(),
   ticket_id uuid not null references public.tickets(id) on delete cascade,
@@ -183,7 +127,6 @@ create table if not exists public.ticket_activity (
 create index if not exists ticket_activity_ticket_created_idx
   on public.ticket_activity(ticket_id, created_at asc);
 create index if not exists ticket_activity_user_idx on public.ticket_activity(user_id);
-
 alter table public.ticket_activity enable row level security;
 drop policy if exists "Ticket participants read activity" on public.ticket_activity;
 create policy "Ticket participants read activity" on public.ticket_activity
@@ -195,7 +138,6 @@ using(exists(
 ));
 revoke all on public.ticket_activity from anon, authenticated;
 grant select on public.ticket_activity to authenticated;
-
 create or replace function public.campusconnect_log_ticket_activity()
 returns trigger language plpgsql security definer set search_path=public as $$
 begin
@@ -204,19 +146,16 @@ begin
     values(new.id,coalesce(auth.uid(),new.created_by),'created','Ticket submitted',jsonb_build_object('status',new.status,'priority',new.priority));
     return new;
   end if;
-
   if new.status is distinct from old.status then
     insert into public.ticket_activity(ticket_id,user_id,action,details,metadata)
     values(new.id,auth.uid(),'status_changed','Status changed from '||old.status||' to '||new.status,
       jsonb_build_object('old_status',old.status,'new_status',new.status));
   end if;
-
   if new.assigned_to is distinct from old.assigned_to then
     insert into public.ticket_activity(ticket_id,user_id,action,details,metadata)
     values(new.id,auth.uid(),'assigned',case when new.assigned_to is null then 'Ticket unassigned' else 'Ticket assigned to a staff member' end,
       jsonb_build_object('old_assigned_to',old.assigned_to,'new_assigned_to',new.assigned_to));
   end if;
-
   if new.priority is distinct from old.priority then
     insert into public.ticket_activity(ticket_id,user_id,action,details,metadata)
     values(new.id,auth.uid(),'priority_changed','Priority changed from '||old.priority||' to '||new.priority,
@@ -224,12 +163,10 @@ begin
   end if;
   return new;
 end $$;
-
 drop trigger if exists campusconnect_ticket_activity on public.tickets;
 create trigger campusconnect_ticket_activity
 after insert or update of status,assigned_to,priority on public.tickets
 for each row execute function public.campusconnect_log_ticket_activity();
-
 create or replace function public.campusconnect_log_ticket_reply()
 returns trigger language plpgsql security definer set search_path=public as $$
 begin
@@ -239,29 +176,14 @@ begin
     jsonb_build_object('comment_id',new.id,'has_attachments',coalesce(jsonb_array_length(to_jsonb(new)->'attachments')>0,false)));
   return new;
 end $$;
-
 drop trigger if exists campusconnect_ticket_reply_activity on public.ticket_comments;
 create trigger campusconnect_ticket_reply_activity
 after insert on public.ticket_comments
 for each row execute function public.campusconnect_log_ticket_reply();
-
 comment on table public.ticket_activity is 'Append-only timeline of ticket creation, status, assignment, priority and replies.';
-commit;
-
-
-
--- =====================================================================
--- campusconnect_f6_ticket_assignment.sql
--- =====================================================================
-
--- CampusConnect F6: automatic and manual ticket assignment
--- Additive migration; preserves current assignments and tickets.
-begin;
 alter table public.profiles add column if not exists department_id uuid references public.departments(id) on delete set null;
 create index if not exists profiles_department_role_idx on public.profiles(department_id,role);
 create index if not exists tickets_assigned_active_idx on public.tickets(assigned_to,status);
-
--- Automatically choose the least-loaded staff member, preferring matching department.
 create or replace function public.campusconnect_auto_assign_ticket()
 returns trigger language plpgsql security definer set search_path=public as $$
 declare chosen_staff uuid;
@@ -291,8 +213,6 @@ end $$;
 drop trigger if exists campusconnect_auto_assign_new_ticket on public.tickets;
 create trigger campusconnect_auto_assign_new_ticket
 after insert on public.tickets for each row execute function public.campusconnect_auto_assign_ticket();
-
--- Notify the new assignee after either automatic or manual assignment.
 create or replace function public.campusconnect_notify_assignment()
 returns trigger language plpgsql security definer set search_path=public as $$
 declare assignee_name text;
@@ -310,28 +230,8 @@ create trigger campusconnect_notify_assignment
 after update of assigned_to on public.tickets
 for each row when (new.assigned_to is distinct from old.assigned_to)
 execute function public.campusconnect_notify_assignment();
-
 comment on column public.profiles.department_id is 'Optional staff department used to prefer department-matched automatic ticket assignment.';
-commit;
-
-
-
--- =====================================================================
--- campusconnect_f11_bulk_actions.sql
--- =====================================================================
-
--- F11 Bulk ticket actions: existing ticket columns and staff RLS are reused.
--- This grant is idempotent; the schema already restricts updates to staff/admin via RLS.
 grant update(status,priority,assigned_to) on public.tickets to authenticated;
-
-
-
--- =====================================================================
--- campusconnect_f13_saved_filters.sql
--- =====================================================================
-
--- CampusConnect F13: per-user saved ticket filters
-begin;
 create table if not exists public.saved_filters(
  id uuid primary key default gen_random_uuid(),
  user_id uuid not null references auth.users(id) on delete cascade,
@@ -348,16 +248,6 @@ create policy "Users manage own saved filters" on public.saved_filters for all t
 using(user_id=auth.uid()) with check(user_id=auth.uid());
 grant select,insert,update,delete on public.saved_filters to authenticated;
 comment on table public.saved_filters is 'Saved ticket queue filter presets owned by each signed-in user.';
-commit;
-
-
-
--- =====================================================================
--- campusconnect_f14_staff_availability.sql
--- =====================================================================
-
--- CampusConnect F14: staff availability and assignment integration
-begin;
 create table if not exists public.staff_status(
  user_id uuid primary key references public.profiles(id) on delete cascade,
  status text not null default 'available' check(status in ('available','busy','on_leave')),
@@ -372,9 +262,6 @@ create policy "Staff update own availability" on public.staff_status for all to 
 using(user_id=auth.uid() and exists(select 1 from public.profiles p where p.id=auth.uid() and p.role='staff'))
 with check(user_id=auth.uid() and exists(select 1 from public.profiles p where p.id=auth.uid() and p.role='staff'));
 grant select,insert,update on public.staff_status to authenticated;
-
--- Auto-assignment now prefers available staff, avoids staff marked on leave,
--- and retains workload balancing and department preference from F6.
 create or replace function public.campusconnect_auto_assign_ticket()
 returns trigger language plpgsql security definer set search_path=public as $$
 declare chosen_staff uuid;
@@ -399,16 +286,6 @@ begin
  if chosen_staff is not null then update public.tickets set assigned_to=chosen_staff where id=new.id and assigned_to is null; end if;
  return new;
 end $$;
-commit;
-
-
-
--- =====================================================================
--- campusconnect_f15_staff_schedule.sql
--- =====================================================================
-
--- CampusConnect F15: staff working schedules and next-shift SLA start
-begin;
 create table if not exists public.staff_schedule(
  id uuid primary key default gen_random_uuid(),
  user_id uuid not null references public.profiles(id) on delete cascade,
@@ -429,9 +306,6 @@ drop policy if exists "Admins manage staff schedules" on public.staff_schedule;
 create policy "Admins manage staff schedules" on public.staff_schedule for all to authenticated
 using(public.is_admin()) with check(public.is_admin());
 grant select,insert,update,delete on public.staff_schedule to authenticated;
-
--- Resolve the next shift start for the assigned staff member. Times are interpreted
--- in Asia/Kolkata (campus local time); if no schedule exists, preserve current SLA behavior.
 create or replace function public.campusconnect_sla_start_for_staff(staff_id uuid, ticket_created timestamptz)
 returns timestamptz language plpgsql stable security definer set search_path=public as $$
 declare local_created timestamp; day_offset integer; shift record; candidate timestamptz;
@@ -455,7 +329,6 @@ begin
  end loop;
  return ticket_created;
 end $$;
-
 create or replace function public.campusconnect_ticket_lifecycle()
 returns trigger language plpgsql security definer set search_path=public as $$
 declare sla_start timestamptz;
@@ -481,21 +354,10 @@ end $$;
 drop trigger if exists campusconnect_ticket_lifecycle on public.tickets;
 create trigger campusconnect_ticket_lifecycle before insert or update of status,priority,assigned_to on public.tickets
 for each row execute function public.campusconnect_ticket_lifecycle();
-commit;
-
-
-
--- =====================================================================
--- campusconnect_f17_f18_emergency_duplicates.sql
--- =====================================================================
-
--- CampusConnect F17 Emergency flag + F18 duplicate detection
-begin;
 set local search_path=public,extensions;
 alter table public.tickets add column if not exists is_emergency boolean not null default false;
 grant insert(is_emergency) on public.tickets to authenticated;
 create index if not exists tickets_emergency_active_idx on public.tickets(is_emergency,status) where is_emergency=true;
-
 create or replace function public.campusconnect_notify_emergency()
 returns trigger language plpgsql security definer set search_path=public as $$
 begin
@@ -509,7 +371,6 @@ end $$;
 drop trigger if exists campusconnect_notify_emergency on public.tickets;
 create trigger campusconnect_notify_emergency after insert on public.tickets
 for each row when (new.is_emergency=true) execute function public.campusconnect_notify_emergency();
-
 create extension if not exists pg_trgm with schema public;
 create index if not exists tickets_title_trgm_idx on public.tickets using gin(title gin_trgm_ops);
 create or replace function public.campusconnect_find_similar_tickets(search_title text, search_description text)
@@ -527,16 +388,6 @@ language sql stable security definer set search_path=public,extensions as $$
 $$;
 revoke all on function public.campusconnect_find_similar_tickets(text,text) from public,anon;
 grant execute on function public.campusconnect_find_similar_tickets(text,text) to authenticated;
-commit;
-
-
-
--- =====================================================================
--- campusconnect_f19_ticket_templates.sql
--- =====================================================================
-
--- CampusConnect F19: Student ticket templates
-begin;
 create table if not exists public.ticket_templates(
  id uuid primary key default gen_random_uuid(),
  title text not null check(length(trim(title)) between 1 and 100),
@@ -554,16 +405,6 @@ drop policy if exists "Admins manage ticket templates" on public.ticket_template
 create policy "Admins manage ticket templates" on public.ticket_templates for all to authenticated
 using(public.is_admin()) with check(public.is_admin());
 grant select,insert,update,delete on public.ticket_templates to authenticated;
-commit;
-
-
-
--- =====================================================================
--- campusconnect_f26_f27_recurring_merge.sql
--- =====================================================================
-
--- CampusConnect F26/F27: recurring issue view and safe ticket merging
-begin;
 create or replace view public.campusconnect_recurring_issues
 with (security_invoker=true) as
 select coalesce(c.name,t.category) as category,
@@ -579,10 +420,8 @@ where t.created_at>=now()-interval '30 days'
 group by coalesce(c.name,t.category),t.location,d.name
 having count(*)>=3;
 grant select on public.campusconnect_recurring_issues to authenticated;
-
 alter table public.tickets add column if not exists merged_into uuid references public.tickets(id) on delete set null;
 create index if not exists tickets_merged_into_idx on public.tickets(merged_into);
-
 create or replace function public.campusconnect_merge_ticket(source_ticket_id uuid,target_ticket_id uuid)
 returns void language plpgsql security definer set search_path=public as $$
 begin
@@ -597,16 +436,6 @@ begin
 end $$;
 revoke all on function public.campusconnect_merge_ticket(uuid,uuid) from public,anon;
 grant execute on function public.campusconnect_merge_ticket(uuid,uuid) to authenticated;
-commit;
-
-
-
--- =====================================================================
--- campusconnect_f29_f30_notice_status.sql
--- =====================================================================
-
--- CampusConnect F29/F30
-begin;
 create table if not exists public.announcement_reads(
  announcement_id uuid not null references public.announcements(id) on delete cascade,
  user_id uuid not null references auth.users(id) on delete cascade,
@@ -637,16 +466,6 @@ drop policy if exists "Admins manage service status" on public.service_status;
 create policy "Admins manage service status" on public.service_status for all to authenticated using(public.is_admin()) with check(public.is_admin());
 grant select on public.service_status to anon,authenticated;
 grant insert,update,delete on public.service_status to authenticated;
-commit;
-
-
-
--- =====================================================================
--- campusconnect_f31_f32_data_tools.sql
--- =====================================================================
-
--- CampusConnect F31/F32: admin data export/import
-begin;
 create or replace function public.campusconnect_admin_import_tickets(import_rows jsonb)
 returns integer language plpgsql security definer set search_path=public as $$
 declare item jsonb; owner_id uuid; inserted integer:=0; ticket_status text; ticket_priority text;
@@ -677,16 +496,6 @@ begin
 end $$;
 revoke all on function public.campusconnect_admin_import_tickets(jsonb) from public,anon;
 grant execute on function public.campusconnect_admin_import_tickets(jsonb) to authenticated;
-commit;
-
-
-
--- =====================================================================
--- campusconnect_f33_f34_f35_security_ops.sql
--- =====================================================================
-
--- CampusConnect F33 Audit Log, F34 Error Logs, F35 Daily Ticket Limit
-begin;
 create table if not exists public.audit_log(
  id uuid primary key default gen_random_uuid(),
  user_id uuid references public.profiles(id) on delete set null,
@@ -757,16 +566,6 @@ begin
 end $$;
 drop trigger if exists campusconnect_daily_ticket_limit on public.tickets;
 create trigger campusconnect_daily_ticket_limit before insert on public.tickets for each row execute function public.campusconnect_enforce_daily_ticket_limit();
-commit;
-
-
-
--- =====================================================================
--- campusconnect_f45_detailed_csat.sql
--- =====================================================================
-
--- CampusConnect F45: detailed CSAT survey
-begin;
 create table if not exists public.feedback_details(
  id uuid primary key default gen_random_uuid(),
  ticket_id uuid not null unique references public.tickets(id) on delete cascade,
@@ -783,7 +582,6 @@ create policy "Ticket owner and staff read CSAT" on public.feedback_details for 
 using(user_id=auth.uid() or public.is_staff_or_admin());
 revoke all on public.feedback_details from anon,authenticated;
 grant select on public.feedback_details to authenticated;
-
 create or replace function public.campusconnect_submit_ticket_feedback(
  target_ticket_id uuid,overall_rating integer,overall_feedback text,
  speed_rating integer,behavior_rating integer,quality_rating integer,detail_comments text
@@ -798,5 +596,4 @@ begin
 end $$;
 revoke all on function public.campusconnect_submit_ticket_feedback(uuid,integer,text,integer,integer,integer,text) from public,anon;
 grant execute on function public.campusconnect_submit_ticket_feedback(uuid,integer,text,integer,integer,integer,text) to authenticated;
-commit;
-
+COMMIT;
