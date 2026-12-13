@@ -129,6 +129,17 @@ alter table public.tickets enable row level security;
 alter table public.ticket_comments enable row level security;
 alter table public.audit_logs enable row level security;
 
+drop policy if exists "Users can read own profile; staff can read all" on public.profiles;
+drop policy if exists "Users can update own name" on public.profiles;
+drop policy if exists "Departments readable by signed-in users" on public.departments;
+drop policy if exists "Admins manage departments" on public.departments;
+drop policy if exists "Students see own tickets; staff see all" on public.tickets;
+drop policy if exists "Signed-in users create own tickets" on public.tickets;
+drop policy if exists "Staff update tickets" on public.tickets;
+drop policy if exists "Ticket participants read comments" on public.ticket_comments;
+drop policy if exists "Ticket participants add comments" on public.ticket_comments;
+drop policy if exists "Ticket participants read audit" on public.audit_logs;
+
 create policy "Users can read own profile; staff can read all" on public.profiles
 for select to authenticated using (id = auth.uid() or public.is_staff_or_admin());
 create policy "Users can update own name" on public.profiles
