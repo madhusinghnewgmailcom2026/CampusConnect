@@ -268,6 +268,31 @@
     const rows=data||[],avg=rows.length?rows.reduce((sum,x)=>sum+(x.speed_rating+x.behavior_rating+x.quality_rating)/3,0)/rows.length:0;
     host.insertAdjacentHTML("beforeend",'<div class="cc-panel"><h3>Customer Satisfaction (CSAT)</h3><div class="cc-grid"><div class="cc-card"><b>'+avg.toFixed(2)+'/5</b><small>Average detailed CSAT</small></div><div class="cc-card"><b>'+rows.length+'</b><small>Completed surveys</small></div></div><p class="cc-muted">Average of resolution speed, staff behavior and solution quality.</p></div>');
   }
+  let currentLanguage=localStorage.getItem("campusconnect-language")||"en",languageDictionary={};
+  async function applyLanguage(lang){
+    try{const response=await fetch("./i18n/"+lang+".json");if(!response.ok)throw new Error("Translation file not found");languageDictionary=await response.json();currentLanguage=lang;localStorage.setItem("campusconnect-language",lang);document.documentElement.lang=lang;
+      const navLabels={"Overview":"Overview","My Complaints":"My Complaints","Campus Services":"Campus Services","My Profile":"My Profile","Knowledge base":"Knowledge base","Management":"Management","Staff performance":"Staff performance","Analytics":"Analytics","Lost & Found":"Lost & Found","Notice board":"Notice board","Emergency queue":"Emergency queue","Service status":"Service status","Data tools":"Data tools"};
+      document.querySelectorAll(".nav-item").forEach(el=>{const key=el.textContent.trim().replace(/^\S+\s*/,"").trim();const translated=languageDictionary[key];if(translated){const textNodes=[...el.childNodes].filter(n=>n.nodeType===3);if(textNodes.length)textNodes[textNodes.length-1].textContent=" "+translated;}});
+      const title=$("pageTitle");if(title&&languageDictionary[title.textContent])title.textContent=languageDictionary[title.textContent];
+      if($("ccLanguageToggle"))$("ccLanguageToggle").textContent=lang==="en"?"हिन्दी":"English";
+    }catch(err){console.warn("Language pack:",err.message);toast("Language pack could not be loaded.",true)}
+  }
+  function startGuidedTour(){
+    if(!window.Shepherd){toast("Guided tour library is not available. Refresh and try again.",true);return}
+    const tour=new Shepherd.Tour({useModalOverlay:true,defaultStepOptions:{cancelIcon:{enabled:true},classes:"campusconnect-tour",scrollTo:true}});
+    const steps=[["#sidebar","Campus workspace","Use this menu to move between your campus tools."],["#overviewPage .stats-grid","Overview","Track ticket counts and service activity here."],["#newTicketBtn","Raise a ticket","Students can submit a new campus support request here."],["#profileAvatar","Your profile","Update your profile and account information here."]];
+    steps.forEach(([selector,title,text])=>{const el=document.querySelector(selector);if(el)tour.addStep({title,text,attachTo:{element:selector,on:"right"},buttons:[{text:"Back",action:tour.back,classes:"shepherd-button-secondary"},{text:"Next",action:tour.next}]})});
+    if(steps.length)tour.start();localStorage.setItem("campusconnect-tour-complete","1");
+  }
+  function addSkeletons(){
+    const recent=$("recentTickets");if(recent)recent.innerHTML=Array.from({length:4},()=>'<div class="cc-skeleton-row"><span class="cc-skeleton cc-skeleton-icon"></span><span class="cc-skeleton cc-skeleton-line"></span></div>').join("");
+    const rows=$("ticketRows");if(rows)rows.innerHTML=Array.from({length:5},()=>'<tr><td colspan="6"><span class="cc-skeleton cc-skeleton-line"></span></td></tr>').join("");
+  }
+  function improveAccessibility(){
+    document.querySelectorAll("input:not([aria-label]):not([id]),textarea:not([aria-label]):not([id])").forEach((el,i)=>el.setAttribute("aria-label","Input "+(i+1)));
+    document.querySelectorAll(".icon-button").forEach(el=>{if(!el.getAttribute("aria-label")&&!el.title)el.setAttribute("aria-label",el.textContent.trim()||"Action")});
+    document.querySelectorAll("button,select,input,textarea,a").forEach(el=>{if(!el.hasAttribute("tabindex")&&el.disabled)el.setAttribute("tabindex","-1")});
+  }
   async function loadNotifications(){
     const {data,error}=await db.from("notifications").select("*").order("created_at",{ascending:false}).limit(30);
     if(error){console.warn("Notifications unavailable",error.message);return}
@@ -436,6 +461,8 @@
     if(!db||!profile||cc.ready)return;cc.ready=true;addWorkspace();
     const pref=localStorage.getItem("campusconnect-theme");if(pref==="dark")document.body.classList.add("cc-dark");
     await Promise.all([loadNotifications(),loadCanned(),loadReferenceData(),loadTicketTemplates()]);
+    await applyLanguage(currentLanguage);improveAccessibility();
+    if(!localStorage.getItem("campusconnect-tour-complete"))startGuidedTour();
     if(profile.role==="staff")await loadMyStaffStatus();if(profile.role==="admin"){await renderAvailabilityAdmin();await renderScheduleAdmin();renderTicketTemplateAdmin();await loadRecurringIssues();}
     renderAdvancedQueue();
     if(!$("ccSlaSummary")){
@@ -458,6 +485,8 @@
       if(e.target.closest("#ccMarkAll")){await markAllRead();return}
       const n=e.target.closest("[data-cc-notification]");if(n){const id=n.dataset.ccNotification;const {error}=await db.from("notifications").update({is_read:true}).eq("id",id);if(!error){await loadNotifications();notificationPanel()}return}
       if(e.target.closest("#ccThemeToggle")){document.body.classList.toggle("cc-dark");localStorage.setItem("campusconnect-theme",document.body.classList.contains("cc-dark")?"dark":"light");return}
+      if(e.target.closest("#ccLanguageToggle")){applyLanguage(currentLanguage==="en"?"hi":"en");return}
+      if(e.target.closest("#ccStartTour")){startGuidedTour();return}
       if(e.target.closest("#ccAddNote")){addInternalNote();return}
       if(e.target.closest("#ccReopenTicket")){reopenSelected();return}
       if(e.target.closest("#ccAddCanned")){addCanned();return}
@@ -504,11 +533,11 @@
       if(can){loadInternalNotes(t.id);loadCanned();}
     };
     const originalGo=goView;
-    goView=function(v){if(["performance","analytics","lostfound","notices","emergency","statuspage","datatools"].includes(v)){showCcView(v);return}originalGo(v)};
+    goView=function(v){if(["performance","analytics","lostfound","notices","emergency","statuspage","datatools"].includes(v)){showCcView(v);return}originalGo(v);if(languageDictionary&&Object.keys(languageDictionary).length)applyLanguage(currentLanguage)};
     const oldRender=renderTicketTable;
     renderTicketTable=function(){oldRender();renderQueueWithSla()};
     const oldLoad=loadTickets;
-    loadTickets=async function(){await oldLoad();renderQueueWithSla();if($("performancePage")&&!$("performancePage").classList.contains("hidden"))renderPerformance();if($("emergencyPage")&&!$("emergencyPage").classList.contains("hidden"))renderEmergencyQueue();};
+    loadTickets=async function(){addSkeletons();await oldLoad();renderQueueWithSla();if($("performancePage")&&!$("performancePage").classList.contains("hidden"))renderPerformance();if($("emergencyPage")&&!$("emergencyPage").classList.contains("hidden"))renderEmergencyQueue();};
     if("serviceWorker" in navigator){navigator.serviceWorker.register("./service-worker.js").catch(err=>console.warn("PWA service worker:",err));}
   }
   let lastClientErrorAt=0;
