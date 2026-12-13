@@ -96,3 +96,5 @@
 .cc-bulk-actions select{max-width:180px}
 .cc-bulk-ticket{width:16px;height:16px;accent-color:#6263d9}
 @media(max-width:600px){.cc-bulk-actions{display:grid;grid-template-columns:1fr 1fr}.cc-bulk-actions label,.cc-bulk-actions button,.cc-bulk-actions span{grid-column:1/-1}.cc-bulk-actions select{max-width:none;width:100%}}
+
+.cc-status-wrap{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:9px;padding:5px 8px;background:var(--paper,#fff)}.cc-status-wrap span{font-size:10px}.cc-status-wrap select{border:0;background:transparent;color:var(--ink);font-size:11px;max-width:110px;padding:4px}
