@@ -114,7 +114,7 @@
     sub.innerHTML='<option value="">Choose a category first</option>';sub.disabled=true;
     loc.innerHTML='<option value="">Select building / floor / room</option>'+ccLocations.filter(l=>l.is_active).map(l=>'<option value="'+l.id+'">'+safeText(locationLabel(l))+'</option>').join("")+'<option value="__other__">Other / not listed</option>';
     $("ticketLocationOther")?.classList.add("hidden");
-    parent.onchange=()=>{const root=roots.find(c=>c.id===parent.value);sub.innerHTML='<option value="">No subcategory</option>'+ccCategories.filter(c=>c.is_active&&c.parent_id===parent.value).map(c=>'<option value="'+c.id+'">'+safeText(c.name)+'</option>').join("");if(root?.department_id)$("ticketDepartment").value=root.department_id;};
+    parent.onchange=()=>{const root=roots.find(c=>c.id===parent.value),children=ccCategories.filter(c=>c.is_active&&c.parent_id===parent.value);sub.innerHTML='<option value="">'+(children.length?"Select subcategory (optional)":"No subcategories configured")+'</option>'+children.map(c=>'<option value="'+c.id+'">'+safeText(c.name)+'</option>').join("");sub.disabled=!root||!children.length;if(root?.department_id)$("ticketDepartment").value=root.department_id;};
     sub.onchange=()=>{const selected=ccCategories.find(c=>c.id===sub.value);if(selected?.department_id)$("ticketDepartment").value=selected.department_id;};
     loc.onchange=()=>{$("ticketLocationOther")?.classList.toggle("hidden",loc.value!=="__other__");};
   }
