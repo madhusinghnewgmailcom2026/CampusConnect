@@ -100,3 +100,10 @@
 .cc-status-wrap{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:9px;padding:5px 8px;background:var(--paper,#fff)}.cc-status-wrap span{font-size:10px}.cc-status-wrap select{border:0;background:transparent;color:var(--ink);font-size:11px;max-width:110px;padding:4px}
 
 #ccScheduleForm .cc-actions input{flex:1;min-width:0}
+
+.cc-voice-controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.cc-faq-suggestions{border:1px solid #dfe4f0;border-radius:9px;padding:12px;margin-top:10px;background:#f8f9ff}
+.cc-faq-suggestions>b{font-size:11px;color:#5556d8}
+.cc-faq-item{padding:8px 0;border-top:1px solid #e7eaf3;margin-top:6px}
+.cc-faq-item b{font-size:11px}.cc-faq-item p{font-size:10px;line-height:1.5;color:var(--muted);margin:4px 0 0}
+#ticketLocationSearch{margin-bottom:7px;width:100%}
