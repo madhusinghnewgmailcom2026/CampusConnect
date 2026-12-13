@@ -61,11 +61,13 @@
     addNav("lostfound","Lost & Found","⌕");
     addNav("notices","Notice board","▣");
     addNav("emergency","Emergency queue","⚠");
+    addNav("statuspage","Service status","●");
     addPage("performance","Staff performance","Workload, resolution speed and service quality.");
     addPage("analytics","Admin analytics","Campus service trends and exportable ticket data.");
     addPage("lostfound","Campus Lost & Found","Report or browse lost and found belongings.");
     addPage("notices","Notice board","Campus announcements and service updates.");
     addPage("emergency","Emergency queue","Immediate safety and campus incidents requiring attention.");
+    addPage("statuspage","Campus service status","Live operational status of campus services.");
     if(profile.role==="admin"&&!$("ccReferenceAdmin")){const box=document.createElement("article");box.id="ccReferenceAdmin";box.className="cc-panel";box.innerHTML="<h3>Ticket setup</h3><p class=\"cc-muted\">Manage ticket categories, subcategories and campus locations.</p>";$("managementPage").querySelector(".management-grid").after(box);}
     const top=document.querySelector(".top-actions");
     if(!$("ccNotificationBell")){const bell=document.createElement("button");bell.id="ccNotificationBell";bell.className="cc-bell";bell.type="button";bell.innerHTML='Notifications <span id="ccNotificationCount" class="cc-count">0</span>';top.insertBefore(bell,top.firstChild);}
@@ -351,18 +353,31 @@
   async function loadNotices(){
     const {data,error}=await db.from("announcements").select("*").order("created_at",{ascending:false}).limit(50);
     if(error){$("noticesContent").innerHTML='<p class="cc-muted">Notice board needs the combined SQL migration. '+esc(error.message)+'</p>';return}
+    const notices=data||[];
+    const {data:reads,error:readError}=await db.from("announcement_reads").select("announcement_id,user_id");
+    const readRows=readError?[]:(reads||[]),mine=new Set(readRows.filter(x=>x.user_id===currentUser.id).map(x=>x.announcement_id)),counts=new Map();
+    readRows.forEach(x=>counts.set(x.announcement_id,(counts.get(x.announcement_id)||0)+1));
     const form=profile.role==="admin"?'<div class="cc-panel"><h3>Publish announcement</h3><form id="ccNoticeForm" class="cc-form"><input id="ccNoticeTitle" required maxlength="160" placeholder="Notice title"><textarea id="ccNoticeBody" required maxlength="4000" placeholder="Announcement details"></textarea><label><input id="ccNoticeUrgent" type="checkbox"> Mark as urgent</label><input id="ccNoticeExpiry" type="date"><button class="btn btn-primary">Publish notice</button></form></div>':"";
-    $("noticesContent").innerHTML=form+'<div class="cc-panel"><h3>Campus announcements</h3>'+((data||[]).map(n=>'<article class="cc-notice '+(n.is_urgent?'urgent':'')+'"><b>'+esc(n.title)+(n.is_urgent?' · URGENT':'')+'</b><p>'+esc(n.body)+'</p><small class="cc-muted">'+dateTime(n.created_at)+(n.expires_at?' · Expires '+dateLabel(n.expires_at):'')+'</small></article>').join("")||'<p class="cc-muted">No active announcements.</p>')+'</div>';
-    if(profile.role==="admin"&&$("ccNoticeForm"))$("ccNoticeForm").addEventListener("submit",async e=>{e.preventDefault();const exp=$("ccNoticeExpiry").value;const {error}=await db.from("announcements").insert({title:$("ccNoticeTitle").value.trim(),body:$("ccNoticeBody").value.trim(),is_urgent:$("ccNoticeUrgent").checked,expires_at:exp?new Date(exp+"T23:59:59").toISOString():null,created_by:currentUser.id});if(error){toast(error.message,true);return}toast("Announcement published.");loadNotices();});
+    $("noticesContent").innerHTML=form+'<div class="cc-panel"><h3>Campus announcements</h3>'+ (notices.map(n=>'<article class="cc-notice '+(n.is_urgent?'urgent':'')+'"><b>'+esc(n.title)+(n.is_urgent?' · URGENT':'')+'</b><p>'+esc(n.body)+'</p><small class="cc-muted">'+dateTime(n.created_at)+(n.expires_at?' · Expires '+dateLabel(n.expires_at):'')+'</small><div class="cc-actions"><button class="table-action" data-cc-announcement-read="'+n.id+'" '+(mine.has(n.id)?'disabled':'')+'>'+(mine.has(n.id)?'Read':'Mark as read')+'</button>'+(profile.role==="admin"?' <span class="cc-muted">'+(counts.get(n.id)||0)+' readers</span>':"")+'</div></article>').join("")||'<p class="cc-muted">No active announcements.</p>')+'</div>';
+    if(profile.role==="admin"&&$("ccNoticeForm"))$("ccNoticeForm").addEventListener("submit",async ev=>{ev.preventDefault();const exp=$("ccNoticeExpiry").value;const {error}=await db.from("announcements").insert({title:$("ccNoticeTitle").value.trim(),body:$("ccNoticeBody").value.trim(),is_urgent:$("ccNoticeUrgent").checked,expires_at:exp?new Date(exp+"T23:59:59").toISOString():null,created_by:currentUser.id});if(error){toast(error.message,true);return}toast("Announcement published.");loadNotices();});
+  }
+  async function markAnnouncementRead(id){const {error}=await db.from("announcement_reads").upsert({announcement_id:id,user_id:currentUser.id},{onConflict:"announcement_id,user_id"});if(error){toast(error.message,true);return}await loadNotices();}
+  async function loadServiceStatus(){
+    const host=$("statuspageContent");if(!host)return;
+    const {data,error}=await db.from("service_status").select("*").order("service_name");
+    if(error){host.innerHTML='<p class="cc-muted">Service status unavailable: '+esc(error.message)+'</p>';return}
+    const form=profile.role==="admin"?'<div class="cc-panel"><h3>Update campus service</h3><form id="ccServiceStatusForm" class="cc-form"><input id="ccServiceName" required maxlength="100" placeholder="Service name (Wi-Fi, Library…)"><select id="ccServiceState"><option>Operational</option><option>Degraded</option><option>Outage</option><option>Maintenance</option></select><textarea id="ccServiceDetails" maxlength="500" placeholder="Optional status details"></textarea><button class="btn btn-primary">Save status</button></form></div>':"";
+    host.innerHTML=form+'<div class="cc-panel"><h3>Campus service status</h3>'+((data||[]).map(x=>'<div class="cc-row"><div><b>'+esc(x.service_name)+'</b><small class="cc-muted">'+esc(x.details||"")+' · Updated '+dateTime(x.updated_at)+'</small></div><span class="cc-tag">'+esc(x.status)+'</span></div>').join("")||'<p class="cc-muted">No service statuses published yet.</p>')+'</div>';
+    if(profile.role==="admin"&&$("ccServiceStatusForm"))$("ccServiceStatusForm").addEventListener("submit",async ev=>{ev.preventDefault();const service_name=$("ccServiceName").value.trim(),status=$("ccServiceState").value,details=$("ccServiceDetails").value.trim()||null;const {error}=await db.from("service_status").upsert({service_name,status,details,updated_by:currentUser.id,updated_at:new Date().toISOString()},{onConflict:"service_name"});if(error){toast(error.message,true);return}toast("Service status updated.");await loadServiceStatus();});
   }
   function showCcView(view){
     document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
     $(view+"Page").classList.remove("hidden");
     document.querySelectorAll(".nav-item").forEach(n=>n.classList.toggle("active",n.dataset.ccView===view));
-    $("pageTitle").textContent=({performance:"Staff performance",analytics:"Admin analytics",lostfound:"Lost & Found",notices:"Notice board",emergency:"Emergency queue"})[view];
+    $("pageTitle").textContent=({performance:"Staff performance",analytics:"Admin analytics",lostfound:"Lost & Found",notices:"Notice board",emergency:"Emergency queue",statuspage:"Service status"})[view];
     $("pageEyebrow").textContent="CAMPUS OPERATIONS";
     $("sidebar").classList.remove("open");
-    if(view==="performance")renderPerformance();if(view==="analytics"){renderAnalytics();loadRecurringIssues();}if(view==="lostfound")loadLostFound();if(view==="notices")loadNotices();if(view==="emergency")renderEmergencyQueue();
+    if(view==="performance")renderPerformance();if(view==="analytics"){renderAnalytics();loadRecurringIssues();}if(view==="lostfound")loadLostFound();if(view==="notices")loadNotices();if(view==="emergency")renderEmergencyQueue();if(view==="statuspage")loadServiceStatus();
   }
   async function init(){
     if(!db||!profile||cc.ready)return;cc.ready=true;addWorkspace();
@@ -398,6 +413,7 @@
       const ct=e.target.closest("[data-cc-category-toggle]");if(ct){const item=ccCategories.find(x=>x.id===ct.dataset.ccCategoryToggle);if(item)await toggleReference("ticket_categories",item.id,item.is_active);return}
       const lt=e.target.closest("[data-cc-location-toggle]");if(lt){const item=ccLocations.find(x=>x.id===lt.dataset.ccLocationToggle);if(item)await toggleReference("campus_locations",item.id,item.is_active);return}
       const scheduleDelete=e.target.closest("[data-cc-schedule-delete]");if(scheduleDelete){deleteStaffSchedule(scheduleDelete.dataset.ccScheduleDelete);return}
+      const readNotice=e.target.closest("[data-cc-announcement-read]");if(readNotice){markAnnouncementRead(readNotice.dataset.ccAnnouncementRead);return}
       const templateToggle=e.target.closest("[data-cc-template-toggle]");if(templateToggle){toggleTicketTemplate(templateToggle.dataset.ccTemplateToggle);return}
       const voice=e.target.closest("[data-voice-lang]");if(voice){startVoiceInput(voice.dataset.voiceLang);return}
       if(e.target.closest("#ccMergeTicket")){mergeSelectedTicket();return}
@@ -426,7 +442,7 @@
       if(can){loadInternalNotes(t.id);loadCanned();}
     };
     const originalGo=goView;
-    goView=function(v){if(["performance","analytics","lostfound","notices","emergency"].includes(v)){showCcView(v);return}originalGo(v)};
+    goView=function(v){if(["performance","analytics","lostfound","notices","emergency","statuspage"].includes(v)){showCcView(v);return}originalGo(v)};
     const oldRender=renderTicketTable;
     renderTicketTable=function(){oldRender();renderQueueWithSla()};
     const oldLoad=loadTickets;
