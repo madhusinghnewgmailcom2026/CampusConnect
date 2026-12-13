@@ -95,7 +95,7 @@
     const roots=ccCategories.filter(c=>!c.parent_id&&c.is_active);
     parent.innerHTML='<option value="">Select category</option>'+roots.map(c=>'<option value="'+c.id+'">'+safeText(c.name)+'</option>').join("");
     sub.innerHTML='<option value="">Select subcategory (optional)</option>';
-    loc.innerHTML='<option value="">Select building / floor / room</option>'+ccLocations.map(l=>'<option value="'+l.id+'">'+safeText(locationLabel(l))+'</option>').join("")+'<option value="__other__">Other / not listed</option>';
+    loc.innerHTML='<option value="">Select building / floor / room</option>'+ccLocations.filter(l=>l.is_active).map(l=>'<option value="'+l.id+'">'+safeText(locationLabel(l))+'</option>').join("")+'<option value="__other__">Other / not listed</option>';
     $("ticketLocationOther")?.classList.add("hidden");
     parent.onchange=()=>{const root=roots.find(c=>c.id===parent.value);sub.innerHTML='<option value="">No subcategory</option>'+ccCategories.filter(c=>c.is_active&&c.parent_id===parent.value).map(c=>'<option value="'+c.id+'">'+safeText(c.name)+'</option>').join("");if(root?.department_id)$("ticketDepartment").value=root.department_id;};
     sub.onchange=()=>{const selected=ccCategories.find(c=>c.id===sub.value);if(selected?.department_id)$("ticketDepartment").value=selected.department_id;};
@@ -277,6 +277,10 @@
       if(e.target.closest("#ccAddNote")){addInternalNote();return}
       if(e.target.closest("#ccReopenTicket")){reopenSelected();return}
       if(e.target.closest("#ccAddCanned")){addCanned();return}
+      const ce=e.target.closest("[data-cc-category-edit]");if(ce){const item=ccCategories.find(x=>x.id===ce.dataset.ccCategoryEdit);if(item){const name=prompt("Rename category",item.name);if(name&&name.trim()){const {error}=await db.from("ticket_categories").update({name:name.trim()}).eq("id",item.id);if(error)toast(error.message,true);else{toast("Category renamed.");await loadReferenceData();}}}return}
+      const le=e.target.closest("[data-cc-location-edit]");if(le){const item=ccLocations.find(x=>x.id===le.dataset.ccLocationEdit);if(item){const label=prompt("Update location label",item.label||"");if(label!==null){const {error}=await db.from("campus_locations").update({label:label.trim()||null}).eq("id",item.id);if(error)toast(error.message,true);else{toast("Location label updated.");await loadReferenceData();}}}return}
+      const ct=e.target.closest("[data-cc-category-toggle]");if(ct){const item=ccCategories.find(x=>x.id===ct.dataset.ccCategoryToggle);if(item)await toggleReference("ticket_categories",item.id,item.is_active);return}
+      const lt=e.target.closest("[data-cc-location-toggle]");if(lt){const item=ccLocations.find(x=>x.id===lt.dataset.ccLocationToggle);if(item)await toggleReference("campus_locations",item.id,item.is_active);return}
       if(e.target.closest("#ccExportCsv")){exportCsv();return}
     });
     document.addEventListener("change",e=>{
