@@ -13,6 +13,12 @@ CampusConnect is a browser-based campus service desk for the B.Tech Major Projec
 
 The anon/publishable key is designed for browser use. Database access must remain protected by the Row Level Security policies in `schema.sql`.
 
+## 1A. Upgrade an already-configured Supabase database
+
+If your existing Supabase project already has the earlier CampusConnect schema installed, run the repository-root file `security_hardening.sql` in **Supabase Dashboard → SQL Editor → New query**. Execute the complete script once. It is safe to re-run. Do not run the complete base schema just to apply this upgrade.
+
+For a brand-new Supabase project, use the complete `schema.sql` file above; it already includes the hardening changes.
+
 ## 2. Create the first administrator
 
 1. Open the deployed site and register your account.
