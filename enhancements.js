@@ -246,6 +246,17 @@
     try{const {data,error}=await db.rpc("campusconnect_admin_import_tickets",{import_rows:rows});if(error)throw error;toast("Imported "+data+" ticket(s).");await loadTickets();}
     catch(err){toast(err.message||"CSV import failed.",true)}finally{button.disabled=false;$("ccImportCsv").value="";}
   }
+  async function loadAdminLogs(){
+    const host=$("datatoolsContent");if(!host||profile?.role!=="admin")return;
+    const [{data:audit,error:auditError},{data:errors,error:errorError}]=await Promise.all([
+      db.from("audit_log").select("*").order("created_at",{ascending:false}).limit(100),
+      db.from("error_logs").select("*").order("created_at",{ascending:false}).limit(100)
+    ]);
+    const auditHtml=auditError?'<p class="cc-muted">Audit log unavailable: '+esc(auditError.message)+'</p>':(audit||[]).map(x=>'<div class="cc-row"><div><b>'+esc(x.action)+'</b><small class="cc-muted">'+esc(x.table_name)+' · '+esc(x.record_id||"")+' · '+dateTime(x.created_at)+'</small></div></div>').join("")||'<p class="cc-muted">No audit events yet.</p>';
+    const errorHtml=errorError?'<p class="cc-muted">Error log unavailable: '+esc(errorError.message)+'</p>':(errors||[]).map(x=>'<div class="cc-row"><div><b>'+esc(x.error)+'</b><small class="cc-muted">'+esc(x.url||"")+' · '+dateTime(x.created_at)+'</small><p>'+esc(x.stack||"")+'</p></div></div>').join("")||'<p class="cc-muted">No client errors logged.</p>';
+    let box=$("ccAdminLogs");if(!box){box=document.createElement("div");box.id="ccAdminLogs";host.appendChild(box);}
+    box.innerHTML='<div class="cc-panel"><h3>Audit log (latest 100)</h3>'+auditHtml+'</div><div class="cc-panel"><h3>Client error log (latest 100)</h3>'+errorHtml+'</div>';
+  }
   function renderDataTools(){
     const host=$("datatoolsContent");if(!host||profile?.role!=="admin")return;
     host.innerHTML='<div class="cc-panel"><h3>Export campus data</h3><p class="cc-muted">JSON includes the main campus tables; CSV exports ticket records.</p><div class="cc-actions"><button class="btn btn-primary" id="ccExportJson" type="button">Export all data (JSON)</button><button class="btn btn-quiet" id="ccExportAllCsv" type="button">Export tickets (CSV)</button></div></div><div class="cc-panel"><h3>Import historical tickets</h3><p class="cc-muted">CSV columns: title, description, category; optional: student_email, priority, status, location, department_id.</p><input id="ccImportCsv" type="file" accept=".csv,text/csv"><button class="btn btn-primary" id="ccImportTickets" type="button">Import CSV tickets</button></div>';
@@ -412,7 +423,7 @@
     $("pageTitle").textContent=({performance:"Staff performance",analytics:"Admin analytics",lostfound:"Lost & Found",notices:"Notice board",emergency:"Emergency queue",statuspage:"Service status",datatools:"Data tools"})[view];
     $("pageEyebrow").textContent="CAMPUS OPERATIONS";
     $("sidebar").classList.remove("open");
-    if(view==="performance")renderPerformance();if(view==="analytics"){renderAnalytics();loadRecurringIssues();}if(view==="lostfound")loadLostFound();if(view==="notices")loadNotices();if(view==="emergency")renderEmergencyQueue();if(view==="statuspage")loadServiceStatus();if(view==="datatools")renderDataTools();
+    if(view==="performance")renderPerformance();if(view==="analytics"){renderAnalytics();loadRecurringIssues();}if(view==="lostfound")loadLostFound();if(view==="notices")loadNotices();if(view==="emergency")renderEmergencyQueue();if(view==="statuspage")loadServiceStatus();if(view==="datatools"){renderDataTools();loadAdminLogs();}
   }
   async function init(){
     if(!db||!profile||cc.ready)return;cc.ready=true;addWorkspace();
@@ -488,6 +499,13 @@
     loadTickets=async function(){await oldLoad();renderQueueWithSla();if($("performancePage")&&!$("performancePage").classList.contains("hidden"))renderPerformance();if($("emergencyPage")&&!$("emergencyPage").classList.contains("hidden"))renderEmergencyQueue();};
     if("serviceWorker" in navigator){navigator.serviceWorker.register("./service-worker.js").catch(err=>console.warn("PWA service worker:",err));}
   }
+  let lastClientErrorAt=0;
+  function persistClientError(message,stack){
+    if(!db||!currentUser||Date.now()-lastClientErrorAt<10000)return;lastClientErrorAt=Date.now();
+    db.from("error_logs").insert({user_id:currentUser.id,error:String(message||"Unknown client error").slice(0,2000),stack:String(stack||"").slice(0,8000),url:location.href}).then(({error})=>{if(error)console.warn("Could not persist client error:",error.message)});
+  }
+  window.addEventListener("error",event=>persistClientError(event.message,event.error?.stack));
+  window.addEventListener("unhandledrejection",event=>persistClientError(event.reason?.message||event.reason,event.reason?.stack));
   const oldEnter=enterWorkspace;
   enterWorkspace=async function(){await oldEnter();try{await init()}catch(e){console.error("CampusConnect enhancements:",e);toast("Some new dashboard tools could not load. Run the combined SQL migration.",true)}};
   if(profile)setTimeout(init,0);
