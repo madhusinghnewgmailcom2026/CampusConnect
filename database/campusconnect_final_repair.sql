@@ -7,13 +7,6 @@ begin;
 alter table public.profiles add column if not exists email text;
 alter table public.profiles add column if not exists requested_role text;
 alter table public.profiles add column if not exists avatar_path text;
-do $$
-begin
- if not exists(select 1 from pg_constraint where conname='profiles_requested_role_check' and conrelid='public.profiles'::regclass) then
-  alter table public.profiles add constraint profiles_requested_role_check
-   check(requested_role in ('staff','admin') or requested_role is null);
- end if;
-end $$;
 alter table public.ticket_comments add column if not exists attachments jsonb not null default '[]'::jsonb;
 alter table public.tickets
   add column if not exists category_id uuid,
@@ -76,19 +69,6 @@ alter table public.ticket_templates add column if not exists prefill_json jsonb 
 alter table public.ticket_templates add column if not exists created_by uuid references public.profiles(id) on delete set null;
 alter table public.ticket_templates add column if not exists is_active boolean not null default true;
 
--- Add missing foreign keys only when absent.
-do $$
-begin
-  if not exists(select 1 from pg_constraint where conname='tickets_category_id_fkey' and conrelid='public.tickets'::regclass) then
-    alter table public.tickets add constraint tickets_category_id_fkey foreign key(category_id) references public.ticket_categories(id) on delete set null;
-  end if;
-  if not exists(select 1 from pg_constraint where conname='tickets_location_id_fkey' and conrelid='public.tickets'::regclass) then
-    alter table public.tickets add constraint tickets_location_id_fkey foreign key(location_id) references public.campus_locations(id) on delete set null;
-  end if;
-  if not exists(select 1 from pg_constraint where conname='tickets_merged_into_fkey' and conrelid='public.tickets'::regclass) then
-    alter table public.tickets add constraint tickets_merged_into_fkey foreign key(merged_into) references public.tickets(id) on delete set null;
-  end if;
-end $$;
 
 create unique index if not exists ticket_categories_name_parent_uq
   on public.ticket_categories(lower(name),coalesce(parent_id,'00000000-0000-0000-0000-000000000000'::uuid));
