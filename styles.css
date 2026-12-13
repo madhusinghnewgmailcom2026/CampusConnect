@@ -64,3 +64,11 @@
 .rating-summary small{color:var(--muted)}
 .rate-ticket-button{margin:5px 0 0;display:inline-block}
 @media(max-width:600px){.rating-stars{gap:5px}.rating-stars button{font-size:32px}.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Accessible show/hide control for the sign-in and registration password field */
+.password-input-wrap{position:relative;display:flex;align-items:center;width:100%}
+.password-input-wrap input{width:100%;padding-right:48px!important}
+.password-toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:34px;height:34px;border:0;border-radius:7px;background:transparent;color:#667286;display:grid;place-items:center;font-size:17px;line-height:1;padding:0}
+.password-toggle:hover{background:#f0f2f7;color:#4546c8}
+.password-toggle:focus-visible{outline:2px solid #7778ff;outline-offset:2px}
