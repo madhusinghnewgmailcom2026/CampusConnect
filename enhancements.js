@@ -480,6 +480,9 @@
     setOverviewToolbarVisibility(document.querySelector(".page:not(.hidden)")?.id?.replace(/Page$/,"")||"overview");
   }
   function showCcView(view){
+    const role=profile?.role||"";
+    const allowed={performance:["staff","admin"],analytics:["admin"],lostfound:["student","staff","admin"],notices:["student","staff","admin"],emergency:["staff","admin"],statuspage:["student","staff","admin"],datatools:["admin"]};
+    if(allowed[view]&&!allowed[view].includes(role)){toast("You do not have permission to open this section.",true);return}
     document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
     $(view+"Page").classList.remove("hidden");
     document.querySelectorAll(".nav-item").forEach(n=>n.classList.toggle("active",n.dataset.ccView===view));
