@@ -461,6 +461,11 @@
   function syncRoleNavigation(){
     const role=profile?.role||"";
     const allowed={
+      overview:["student","staff","admin"],
+      tickets:["student","staff","admin"],
+      services:["student","admin"],
+      profile:["student","staff","admin"],
+      knowledge:["student","staff","admin"],
       management:["admin"],
       performance:["staff","admin"],
       analytics:["admin"],
@@ -470,6 +475,10 @@
       notices:["student","staff","admin"],
       statuspage:["student","staff","admin"]
     };
+    document.querySelectorAll("[data-view]").forEach(el=>{
+      const view=el.dataset.view;
+      if(allowed[view])el.classList.toggle("hidden",!allowed[view].includes(role));
+    });
     document.querySelectorAll("[data-cc-view]").forEach(el=>{
       const view=el.dataset.ccView,roles=allowed[view]||[];
       el.classList.toggle("hidden",!roles.includes(role));
@@ -497,6 +506,7 @@
     if(!db||!profile)return;
     if(!cc.ready){cc.ready=true;addWorkspace();}
     syncRoleNavigation();
+    setOverviewToolbarVisibility("overview");
     const pref=localStorage.getItem("campusconnect-theme");if(pref==="dark")document.body.classList.add("cc-dark");
     await Promise.all([loadNotifications(),loadCanned(),loadReferenceData(),loadTicketTemplates()]);
     await applyLanguage(currentLanguage);improveAccessibility();
@@ -573,11 +583,10 @@
     const originalGo=goView;
     goView=function(v){
       const role=profile?.role||"";
-      const allowed={performance:["staff","admin"],analytics:["admin"],lostfound:["student","staff","admin"],notices:["student","staff","admin"],emergency:["staff","admin"],statuspage:["student","staff","admin"],datatools:["admin"]};
-      if(allowed[v]&&!allowed[v].includes(role)){toast("You do not have permission to open this section.",true);return}
-      if(v==="management"&&role!=="admin"){toast("Administrator access is required.",true);return}
+      const allowed={overview:["student","staff","admin"],tickets:["student","staff","admin"],services:["student","admin"],profile:["student","staff","admin"],knowledge:["student","staff","admin"],management:["admin"],performance:["staff","admin"],analytics:["admin"],lostfound:["student","staff","admin"],notices:["student","staff","admin"],emergency:["staff","admin"],statuspage:["student","staff","admin"],datatools:["admin"]};
+      if(!allowed[v]||!allowed[v].includes(role)){toast("You do not have permission to open this section.",true);return}
       if(["performance","analytics","lostfound","notices","emergency","statuspage","datatools"].includes(v)){showCcView(v);return}
-      originalGo(v);setOverviewToolbarVisibility(v);if(languageDictionary&&Object.keys(languageDictionary).length)applyLanguage(currentLanguage);
+      originalGo(v);syncRoleNavigation();setOverviewToolbarVisibility(v);if(languageDictionary&&Object.keys(languageDictionary).length)applyLanguage(currentLanguage);
     };
     const oldRender=renderTicketTable;
     renderTicketTable=function(){oldRender();renderQueueWithSla()};
