@@ -63,3 +63,8 @@ Before real institutional use, obtain university authorization and arrange secur
 - **Email confirmation:** check the registered inbox and Supabase Auth email settings.
 - **Permission denied:** verify that the SQL schema and policies were applied. Do not fix permission errors by disabling RLS.
 - **Management page missing:** verify that the correct account was promoted to admin, then sign out and sign in again.
+
+
+## Account type requests
+
+The signup form offers Student, Staff and Admin account types. Every new Auth account is created with the database role `student`. Staff/Admin selections are stored as pending requests; an existing administrator must approve them before privileged access is granted. For an existing Supabase project, run `account_role_requests.sql` once in the Supabase SQL Editor after updating the frontend. For a fresh database, use the updated `schema.sql`.
