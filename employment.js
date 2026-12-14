@@ -1,0 +1,268 @@
+/* CampusConnect Employment Marketplace UI. Requires employment_marketplace_v1.sql. */
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const views = {
+    marketplace: ["student", "Find Work"],
+    mywork: ["student", "My Work"],
+    employerhome: ["employer", "Business Profile"],
+    employerjobs: ["employer", "Post & Manage Jobs"],
+    employerapplicants: ["employer", "Applicants & Work"],
+    marketplaceadmin: ["admin", "Marketplace Review"]
+  };
+  let activeView = "marketplace";
+  let employerProfile = null;
+
+  const safe = (value) => typeof esc === "function" ? esc(value ?? "") : String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const money = (value) => "₹" + Number(value || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+  const page = (id, title, subtitle) => {
+    if ($(id + "Page")) return;
+    const el = document.createElement("section");
+    el.id = id + "Page";
+    el.className = "page hidden";
+    el.innerHTML = '<div class="toolbar"><div><h3>' + title + '</h3><p class="muted">' + subtitle + '</p></div></div><div id="' + id + 'Content"></div>';
+    document.querySelector(".content")?.appendChild(el);
+  };
+  const nav = (id, label) => {
+    if (document.querySelector('[data-cc-view="' + id + '"]')) return;
+    const el = document.createElement("button");
+    el.className = "nav-item";
+    el.dataset.ccView = id;
+    el.innerHTML = '<span>▸</span> ' + label;
+    document.querySelector(".sidebar nav")?.appendChild(el);
+  };
+  const panel = (html) => '<div class="cc-panel">' + html + '</div>';
+  const msg = (text) => '<p class="cc-muted">' + safe(text) + '</p>';
+
+  function install() {
+    if (!window.db || !window.profile) return;
+    Object.entries(views).forEach(([id, info]) => {
+      if (info[0] === profile.role) {
+        nav(id, info[1]);
+        page(id, info[1], "CampusConnect Student Employment Marketplace");
+      }
+    });
+    if (profile.role === "student") {
+      $("marketplacePage")?.classList.remove("hidden");
+      activeView = "marketplace";
+      loadJobs();
+    } else if (profile.role === "employer") {
+      $("employerhomePage")?.classList.remove("hidden");
+      activeView = "employerhome";
+      loadEmployerProfile();
+    } else if (profile.role === "admin") {
+      $("marketplaceadminPage")?.classList.remove("hidden");
+      activeView = "marketplaceadmin";
+      loadAdminReview();
+    } else if (profile.requested_role === "employer") {
+      // Employer access is not granted until an Admin approves the request.
+      const host = $("overviewPage");
+      if (host && !$("employerRequestNotice")) {
+        const notice = document.createElement("div");
+        notice.id = "employerRequestNotice";
+        notice.className = "cc-panel";
+        notice.innerHTML = "<h3>Employer account request pending</h3><p class='cc-muted'>Your account remains a Student account until an administrator approves your Employer request.</p>";
+        host.appendChild(notice);
+      }
+    }
+  }
+
+  async function loadJobs() {
+    const host = $("marketplaceContent");
+    if (!host) return;
+    host.innerHTML = msg("Loading available work…");
+    const { data, error } = await db.from("employment_jobs").select("*").eq("status", "published").order("created_at", { ascending: false }).limit(100);
+    if (error) { host.innerHTML = panel("<h3>Employment database setup required</h3>" + msg(error.message + " Run the reviewed employment marketplace migration first.")); return; }
+    const jobs = data || [];
+    host.innerHTML = panel('<h3>Available work</h3><p class="cc-muted">No student registration fee. Compensation shown is the employer-proposed amount.</p>' +
+      (jobs.length ? jobs.map(j => '<article class="cc-row"><div><b>' + safe(j.title) + '</b><p>' + safe(j.category) + ' · ' + safe(j.job_type) + ' · ' + safe(j.work_mode) + '</p><p>' + money(j.compensation_amount) + ' · ' + safe(j.compensation_type) + (j.hours_per_week ? ' · ' + j.hours_per_week + ' hrs/week' : '') + '</p><p>' + safe(j.description) + '</p></div><button class="btn btn-primary btn-small" data-cc-apply="' + j.id + '">Apply</button></article>').join("") : msg("No published jobs yet. Check again soon.")) +
+      '<p class="cc-muted">Confirm the work scope, deadlines and payment terms with the employer before accepting an assignment.</p></div>');
+  }
+
+  async function applyToJob(jobId) {
+    const cover_note = prompt("Briefly describe why you are suitable for this work (optional):") || "";
+    const { error } = await db.from("employment_applications").insert({ job_id: jobId, student_id: currentUser.id, cover_note });
+    if (error) { toast(error.message, true); return; }
+    toast("Application submitted.");
+    loadJobs();
+  }
+
+  async function loadMyWork() {
+    const host = $("myworkContent");
+    host.innerHTML = msg("Loading your applications and assignments…");
+    const [{ data: apps, error: appError }, { data: assignments, error: assignError }] = await Promise.all([
+      db.from("employment_applications").select("id,status,created_at,employment_jobs(title,compensation_amount,compensation_type)").eq("student_id", currentUser.id).order("created_at", { ascending: false }),
+      db.from("employment_assignments").select("*").eq("student_id", currentUser.id).order("created_at", { ascending: false })
+    ]);
+    if (appError || assignError) { host.innerHTML = panel(msg((appError || assignError).message)); return; }
+    host.innerHTML = panel('<h3>My Applications</h3>' + ((apps || []).map(a => '<div class="cc-row"><div><b>' + safe(a.employment_jobs?.title || "Job") + '</b><p>Status: ' + safe(a.status) + ' · ' + money(a.employment_jobs?.compensation_amount) + '</p></div></div>').join("") || msg("You have not applied to any jobs yet."))) +
+      panel('<h3>My Active Work</h3>' + ((assignments || []).map(a => '<div class="cc-row"><div><b>Assignment ' + safe(a.id.slice(0, 8)) + '</b><p>' + money(a.agreed_amount) + ' · ' + safe(a.status) + '</p><p><button class="btn btn-primary btn-small" data-cc-submit-work="' + a.id + '">Submit work</button></p></div></div>').join("") || msg("No work has been assigned to you yet.")));
+  }
+
+  async function submitWork(id) {
+    const message = prompt("Describe the completed work. Do not include passwords or sensitive information:");
+    if (!message || !message.trim()) return;
+    const { error } = await db.from("employment_submissions").insert({ assignment_id: id, student_id: currentUser.id, message: message.trim() });
+    if (error) { toast(error.message, true); return; }
+    const update = await db.from("employment_assignments").update({ status: "submitted" }).eq("id", id);
+    if (update.error) { toast(update.error.message, true); return; }
+    toast("Work submitted for employer review.");
+    loadMyWork();
+  }
+
+  async function loadEmployerProfile() {
+    const host = $("employerhomeContent");
+    host.innerHTML = msg("Loading business profile…");
+    const { data, error } = await db.from("employer_profiles").select("*").eq("user_id", currentUser.id).maybeSingle();
+    if (error) { host.innerHTML = panel("<h3>Employment database setup required</h3>" + msg(error.message)); return; }
+    employerProfile = data;
+    if (!data) {
+      host.innerHTML = panel('<h3>Create your business profile</h3><p class="cc-muted">Employer access is available only after Admin approval. Business details are reviewed before jobs can be posted.</p><form id="ccEmployerProfileForm" class="cc-form"><input id="ccBusinessName" required maxlength="160" placeholder="Business / organisation name"><input id="ccBusinessType" maxlength="100" placeholder="Business type"><input id="ccContactName" maxlength="100" placeholder="Contact person"><input id="ccContactPhone" maxlength="30" placeholder="Contact phone"><input id="ccBusinessWebsite" type="url" placeholder="Website (optional)"><input id="ccBusinessCity" maxlength="100" value="Bhopal" placeholder="City"><textarea id="ccBusinessDescription" maxlength="2000" placeholder="Brief business description"></textarea><button class="btn btn-primary">Submit for verification</button></form>');
+      $("ccEmployerProfileForm").addEventListener("submit", createEmployerProfile);
+    } else if (data.verification_status !== "verified") {
+      host.innerHTML = panel('<h3>' + safe(data.business_name) + '</h3><p>Verification status: <b>' + safe(data.verification_status) + '</b></p>' + msg("You can publish jobs after CampusConnect verifies your business profile."));
+    } else {
+      host.innerHTML = panel('<h3>' + safe(data.business_name) + '</h3><p>Verified Employer · ' + safe(data.city) + '</p><p class="cc-muted">You can now post paid tasks, part-time work and internships. The student compensation is separate from the CampusConnect employer fee.</p>');
+    }
+  }
+
+  async function createEmployerProfile(event) {
+    event.preventDefault();
+    const row = {
+      user_id: currentUser.id,
+      business_name: $("ccBusinessName").value.trim(),
+      business_type: $("ccBusinessType").value.trim() || null,
+      contact_name: $("ccContactName").value.trim() || null,
+      contact_phone: $("ccContactPhone").value.trim() || null,
+      website: $("ccBusinessWebsite").value.trim() || null,
+      city: $("ccBusinessCity").value.trim() || "Bhopal",
+      description: $("ccBusinessDescription").value.trim() || null,
+      verification_status: "pending"
+    };
+    const { error } = await db.from("employer_profiles").insert(row);
+    if (error) { toast(error.message, true); return; }
+    toast("Business profile submitted for verification.");
+    loadEmployerProfile();
+  }
+
+  async function loadEmployerJobs() {
+    const host = $("employerjobsContent");
+    host.innerHTML = msg("Loading your jobs…");
+    if (!employerProfile || employerProfile.verification_status !== "verified") {
+      host.innerHTML = panel(msg("Complete business verification before posting jobs."));
+      return;
+    }
+    const { data, error } = await db.from("employment_jobs").select("*").eq("employer_id", currentUser.id).order("created_at", { ascending: false });
+    if (error) { host.innerHTML = panel(msg(error.message)); return; }
+    host.innerHTML = panel('<h3>Post a new opportunity</h3><form id="ccJobForm" class="cc-form"><input id="ccJobTitle" required minlength="5" maxlength="140" placeholder="Job title"><textarea id="ccJobDescription" required minlength="20" maxlength="8000" placeholder="Describe tasks, deliverables and expectations"></textarea><input id="ccJobCategory" required maxlength="100" placeholder="Category (e.g. Data Entry, Design)"><select id="ccJobType"><option value="project">Project / Gig</option><option value="part_time">Part-time</option><option value="internship">Internship</option><option value="remote_task">Remote task</option></select><select id="ccJobMode"><option value="remote">Remote</option><option value="onsite">On-site</option><option value="hybrid">Hybrid</option></select><input id="ccJobCity" maxlength="100" placeholder="City / location"><input id="ccJobHours" type="number" min="1" max="40" placeholder="Hours per week (optional)"><input id="ccJobAmount" type="number" min="1" step="0.01" required placeholder="Student compensation (INR)"><select id="ccJobCompType"><option value="fixed">Fixed project amount</option><option value="hourly">Hourly</option><option value="monthly">Monthly</option></select><input id="ccJobDeadline" type="date"><button class="btn btn-primary">Submit job for review</button></form>') +
+      '<h3>Your job listings</h3>' + ((data || []).map(j => '<div class="cc-row"><div><b>' + safe(j.title) + '</b><p>' + money(j.compensation_amount) + ' · ' + safe(j.status) + '</p></div></div>').join("") || msg("You have not posted any jobs yet.")));
+    $("ccJobForm").addEventListener("submit", createJob);
+  }
+
+  async function createJob(event) {
+    event.preventDefault();
+    const row = {
+      employer_id: currentUser.id,
+      title: $("ccJobTitle").value.trim(),
+      description: $("ccJobDescription").value.trim(),
+      category: $("ccJobCategory").value.trim(),
+      job_type: $("ccJobType").value,
+      work_mode: $("ccJobMode").value,
+      city: $("ccJobCity").value.trim() || null,
+      hours_per_week: $("ccJobHours").value ? Number($("ccJobHours").value) : null,
+      compensation_amount: Number($("ccJobAmount").value),
+      compensation_type: $("ccJobCompType").value,
+      application_deadline: $("ccJobDeadline").value || null,
+      status: "pending_review",
+      employer_fee_percent: 10
+    };
+    const { error } = await db.from("employment_jobs").insert(row);
+    if (error) { toast(error.message, true); return; }
+    toast("Job submitted for Admin review.");
+    loadEmployerJobs();
+  }
+
+  async function loadEmployerApplicants() {
+    const host = $("employerapplicantsContent");
+    host.innerHTML = msg("Loading applicants and assignments…");
+    const { data: jobs, error } = await db.from("employment_jobs").select("id,title,compensation_amount").eq("employer_id", currentUser.id);
+    if (error) { host.innerHTML = panel(msg(error.message)); return; }
+    const ids = (jobs || []).map(j => j.id);
+    if (!ids.length) { host.innerHTML = panel(msg("Post a job first to receive applications.")); return; }
+    const { data: apps, error: appError } = await db.from("employment_applications").select("*").in("job_id", ids).order("created_at", { ascending: false });
+    if (appError) { host.innerHTML = panel(msg(appError.message)); return; }
+    host.innerHTML = panel('<h3>Applications</h3>' + ((apps || []).map(a => {
+      const job = jobs.find(j => j.id === a.job_id);
+      return '<div class="cc-row"><div><b>' + safe(job?.title || "Job") + '</b><p>Student: ' + safe(a.student_id.slice(0, 8)) + ' · ' + safe(a.status) + '</p><p>' + safe(a.cover_note || "No cover note") + '</p></div><div class="cc-actions"><button class="btn btn-quiet btn-small" data-cc-app-status="shortlisted" data-app="' + a.id + '">Shortlist</button><button class="btn btn-primary btn-small" data-cc-app-status="accepted" data-app="' + a.id + '">Accept</button><button class="btn btn-quiet btn-small" data-cc-app-status="declined" data-app="' + a.id + '">Decline</button></div></div>';
+    }).join("") || msg("No applications yet.")));
+  }
+
+  async function decideApplication(appId, status) {
+    const { data: app, error } = await db.from("employment_applications").select("*").eq("id", appId).single();
+    if (error) { toast(error.message, true); return; }
+    const { data: job, error: jobError } = await db.from("employment_jobs").select("*").eq("id", app.job_id).single();
+    if (jobError) { toast(jobError.message, true); return; }
+    const update = await db.from("employment_applications").update({ status }).eq("id", appId);
+    if (update.error) { toast(update.error.message, true); return; }
+    if (status === "accepted") {
+      const { error: assignmentError } = await db.from("employment_assignments").insert({
+        job_id: job.id, application_id: app.id, student_id: app.student_id,
+        employer_id: currentUser.id, agreed_amount: job.compensation_amount
+      });
+      if (assignmentError) { toast("Application accepted, but assignment creation failed: " + assignmentError.message, true); return; }
+    }
+    toast("Application updated.");
+    loadEmployerApplicants();
+  }
+
+  async function loadAdminReview() {
+    const host = $("marketplaceadminContent");
+    host.innerHTML = msg("Loading pending employer and job reviews…");
+    const [{ data: employers, error: employerError }, { data: jobs, error: jobError }, { data: invoices, error: invoiceError }] = await Promise.all([
+      db.from("employer_profiles").select("*").eq("verification_status", "pending"),
+      db.from("employment_jobs").select("*").eq("status", "pending_review"),
+      db.from("employer_invoices").select("*").order("issued_at", { ascending: false }).limit(100)
+    ]);
+    if (employerError || jobError || invoiceError) { host.innerHTML = panel(msg((employerError || jobError || invoiceError).message)); return; }
+    host.innerHTML = panel('<h3>Employer verification</h3>' + ((employers || []).map(e => '<div class="cc-row"><div><b>' + safe(e.business_name) + '</b><p>' + safe(e.business_type) + ' · ' + safe(e.city) + ' · ' + safe(e.contact_phone) + '</p></div><div class="cc-actions"><button class="btn btn-primary btn-small" data-cc-employer-review="verified" data-user="' + e.user_id + '">Verify</button><button class="btn btn-quiet btn-small" data-cc-employer-review="rejected" data-user="' + e.user_id + '">Reject</button></div></div>').join("") || msg("No pending employer profiles."))) +
+      panel('<h3>Jobs awaiting moderation</h3>' + ((jobs || []).map(j => '<div class="cc-row"><div><b>' + safe(j.title) + '</b><p>' + safe(j.category) + ' · ' + money(j.compensation_amount) + '</p><p>' + safe(j.description) + '</p></div><div class="cc-actions"><button class="btn btn-primary btn-small" data-cc-job-review="published" data-job="' + j.id + '">Publish</button><button class="btn btn-quiet btn-small" data-cc-job-review="rejected" data-job="' + j.id + '">Reject</button></div></div>').join("") || msg("No jobs awaiting review."))) +
+      panel('<h3>Employer invoices</h3>' + ((invoices || []).map(i => '<div class="cc-row"><div><b>' + money(i.fee_amount) + '</b><p>' + safe(i.status) + ' · Employer ' + safe(i.employer_id.slice(0, 8)) + '</p></div></div>').join("") || msg("No invoices yet. Invoice creation and reconciliation will be added in the next finance stage.")));
+  }
+
+  async function reviewEmployer(userId, status) {
+    const patch = { verification_status: status, verified_at: status === "verified" ? new Date().toISOString() : null };
+    const { error } = await db.from("employer_profiles").update(patch).eq("user_id", userId);
+    if (error) { toast(error.message, true); return; }
+    toast("Employer profile " + status + ".");
+    loadAdminReview();
+  }
+
+  async function reviewJob(jobId, status) {
+    const { error } = await db.from("employment_jobs").update({ status }).eq("id", jobId);
+    if (error) { toast(error.message, true); return; }
+    toast("Job " + status + ".");
+    loadAdminReview();
+  }
+
+  document.addEventListener("campusconnect:workspace-ready", install);
+  document.addEventListener("campusconnect:employment-view", (event) => {
+    activeView = event.detail?.view || activeView;
+    if (activeView === "marketplace") loadJobs();
+    if (activeView === "mywork") loadMyWork();
+    if (activeView === "employerhome") loadEmployerProfile();
+    if (activeView === "employerjobs") loadEmployerProfile().then(loadEmployerJobs);
+    if (activeView === "employerapplicants") loadEmployerApplicants();
+    if (activeView === "marketplaceadmin") loadAdminReview();
+  });
+  document.addEventListener("click", (event) => {
+    const apply = event.target.closest("[data-cc-apply]");
+    if (apply) { applyToJob(apply.dataset.ccApply); return; }
+    const submit = event.target.closest("[data-cc-submit-work]");
+    if (submit) { submitWork(submit.dataset.ccSubmitWork); return; }
+    const decision = event.target.closest("[data-cc-app-status]");
+    if (decision) { decideApplication(decision.dataset.app, decision.dataset.ccAppStatus); return; }
+    const employer = event.target.closest("[data-cc-employer-review]");
+    if (employer) { reviewEmployer(employer.dataset.user, employer.dataset.ccEmployerReview); return; }
+    const job = event.target.closest("[data-cc-job-review]");
+    if (job) { reviewJob(job.dataset.job, job.dataset.ccJobReview); return; }
+  });
+})();
