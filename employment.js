@@ -225,13 +225,14 @@
   async function loadAdminReview() {
     const host = $("marketplaceadminContent");
     host.innerHTML = msg("Loading pending employer and job reviews…");
-    const [{ data: employers, error: employerError }, { data: jobs, error: jobError }, { data: invoices, error: invoiceError }] = await Promise.all([
+    const [{ data: requests, error: requestError }, { data: employers, error: employerError }, { data: jobs, error: jobError }, { data: invoices, error: invoiceError }] = await Promise.all([
+      db.from("profiles").select("id,full_name,email,requested_role").eq("role", "student").eq("requested_role", "employer"),
       db.from("employer_profiles").select("*").eq("verification_status", "pending"),
       db.from("employment_jobs").select("*").eq("status", "pending_review"),
       db.from("employer_invoices").select("*").order("issued_at", { ascending: false }).limit(100)
     ]);
-    if (employerError || jobError || invoiceError) { host.innerHTML = panel(msg((employerError || jobError || invoiceError).message)); return; }
-    host.innerHTML = panel('<h3>Employer verification</h3>' + ((employers || []).map(e => '<div class="cc-row"><div><b>' + safe(e.business_name) + '</b><p>' + safe(e.business_type) + ' · ' + safe(e.city) + ' · ' + safe(e.contact_phone) + '</p></div><div class="cc-actions"><button class="btn btn-primary btn-small" data-cc-employer-review="verified" data-user="' + e.user_id + '">Verify</button><button class="btn btn-quiet btn-small" data-cc-employer-review="rejected" data-user="' + e.user_id + '">Reject</button></div></div>').join("") || msg("No pending employer profiles."))) +
+    if (requestError || employerError || jobError || invoiceError) { host.innerHTML = panel(msg((requestError || employerError || jobError || invoiceError).message)); return; }
+    host.innerHTML = panel('<h3>Employer access requests</h3>' + ((requests || []).map(r => '<div class="cc-row"><div><b>' + safe(r.full_name || "New employer") + '</b><p>' + safe(r.email || "") + '</p></div><button class="btn btn-primary btn-small" data-cc-role-approve="' + safe(r.email || "") + '">Approve employer access</button></div>').join("") || msg("No pending employer access requests."))) + panel('<h3>Employer verification</h3>' + ((employers || []).map(e => '<div class="cc-row"><div><b>' + safe(e.business_name) + '</b><p>' + safe(e.business_type) + ' · ' + safe(e.city) + ' · ' + safe(e.contact_phone) + '</p></div><div class="cc-actions"><button class="btn btn-primary btn-small" data-cc-employer-review="verified" data-user="' + e.user_id + '">Verify</button><button class="btn btn-quiet btn-small" data-cc-employer-review="rejected" data-user="' + e.user_id + '">Reject</button></div></div>').join("") || msg("No pending employer profiles."))) +
       panel('<h3>Jobs awaiting moderation</h3>' + ((jobs || []).map(j => '<div class="cc-row"><div><b>' + safe(j.title) + '</b><p>' + safe(j.category) + ' · ' + money(j.compensation_amount) + '</p><p>' + safe(j.description) + '</p></div><div class="cc-actions"><button class="btn btn-primary btn-small" data-cc-job-review="published" data-job="' + j.id + '">Publish</button><button class="btn btn-quiet btn-small" data-cc-job-review="rejected" data-job="' + j.id + '">Reject</button></div></div>').join("") || msg("No jobs awaiting review."))) +
       panel('<h3>Employer invoices</h3>' + ((invoices || []).map(i => '<div class="cc-row"><div><b>' + money(i.fee_amount) + '</b><p>' + safe(i.status) + ' · Employer ' + safe(i.employer_id.slice(0, 8)) + '</p></div></div>').join("") || msg("No invoices yet. Invoice creation and reconciliation will be added in the next finance stage.")));
   }
@@ -245,6 +246,14 @@
     if (assignmentUpdate.error) { toast(assignmentUpdate.error.message, true); return; }
     toast(status === "approved" ? "Work approved." : "Revision requested.");
     loadEmployerApplicants();
+  }
+
+  async function approveEmployerRole(email) {
+    if (!email) return;
+    const { error } = await db.rpc("admin_set_user_role", { target_email: email, new_role: "employer" });
+    if (error) { toast(error.message, true); return; }
+    toast("Employer access approved. The user can now submit business details.");
+    loadAdminReview();
   }
 
   async function reviewEmployer(userId, status) {
@@ -273,6 +282,8 @@
     if (activeView === "marketplaceadmin") loadAdminReview();
   });
   document.addEventListener("click", (event) => {
+    const roleApprove = event.target.closest("[data-cc-role-approve]");
+    if (roleApprove) { approveEmployerRole(roleApprove.dataset.ccRoleApprove); return; }
     const apply = event.target.closest("[data-cc-apply]");
     if (apply) { applyToJob(apply.dataset.ccApply); return; }
     const submit = event.target.closest("[data-cc-submit-work]");
