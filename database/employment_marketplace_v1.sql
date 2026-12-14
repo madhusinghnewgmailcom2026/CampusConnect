@@ -77,7 +77,7 @@ returns void
 language plpgsql
 security definer
 set search_path = public
-as $
+as $$
 declare
   requested text;
 begin
