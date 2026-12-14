@@ -50,7 +50,25 @@ $("recentTickets").innerHTML=tickets.length?tickets.slice(0,5).map(t=>`<div clas
 function renderTicketTable(){const term=($("ticketSearch").value||"").toLowerCase(),status=$("statusFilter").value,priority=$("priorityFilter").value;const list=tickets.filter(t=>(!term||[t.title,t.ticket_no,t.category,t.description].join(" ").toLowerCase().includes(term))&&(!status||t.status===status)&&(!priority||t.priority===priority));$("ticketRows").innerHTML=list.length?list.map(t=>{const ratingAction=profile.role==="student"&&t.status==="Resolved"?(t.rating?`<span class="status status-resolved">Rated ${Number(t.rating)}/5</span>`:`<button class="table-action rate-ticket-button" data-rate-ticket="${t.id}">Rate resolution</button>`):"";return `<tr><td><b>${esc(t.title)}</b><span class="ticket-id">${esc(t.ticket_no)} · ${esc(t.location||"Location not specified")}</span></td><td>${esc(t.category)}</td><td><span class="priority ${priorityClass(t.priority)}">${esc(t.priority)}</span></td><td><span class="status ${statusClass(t.status)}">${esc(t.status)}</span></td><td>${dateLabel(t.created_at)}</td><td><button class="table-action" data-ticket="${t.id}">View details</button>${ratingAction}</td></tr>`}).join(""):'<tr><td colspan="6" class="empty-state">No matching tickets found.</td></tr>'}
 async function loadAverageRating(){let query=db.from("tickets").select("rating").not("rating","is",null);if(profile.role==="staff")query=query.eq("assigned_to",currentUser.id);const {data,error}=await query;if(error){console.error("Average rating error:",error);$("statAvgRating").textContent="—";$("statAvgRatingNote").textContent="Unable to load ratings";return}const ratings=(data||[]).map(item=>Number(item.rating)).filter(value=>value>=1&&value<=5);if(!ratings.length){$("statAvgRating").textContent="—";$("statAvgRatingNote").textContent="No ratings yet";return}const average=ratings.reduce((sum,value)=>sum+value,0)/ratings.length;$("statAvgRating").textContent=average.toFixed(1)+" / 5";$("statAvgRatingNote").textContent=ratings.length+" rated ticket(s)";}
 function renderKnowledge(){const term=($("kbSearch").value||"").toLowerCase();$("kbGrid").innerHTML=knowledge.filter(a=>(a[0]+" "+a[2]).toLowerCase().includes(term)).map(a=>`<article class="kb-card"><div class="kb-icon">${a[1]}</div><h3>${esc(a[0])}</h3><p>${esc(a[2])}</p></article>`).join("")}
-function goView(view){document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));$(view+"Page").classList.remove("hidden");document.querySelectorAll(".nav-item").forEach(n=>n.classList.toggle("active",n.dataset.view===view));const labels={overview:"Overview",tickets:profile?.role==="student"?"My Complaints":"Ticket queue",services:"Campus Services",profile:"My Profile",knowledge:"Knowledge base",management:"Management"};$("pageTitle").textContent=labels[view]||"Overview";$("pageEyebrow").textContent=view==="management"?"ADMINISTRATION":view==="profile"?"ACCOUNT":view==="services"?"STUDENT SERVICES":"CAMPUS OPERATIONS";$("sidebar").classList.remove("open");$("sidebarBackdrop")?.classList.remove("open");$("menuToggle")?.setAttribute("aria-expanded","false");if(view==="services")renderServiceDirectory();if(view==="profile")syncProfileView()}
+function goView(view){
+ const role=profile?.role;
+ const studentViews=["services","knowledge"];
+ if(studentViews.includes(view)&&role!=="student"){toast("This section is available to student accounts only.",true);return}
+ if(view==="management"&&role!=="admin"){toast("Management is restricted to administrators.",true);return}
+ const page=$(view+"Page");
+ if(!page){toast("This section is not available.",true);return}
+ document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
+ page.classList.remove("hidden");
+ document.querySelectorAll(".nav-item").forEach(n=>n.classList.toggle("active",n.dataset.view===view));
+ const labels={overview:"Overview",tickets:role==="student"?"My Complaints":"Ticket queue",services:"Campus Services",profile:"My Profile",knowledge:"Knowledge base",management:"Management"};
+ $("pageTitle").textContent=labels[view]||"Overview";
+ $("pageEyebrow").textContent=view==="management"?"ADMINISTRATION":view==="profile"?"ACCOUNT":view==="services"?"STUDENT SERVICES":"CAMPUS OPERATIONS";
+ $("sidebar").classList.remove("open");
+ $("sidebarBackdrop")?.classList.remove("open");
+ $("menuToggle")?.setAttribute("aria-expanded","false");
+ if(view==="services")renderServiceDirectory();
+ if(view==="profile")syncProfileView();
+}
 function openTicketModal(){if(profile?.role!=="student"){toast("Only student accounts can raise a new ticket.",true);return}$("ticketModal").classList.remove("hidden")}
 function closeTicketModal(){$("ticketModal").classList.add("hidden")}
 async function createTicket(e){
