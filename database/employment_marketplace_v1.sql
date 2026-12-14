@@ -90,7 +90,7 @@ begin
   where id = target_user_id and role = 'student'
   for update;
 
-  if requested not in ('staff','admin','employer') then
+  if requested is null or requested not in ('staff','admin','employer') then
     raise exception 'No pending Staff, Admin or Employer request found';
   end if;
 
