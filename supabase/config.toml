@@ -1,0 +1,5 @@
+#:schema https://supabase.com/schemas/config/v1.json
+
+# Local Supabase CLI project identifier.
+# This is not a database password, API key, or hosted project reference.
+project_id = "campusconnect"
