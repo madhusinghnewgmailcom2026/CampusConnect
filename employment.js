@@ -49,10 +49,8 @@
       $("overviewPage")?.classList.add("hidden");
       $("employerhomePage")?.classList.remove("hidden");
       activeView = "employerhome";
-      loadEmployerProfile();
     } else if (profile.role === "admin") {
       activeView = "overview";
-      loadAdminReview();
     } else if (profile.role === "student" && profile.requested_role === "employer") {
       // Employer access is not granted until an Admin approves the request.
       const host = $("overviewPage");
