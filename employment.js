@@ -41,19 +41,19 @@
         page(id, info[1], "CampusConnect Student Employment Marketplace");
       }
     });
-    if (profile.role === "student") {
-      $("marketplacePage")?.classList.remove("hidden");
-      activeView = "marketplace";
-      loadJobs();
-    } else if (profile.role === "employer") {
+    if (profile.role === "student" || profile.role === "employer" || profile.role === "admin") {
+      document.querySelectorAll(".page").forEach(p => p.classList.add("hidden"));
+      $("overviewPage")?.classList.remove("hidden");
+    }
+    if (profile.role === "employer") {
+      $("overviewPage")?.classList.add("hidden");
       $("employerhomePage")?.classList.remove("hidden");
       activeView = "employerhome";
       loadEmployerProfile();
     } else if (profile.role === "admin") {
-      $("marketplaceadminPage")?.classList.remove("hidden");
-      activeView = "marketplaceadmin";
+      activeView = "overview";
       loadAdminReview();
-    } else if (profile.requested_role === "employer") {
+    } else if (profile.role === "student" && profile.requested_role === "employer") {
       // Employer access is not granted until an Admin approves the request.
       const host = $("overviewPage");
       if (host && !$("employerRequestNotice")) {
