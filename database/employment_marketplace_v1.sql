@@ -513,4 +513,86 @@ drop trigger if exists employment_submission_update_guard on public.employment_s
 create trigger employment_submission_update_guard before update on public.employment_submissions
 for each row execute function public.guard_employment_submission_update();
 
+
+-- Validate initial client-created records; clients cannot self-approve work or alter fees.
+create or replace function public.guard_employment_job_insert()
+returns trigger language plpgsql security definer set search_path = public
+as $
+begin
+  if new.employer_id is distinct from auth.uid() or not public.is_verified_employer() then
+    raise exception 'A verified Employer account is required';
+  end if;
+  if new.status not in ('draft','pending_review') then
+    raise exception 'New jobs must be submitted for review';
+  end if;
+  new.employer_fee_percent := 10;
+  return new;
+end;
+$;
+
+create or replace function public.guard_employment_application_insert()
+returns trigger language plpgsql security definer set search_path = public
+as $
+begin
+  if new.student_id is distinct from auth.uid()
+     or new.status <> 'submitted'
+     or not exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'student') then
+    raise exception 'Only a Student can submit their own application';
+  end if;
+  return new;
+end;
+$;
+
+create or replace function public.guard_employment_assignment_insert()
+returns trigger language plpgsql security definer set search_path = public
+as $
+declare
+  expected_amount numeric(12,2);
+begin
+  if new.employer_id is distinct from auth.uid() or new.status <> 'in_progress' then
+    raise exception 'Only the hiring Employer can create an active assignment';
+  end if;
+  select j.compensation_amount into expected_amount
+  from public.employment_jobs j
+  where j.id = new.job_id and j.employer_id = auth.uid();
+  if expected_amount is null or new.agreed_amount <> expected_amount then
+    raise exception 'Assignment amount must match the published job compensation';
+  end if;
+  return new;
+end;
+$;
+
+create or replace function public.guard_employment_submission_insert()
+returns trigger language plpgsql security definer set search_path = public
+as $
+begin
+  if new.student_id is distinct from auth.uid()
+     or new.status <> 'submitted'
+     or new.employer_feedback is not null
+     or not exists (
+       select 1 from public.employment_assignments a
+       where a.id = new.assignment_id and a.student_id = auth.uid()
+     ) then
+    raise exception 'Students may submit work only for their own assignment';
+  end if;
+  return new;
+end;
+$;
+
+drop trigger if exists employment_job_insert_guard on public.employment_jobs;
+create trigger employment_job_insert_guard before insert on public.employment_jobs
+for each row execute function public.guard_employment_job_insert();
+
+drop trigger if exists employment_application_insert_guard on public.employment_applications;
+create trigger employment_application_insert_guard before insert on public.employment_applications
+for each row execute function public.guard_employment_application_insert();
+
+drop trigger if exists employment_assignment_insert_guard on public.employment_assignments;
+create trigger employment_assignment_insert_guard before insert on public.employment_assignments
+for each row execute function public.guard_employment_assignment_insert();
+
+drop trigger if exists employment_submission_insert_guard on public.employment_submissions;
+create trigger employment_submission_insert_guard before insert on public.employment_submissions
+for each row execute function public.guard_employment_submission_insert();
+
 commit;
