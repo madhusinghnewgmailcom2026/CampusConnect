@@ -99,7 +99,7 @@ begin
       requested_role = null
   where id = target_user_id;
 end;
-$;
+$$;
 
 revoke all on function public.admin_review_role_request(uuid, boolean) from public, anon;
 grant execute on function public.admin_review_role_request(uuid, boolean) to authenticated;
