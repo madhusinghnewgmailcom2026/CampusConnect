@@ -236,7 +236,18 @@
       panel('<h3>Employer invoices</h3>' + ((invoices || []).map(i => '<div class="cc-row"><div><b>' + money(i.fee_amount) + '</b><p>' + safe(i.status) + ' · Employer ' + safe(i.employer_id.slice(0, 8)) + '</p></div></div>').join("") || msg("No invoices yet. Invoice creation and reconciliation will be added in the next finance stage.")));
   }
 
-  async function reviewSubmission(submissionId, assignmentId, status) {\n    const feedback = prompt(status === "approved" ? "Optional feedback for the student:" : "Describe the required revision:") || "";\n    const { error } = await db.from("employment_submissions").update({ status, employer_feedback: feedback }).eq("id", submissionId);\n    if (error) { toast(error.message, true); return; }\n    const assignmentStatus = status === "approved" ? "approved" : "revision_requested";\n    const assignmentUpdate = await db.from("employment_assignments").update({ status: assignmentStatus }).eq("id", assignmentId);\n    if (assignmentUpdate.error) { toast(assignmentUpdate.error.message, true); return; }\n    toast(status === "approved" ? "Work approved." : "Revision requested.");\n    loadEmployerApplicants();\n  }\n\n  async function reviewEmployer(userId, status) {
+  async function reviewSubmission(submissionId, assignmentId, status) {
+    const feedback = prompt(status === "approved" ? "Optional feedback for the student:" : "Describe the required revision:") || "";
+    const { error } = await db.from("employment_submissions").update({ status, employer_feedback: feedback }).eq("id", submissionId);
+    if (error) { toast(error.message, true); return; }
+    const assignmentStatus = status === "approved" ? "approved" : "revision_requested";
+    const assignmentUpdate = await db.from("employment_assignments").update({ status: assignmentStatus }).eq("id", assignmentId);
+    if (assignmentUpdate.error) { toast(assignmentUpdate.error.message, true); return; }
+    toast(status === "approved" ? "Work approved." : "Revision requested.");
+    loadEmployerApplicants();
+  }
+
+  async function reviewEmployer(userId, status) {
     const patch = { verification_status: status, verified_at: status === "verified" ? new Date().toISOString() : null };
     const { error } = await db.from("employer_profiles").update(patch).eq("user_id", userId);
     if (error) { toast(error.message, true); return; }
@@ -268,7 +279,9 @@
     if (submit) { submitWork(submit.dataset.ccSubmitWork); return; }
     const decision = event.target.closest("[data-cc-app-status]");
     if (decision) { decideApplication(decision.dataset.app, decision.dataset.ccAppStatus); return; }
-    const submission = event.target.closest("[data-cc-submission-review]");\n    if (submission) { reviewSubmission(submission.dataset.submission, submission.dataset.assignment, submission.dataset.ccSubmissionReview); return; }\n    const employer = event.target.closest("[data-cc-employer-review]");
+    const submission = event.target.closest("[data-cc-submission-review]");
+    if (submission) { reviewSubmission(submission.dataset.submission, submission.dataset.assignment, submission.dataset.ccSubmissionReview); return; }
+    const employer = event.target.closest("[data-cc-employer-review]");
     if (employer) { reviewEmployer(employer.dataset.user, employer.dataset.ccEmployerReview); return; }
     const job = event.target.closest("[data-cc-job-review]");
     if (job) { reviewJob(job.dataset.job, job.dataset.ccJobReview); return; }
