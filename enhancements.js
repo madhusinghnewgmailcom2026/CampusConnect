@@ -566,9 +566,9 @@
   function syncRoleNavigation(){
     const role=profile?.role||"";
     const allowed={
-      overview:["student","staff","admin"],
+      overview:["student","staff","admin","employer"],
       tickets:["student","staff","admin"],
-      profile:["student","staff","admin"],
+      profile:["student","staff","admin","employer"],
       services:["student"],
       knowledge:["student"],
       management:["admin"],
@@ -597,7 +597,7 @@
   }
   function showCcView(view){
     const role=profile?.role||"";
-    const allowed={services:["student"],knowledge:["student"],performance:["staff","admin"],analytics:["admin"],lostfound:["student","staff","admin"],notices:["student","staff","admin"],emergency:["staff","admin"],statuspage:["student","staff","admin"],datatools:["admin"]};
+    const allowed={marketplace:["student"],mywork:["student"],employerhome:["employer"],employerjobs:["employer"],employerapplicants:["employer"],marketplaceadmin:["admin"],services:["student"],knowledge:["student"],performance:["staff","admin"],analytics:["admin"],lostfound:["student","staff","admin"],notices:["student","staff","admin"],emergency:["staff","admin"],statuspage:["student","staff","admin"],datatools:["admin"]};
     if(allowed[view]&&!allowed[view].includes(role)){toast("You do not have permission to open this section.",true);return}
     document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
     $(view+"Page").classList.remove("hidden");
@@ -607,7 +607,7 @@
     $("sidebar").classList.remove("open");
     syncRoleNavigation();
     setOverviewToolbarVisibility(view);
-    if(view==="performance")renderPerformance();if(view==="analytics"){renderAnalytics();loadRecurringIssues();loadCsatAnalytics();}if(view==="lostfound")loadLostFound();if(view==="notices")loadNotices();if(view==="emergency")renderEmergencyQueue();if(view==="statuspage")loadServiceStatus();if(view==="datatools"){renderDataTools();loadAdminLogs();}
+    if(view==="marketplace"||view==="mywork"||view==="employerhome"||view==="employerjobs"||view==="employerapplicants"||view==="marketplaceadmin")document.dispatchEvent(new CustomEvent("campusconnect:employment-view",{detail:{view}}));if(view==="performance")renderPerformance();if(view==="analytics"){renderAnalytics();loadRecurringIssues();loadCsatAnalytics();}if(view==="lostfound")loadLostFound();if(view==="notices")loadNotices();if(view==="emergency")renderEmergencyQueue();if(view==="statuspage")loadServiceStatus();if(view==="datatools"){renderDataTools();loadAdminLogs();}
   }
   async function init(){
     if(!db||!profile)return;
@@ -715,6 +715,6 @@
   window.addEventListener("error",event=>persistClientError(event.message,event.error?.stack));
   window.addEventListener("unhandledrejection",event=>persistClientError(event.reason?.message||event.reason,event.reason?.stack));
   const oldEnter=enterWorkspace;
-  enterWorkspace=async function(){await oldEnter();try{await init()}catch(e){console.error("CampusConnect enhancements:",e);toast("Some new dashboard tools could not load. Run the combined SQL migration.",true)}};
+  enterWorkspace=async function(){await oldEnter();try{await init();document.dispatchEvent(new Event("campusconnect:workspace-ready"))}catch(e){console.error("CampusConnect enhancements:",e);toast("Some new dashboard tools could not load. Run the combined SQL migration.",true)}};
   if(profile)setTimeout(init,0);
 })();
