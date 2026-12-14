@@ -68,6 +68,42 @@ begin
 end;
 $$;
 
+-- Extend the existing Admin approval RPC without auto-promoting new signups.
+create or replace function public.admin_review_role_request(
+  target_user_id uuid,
+  approved boolean
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $
+declare
+  requested text;
+begin
+  if not public.is_admin() then
+    raise exception 'Administrator access required';
+  end if;
+
+  select requested_role into requested
+  from public.profiles
+  where id = target_user_id and role = 'student'
+  for update;
+
+  if requested not in ('staff','admin','employer') then
+    raise exception 'No pending Staff, Admin or Employer request found';
+  end if;
+
+  update public.profiles
+  set role = case when approved then requested else 'student' end,
+      requested_role = null
+  where id = target_user_id;
+end;
+$;
+
+revoke all on function public.admin_review_role_request(uuid, boolean) from public, anon;
+grant execute on function public.admin_review_role_request(uuid, boolean) to authenticated;
+
 -- Verified business account. Verification is Admin-controlled.
 create table if not exists public.employer_profiles (
   user_id uuid primary key references public.profiles(id) on delete cascade,
