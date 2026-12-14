@@ -34,7 +34,7 @@
   const msg = (text) => '<p class="cc-muted">' + safe(text) + '</p>';
 
   function install() {
-    if (!window.db || !window.profile) return;
+    if (typeof db === "undefined" || !profile) return;
     Object.entries(views).forEach(([id, info]) => {
       if (info[0] === profile.role) {
         nav(id, info[1]);
