@@ -1,71 +1,51 @@
-# CampusConnect — setup and deployment
+# CampusConnect — current setup and deployment
 
-CampusConnect is a static HTML/CSS/JavaScript campus service desk hosted on GitHub Pages, with Supabase Auth, PostgreSQL, Row Level Security (RLS), Realtime and private Storage.
+CampusConnect is a static HTML/CSS/JavaScript application hosted through GitHub Pages and backed by Supabase Auth and PostgreSQL.
 
-## 1. Supabase database setup
+## 1. Existing production configuration
 
-For a new Supabase project, run these files in the order shown from **Supabase Dashboard → SQL Editor**:
+The current deployment uses the existing Supabase project and existing GitHub repository. Its marketplace tables and role-security policies have already been provisioned in that database.
 
-1. `database/schema.sql` — core profiles, departments, tickets, comments and role approval.
-2. `database/security_hardening.sql` — restricts profile and ticket permissions.
-3. `database/campusconnect_45_features_master_migration.sql` — categories, locations, assignment, SLA, activity, analytics and related features.
-4. `database/campusconnect_combined_upgrade.sql` — notifications, internal notes, saved responses, Lost & Found and announcements.
-5. `database/campusconnect_final_repair.sql` — final permissions, missing fields, default categories/subcategories, ticket templates and private file storage.
+- Repository: `madhusinghnewgmailcom2026/CampusConnect`
+- Production branch: `main`
+- Supabase project reference: `ojqzqdtbpkpdtyyfqplq`
 
-For an existing CampusConnect database where the first four scripts have already been run, run **only step 5**. It is designed to be re-run safely and does not delete existing tickets, accounts, departments or other records.
+The browser application uses the Supabase publishable key in `app.js`. A publishable key is intended for browser use when RLS is correctly configured. Never place a Supabase service-role key or database password in frontend code.
 
-After the SQL scripts finish, open **Project Settings → API** and verify the project URL and public anon/publishable key in `app.js`. Never put a Supabase service-role key in browser code.
+**Do not run the old Service Desk SQL files, replay the marketplace setup chunks, or run `supabase db push` against production.** The live database already contains both the existing campus tables and the employment marketplace schema. Replaying historical scripts can cause schema drift or unwanted changes.
 
-## 2. Default ticket setup
+## 2. Authentication settings
 
-The final repair migration ensures the six department-aligned main categories exist and adds these four subcategories under every active main category:
+In Supabase Dashboard → Authentication → URL Configuration:
 
-- Not Working
-- Access / Login
-- Repair / Maintenance
-- Other
+1. Set the Site URL to the deployed GitHub Pages URL.
+2. Add the same URL to the allowed Redirect URLs.
+3. Keep email confirmation enabled if that is the intended account policy.
 
-It also adds four student ticket templates: Wi-Fi / Network issue, Classroom Projector issue, Library Access issue and ID Card issue. Admins can manage categories, locations and templates from Management.
+Students can register and apply for opportunities free of charge. A user who selects Employer during registration is created with the Student role and a pending employer-access request. Admin approval changes the account role to Employer.
 
-## 3. Create the first administrator
+## 3. GitHub Pages deployment
 
-1. Register your account through the deployed site and confirm your email if confirmation is enabled.
-2. In Supabase SQL Editor, use the administrator promotion statement at the end of `database/schema.sql`, replacing `YOUR_EMAIL_HERE` with the registered account email.
-3. Sign out and sign in again. The Admin Management area should then appear.
-4. Use Management → Role administration to assign staff/student roles or approve pending Staff/Admin requests.
+After the replacement pull request has passed review and browser QA:
 
-New registrations are created as Student accounts. Selecting Staff or Admin during signup creates a pending request; it does not grant privileged access.
+1. Merge the approved replacement pull request into `main`.
+2. In GitHub repository Settings → Pages, use the `main` branch and root folder.
+3. Wait for the Pages deployment to complete.
+4. Open the deployed URL in a private/incognito window and test each role.
 
-## 4. Storage and attachments
+Automatic production deployment is intentionally not enabled until the replacement is approved.
 
-The final repair migration creates the private `campusconnect-uploads` bucket and scoped policies for profile photos, ticket attachments and Lost & Found images. Ticket attachments are visible to the ticket owner and campus staff/admin; profile photos are restricted to their owner; Lost & Found images are available to signed-in campus users.
+## 4. Required role tests
 
-## 5. Deploy with GitHub Pages
+Use separate test accounts and verify:
 
-1. Open repository **Settings → Pages**.
-2. Select **Deploy from a branch**, choose `main` and `/(root)`, then save.
-3. Wait for deployment and use the Pages URL.
-4. In Supabase **Authentication → URL Configuration**, set the Site URL to the deployed website URL and add it to Redirect URLs.
+- Student: register, sign in, browse published work, apply, view own applications and submit work assigned to that account.
+- Employer: request access, receive Admin approval, create a business profile, receive business verification, post an opportunity and review applicants.
+- Admin: sign in with the preserved Admin account, approve employer access, verify businesses and publish/reject opportunities.
+- Security: confirm that a Student cannot read another Student's applications or assignments and cannot promote their own profile to Employer or Admin.
 
-SQL files in `database/` and guides in `docs/` are not downloaded by the website during normal use.
+Record only tests that were actually performed. The current release still requires browser-level QA before production rollout.
 
-## 6. Roles and feature scope
+## 5. Payment limitations
 
-- **Student:** create and track personal complaints, reply to support, rate resolved tickets, use templates, browse campus services, knowledge base, Lost & Found, notices and service status.
-- **Staff:** view and process the ticket queue, reply, update status/priority/assignment, use internal notes and saved responses, manage availability and view staff performance/emergency tickets.
-- **Admin:** all operational controls plus user roles/requests, departments, categories, locations, templates, staff schedules, analytics, imports/exports, audit/error logs and service status.
-
-The knowledge base currently uses built-in frontend articles. Notifications are in-app; email/SMS delivery and ERP integration are not included. SLA escalation is checked by the signed-in staff workspace, so it is not a guaranteed background scheduler when nobody is signed in.
-
-## 7. Verification and troubleshooting
-
-After the final SQL migration, sign out and back in. Test with separate Student, Staff and Admin accounts. Confirm that students see only their own tickets, staff/admin see the operational queue, and each role sees only its allowed workspace tabs. Test a ticket without attachments first, then with an attachment.
-
-- **Setup required:** check the Supabase URL and public anon/publishable key in `app.js`.
-- **Profile not found:** check the `on_auth_user_created` trigger and the matching profile row.
-- **Permission denied on ticket creation:** confirm the final repair migration ran successfully.
-- **Categories/templates missing:** confirm the final repair migration ran and sign out/in.
-- **Files fail to upload:** confirm the private `campusconnect-uploads` bucket and storage policies exist.
-- **Management missing:** verify the account's database role is `admin`, then sign out/in.
-
-Before real institutional use, obtain university authorization and arrange backups, a privacy notice, data-retention rules and a security review.
+The current invoice view is a ledger placeholder. The proposed employer platform fee is not automatically charged, and the application does not currently collect employer payments or distribute student payouts. A payment gateway and secure server-side payment verification must be implemented before describing those functions as available.
