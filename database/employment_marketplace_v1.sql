@@ -447,7 +447,7 @@ $;
 
 create or replace function public.guard_employment_assignment_update()
 returns trigger language plpgsql security definer set search_path = public
-as $
+as $$
 begin
   if public.is_admin() then return new; end if;
   if auth.uid() is distinct from old.employer_id then
@@ -461,9 +461,16 @@ begin
      or new.created_at is distinct from old.created_at then
     raise exception 'Agreed assignment terms cannot be changed';
   end if;
+  if new.status in ('submitted','approved','revision_requested')
+     and not exists (
+       select 1 from public.employment_submissions s
+       where s.assignment_id = old.id and s.status = new.status
+     ) then
+    raise exception 'Assignment status must match an existing student submission review';
+  end if;
   return new;
 end;
-$;
+$$;
 
 create or replace function public.guard_employment_submission_update()
 returns trigger language plpgsql security definer set search_path = public
