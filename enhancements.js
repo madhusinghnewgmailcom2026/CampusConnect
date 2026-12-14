@@ -567,6 +567,7 @@
     const role=profile?.role||"";
     const allowed={
       overview:["student","staff","admin","employer"],
+      marketplace:["student"],mywork:["student"],employerhome:["employer"],employerjobs:["employer"],employerapplicants:["employer"],marketplaceadmin:["admin"],
       tickets:["student","staff","admin"],
       profile:["student","staff","admin","employer"],
       services:["student"],
@@ -602,7 +603,7 @@
     document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
     $(view+"Page").classList.remove("hidden");
     document.querySelectorAll(".nav-item").forEach(n=>n.classList.toggle("active",n.dataset.ccView===view));
-    $("pageTitle").textContent=({performance:"Staff performance",analytics:"Admin analytics",lostfound:"Lost & Found",notices:"Notice board",emergency:"Emergency queue",statuspage:"Service status",datatools:"Data tools"})[view];
+    $("pageTitle").textContent=({marketplace:"Find Work",mywork:"My Work",employerhome:"Business Profile",employerjobs:"Post & Manage Jobs",employerapplicants:"Applicants & Work",marketplaceadmin:"Marketplace Review",performance:"Staff performance",analytics:"Admin analytics",lostfound:"Lost & Found",notices:"Notice board",emergency:"Emergency queue",statuspage:"Service status",datatools:"Data tools"})[view];
     $("pageEyebrow").textContent="CAMPUS OPERATIONS";
     $("sidebar").classList.remove("open");
     syncRoleNavigation();
