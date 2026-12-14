@@ -391,4 +391,126 @@ grant select, insert, update on public.employer_invoices to authenticated;
 grant execute on function public.is_verified_employer() to authenticated;
 grant execute on function public.owns_employment_job(uuid) to authenticated;
 
+
+-- Guard sensitive workflow fields even when a client has table-level UPDATE permission.
+create or replace function public.guard_employment_job_update()
+returns trigger language plpgsql security definer set search_path = public
+as $
+begin
+  if public.is_admin() then return new; end if;
+  if auth.uid() is distinct from old.employer_id then
+    raise exception 'Only the job owner or Admin can update this job';
+  end if;
+  if new.employer_id is distinct from old.employer_id
+     or new.status is distinct from old.status
+     or new.employer_fee_percent is distinct from old.employer_fee_percent
+     or new.created_at is distinct from old.created_at then
+    raise exception 'Job ownership, publication status and platform fee are controlled by CampusConnect';
+  end if;
+  if new.compensation_amount is distinct from old.compensation_amount
+     and exists (select 1 from public.employment_applications a where a.job_id = old.id) then
+    raise exception 'Compensation cannot change after applications have been received';
+  end if;
+  return new;
+end;
+$;
+
+create or replace function public.guard_employment_application_update()
+returns trigger language plpgsql security definer set search_path = public
+as $
+begin
+  if public.is_admin() then return new; end if;
+  if new.id is distinct from old.id
+     or new.job_id is distinct from old.job_id
+     or new.student_id is distinct from old.student_id
+     or new.created_at is distinct from old.created_at then
+    raise exception 'Application ownership fields cannot be changed';
+  end if;
+  if public.owns_employment_job(old.job_id) then
+    if new.cover_note is distinct from old.cover_note
+       or new.proposed_amount is distinct from old.proposed_amount
+       or new.status not in ('submitted','shortlisted','accepted','declined') then
+      raise exception 'Employer may only update the application decision';
+    end if;
+  elsif old.student_id = auth.uid() then
+    if new.status not in (old.status,'withdrawn')
+       or new.cover_note is distinct from old.cover_note
+       or new.proposed_amount is distinct from old.proposed_amount then
+      raise exception 'Students may only withdraw their own application';
+    end if;
+  else
+    raise exception 'Not allowed to update this application';
+  end if;
+  return new;
+end;
+$;
+
+create or replace function public.guard_employment_assignment_update()
+returns trigger language plpgsql security definer set search_path = public
+as $
+begin
+  if public.is_admin() then return new; end if;
+  if auth.uid() is distinct from old.employer_id then
+    raise exception 'Only the hiring Employer or Admin can update this assignment';
+  end if;
+  if new.job_id is distinct from old.job_id
+     or new.application_id is distinct from old.application_id
+     or new.student_id is distinct from old.student_id
+     or new.employer_id is distinct from old.employer_id
+     or new.agreed_amount is distinct from old.agreed_amount
+     or new.created_at is distinct from old.created_at then
+    raise exception 'Agreed assignment terms cannot be changed';
+  end if;
+  return new;
+end;
+$;
+
+create or replace function public.guard_employment_submission_update()
+returns trigger language plpgsql security definer set search_path = public
+as $
+declare
+  assignment_owner uuid;
+begin
+  select employer_id into assignment_owner
+  from public.employment_assignments where id = old.assignment_id;
+  if public.is_admin() then return new; end if;
+  if new.assignment_id is distinct from old.assignment_id
+     or new.student_id is distinct from old.student_id
+     or new.submitted_at is distinct from old.submitted_at then
+    raise exception 'Submission ownership fields cannot be changed';
+  end if;
+  if auth.uid() = old.student_id then
+    if new.status is distinct from old.status
+       or new.employer_feedback is distinct from old.employer_feedback then
+      raise exception 'Students cannot approve their own submission';
+    end if;
+  elsif auth.uid() = assignment_owner then
+    if new.message is distinct from old.message
+       or new.attachment_urls is distinct from old.attachment_urls
+       or new.status not in ('submitted','revision_requested','approved') then
+      raise exception 'Employer may only review the submission';
+    end if;
+  else
+    raise exception 'Not allowed to update this submission';
+  end if;
+  return new;
+end;
+$;
+
+drop trigger if exists employment_job_update_guard on public.employment_jobs;
+create trigger employment_job_update_guard before update on public.employment_jobs
+for each row execute function public.guard_employment_job_update();
+
+drop trigger if exists employment_application_update_guard on public.employment_applications;
+create trigger employment_application_update_guard before update on public.employment_applications
+for each row execute function public.guard_employment_application_update();
+
+drop trigger if exists employment_assignment_update_guard on public.employment_assignments;
+create trigger employment_assignment_update_guard before update on public.employment_assignments
+for each row execute function public.guard_employment_assignment_update();
+
+drop trigger if exists employment_submission_update_guard on public.employment_submissions;
+create trigger employment_submission_update_guard before update on public.employment_submissions
+for each row execute function public.guard_employment_submission_update();
+
 commit;
