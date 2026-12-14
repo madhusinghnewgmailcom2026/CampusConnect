@@ -395,7 +395,7 @@ grant execute on function public.owns_employment_job(uuid) to authenticated;
 -- Guard sensitive workflow fields even when a client has table-level UPDATE permission.
 create or replace function public.guard_employment_job_update()
 returns trigger language plpgsql security definer set search_path = public
-as $
+as $fn$
 begin
   if public.is_admin() then return new; end if;
   if auth.uid() is distinct from old.employer_id then
@@ -413,11 +413,11 @@ begin
   end if;
   return new;
 end;
-$;
+$fn$;
 
 create or replace function public.guard_employment_application_update()
 returns trigger language plpgsql security definer set search_path = public
-as $
+as $fn$
 begin
   if public.is_admin() then return new; end if;
   if new.id is distinct from old.id
@@ -443,7 +443,7 @@ begin
   end if;
   return new;
 end;
-$;
+$fn$;
 
 create or replace function public.guard_employment_assignment_update()
 returns trigger language plpgsql security definer set search_path = public
@@ -474,7 +474,7 @@ $$;
 
 create or replace function public.guard_employment_submission_update()
 returns trigger language plpgsql security definer set search_path = public
-as $
+as $fn$
 declare
   assignment_owner uuid;
 begin
@@ -502,7 +502,7 @@ begin
   end if;
   return new;
 end;
-$;
+$fn$;
 
 drop trigger if exists employment_job_update_guard on public.employment_jobs;
 create trigger employment_job_update_guard before update on public.employment_jobs
@@ -524,7 +524,7 @@ for each row execute function public.guard_employment_submission_update();
 -- Validate initial client-created records; clients cannot self-approve work or alter fees.
 create or replace function public.guard_employment_job_insert()
 returns trigger language plpgsql security definer set search_path = public
-as $
+as $fn$
 begin
   if new.employer_id is distinct from auth.uid() or not public.is_verified_employer() then
     raise exception 'A verified Employer account is required';
@@ -535,11 +535,11 @@ begin
   new.employer_fee_percent := 10;
   return new;
 end;
-$;
+$fn$;
 
 create or replace function public.guard_employment_application_insert()
 returns trigger language plpgsql security definer set search_path = public
-as $
+as $fn$
 begin
   if new.student_id is distinct from auth.uid()
      or new.status <> 'submitted'
@@ -548,11 +548,11 @@ begin
   end if;
   return new;
 end;
-$;
+$fn$;
 
 create or replace function public.guard_employment_assignment_insert()
 returns trigger language plpgsql security definer set search_path = public
-as $
+as $fn$
 declare
   expected_amount numeric(12,2);
 begin
@@ -567,11 +567,11 @@ begin
   end if;
   return new;
 end;
-$;
+$fn$;
 
 create or replace function public.guard_employment_submission_insert()
 returns trigger language plpgsql security definer set search_path = public
-as $
+as $fn$
 begin
   if new.student_id is distinct from auth.uid()
      or new.status <> 'submitted'
@@ -584,7 +584,7 @@ begin
   end if;
   return new;
 end;
-$;
+$fn$;
 
 drop trigger if exists employment_job_insert_guard on public.employment_jobs;
 create trigger employment_job_insert_guard before insert on public.employment_jobs
