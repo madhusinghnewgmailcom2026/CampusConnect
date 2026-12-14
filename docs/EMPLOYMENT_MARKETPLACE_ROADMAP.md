@@ -63,9 +63,9 @@ Start with a limited Bhopal pilot: a small set of verified local employers and a
 
 - [x] Repository and core role/navigation design inspected.
 - [x] Dedicated feature branch created.
-- [ ] Additive database migration drafted and reviewed.
-- [ ] Employer approval workflow implemented.
-- [ ] Student and Employer marketplace screens implemented.
+- [x] Additive database migration drafted (not yet executed on Supabase; requires SQL review and backup).
+- [x] Employer signup request and Admin role-approval path added.
+- [x] Initial Student job browsing/application and Employer profile/job screens added (awaiting integration tests).
 - [ ] Invoice/payment reconciliation implemented.
-- [ ] Security and regression tests completed.
+- [ ] Security and regression tests completed (not yet run).
 - [ ] Production deployment approved.
