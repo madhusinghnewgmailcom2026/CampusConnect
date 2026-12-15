@@ -153,7 +153,7 @@ function goView(view,options={}){
   document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
   page.classList.remove("hidden");
   document.querySelectorAll(".nav-item").forEach(n=>n.classList.toggle("active",n.dataset.view===view||n.dataset.ccView===view));
-  $("pageTitle").textContent=({overview:"Overview",profile:"My Profile"})[view]||view;
+  $("pageTitle").textContent=({overview:"Home",profile:"My Profile",governmentjobs:"Government Jobs",privatejobs:"Private Jobs",schemes:"Schemes",education:"Education",certificates:"Certificates",admitcards:"Admit Card",results:"Results",forms:"PDF Forms",upcoming:"Last Dates",recruitment:"Latest Jobs",portalresources:"Useful Links",marketplace:"Jobseeker Work",mywork:"My Applications",studentsearch:"Search Results"})[view]||view;
   activePage=view;
   const back=$("ccBackButton");if(back)back.hidden=view==="overview";
   if(view!=="overview"&&view!=="profile")document.dispatchEvent(new CustomEvent("campusconnect:employment-view",{detail:{view}}))
