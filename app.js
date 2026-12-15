@@ -24,7 +24,7 @@ function showPublicPortal(){
   $("overviewPage")?.classList.remove("hidden");
   document.dispatchEvent(new CustomEvent("campusconnect:public-ready"));
 }
-function openStaffLogin(){
+function openEmployerAdminLogin(){
   studentSignupOnly=false;setAuthMode("signin");$("authTitle").textContent="Employer / Admin Login";$("authSubtitle").textContent="केवल अधिकृत Employer और Admin के लिए।";showAuth();
 }
 function openStudentLogin(){
@@ -118,7 +118,8 @@ async function enterWorkspace(user=currentUser){
       $("profileState").value=profile.state||"";
       $("profileInterests").value=profile.interests||"";
       document.dispatchEvent(new CustomEvent("campusconnect:workspace-ready"));
-      const landing=profile.role==="employer"?"employerhome":profile.role==="admin"?"marketplaceadmin":profile.role==="staff"?"overview":profile.requested_role==="employer"?"overview":"marketplace";
+      if(profile.role==="staff"){await db.auth.signOut();currentUser=null;profile=null;showPublicPortal();toast("This legacy account role is no longer supported. Please contact Admin to update it to Student or Employer.",true);return;}
+      const landing=profile.role==="employer"?"employerhome":profile.role==="admin"?"marketplaceadmin":profile.requested_role==="employer"?"overview":"marketplace";
       goView(landing);
     }catch(error){
       // Do not sign out a valid Auth session just because profile loading failed.
@@ -224,8 +225,8 @@ $("authSubmit").addEventListener("click",handleAuth);
 $("authForm").addEventListener("submit",handleAuth);
 $("publicStudentSignup")?.addEventListener("click",openStudentSignup);
 $("publicStudentLogin")?.addEventListener("click",openStudentLogin);
-$("publicStaffLoginTop")?.addEventListener("click",openStaffLogin);
-$("publicStaffLogin")?.addEventListener("click",e=>{e.preventDefault();openStaffLogin()});
+$("publicEmployerAdminLoginTop")?.addEventListener("click",openEmployerAdminLogin);
+$("publicEmployerAdminLogin")?.addEventListener("click",e=>{e.preventDefault();openEmployerAdminLogin()});
 $("backToPublic")?.addEventListener("click",showPublicPortal);
 $("switchAuth").addEventListener("click",()=>setAuthMode(authMode==="signin"?"signup":"signin"));
 $("requestedRole").addEventListener("change",updateRegistrationFields);
