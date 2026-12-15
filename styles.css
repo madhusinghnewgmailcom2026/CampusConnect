@@ -657,3 +657,53 @@ body.public-visitor .cc-portal-bottomgrid{margin-top:16px}
  body.public-visitor .cc-portal-topgrid{grid-template-columns:1fr}
  body.public-visitor .cc-portal-categorybar{margin-left:-2px;margin-right:-2px}
 }
+
+
+/* Homepage hierarchy refinement: editorial portal layout */
+body.public-visitor .cc-portal-welcome{padding:16px 22px;margin-bottom:12px;border-radius:5px;box-shadow:none}
+body.public-visitor .cc-portal-welcome h1{font-size:25px;letter-spacing:-.35px}
+body.public-visitor .cc-portal-welcome p{font-size:13px}
+body.public-visitor .cc-portal-topgrid{grid-template-columns:minmax(0,.88fr) minmax(0,1.5fr);gap:14px;margin:14px 0 18px}
+body.public-visitor .cc-portal-topgrid .cc-portal-box{min-height:230px}
+body.public-visitor .cc-portal-topgrid .cc-portal-latest{border-top:3px solid #174b8b}
+body.public-visitor .cc-portal-topgrid .cc-portal-box:first-child{border-top:3px solid #d49a27}
+body.public-visitor .cc-portal-topgrid .cc-portal-linklist{font-size:13px;line-height:1.45}
+body.public-visitor .cc-portal-topgrid .cc-portal-linklist a{color:#23476f;text-decoration:none}
+body.public-visitor .cc-portal-topgrid .cc-portal-linklist a:hover{color:#0d5eae;text-decoration:underline}
+body.public-visitor .cc-student-start{margin:18px 0 20px}
+body.public-visitor .cc-student-start-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 2px}
+body.public-visitor .cc-student-start-head h2{margin:3px 0;font-size:19px;color:#183b62}
+body.public-visitor .cc-student-start-head p{font-size:12px;margin:3px 0;color:#718096}
+body.public-visitor .cc-student-all-services{font-size:12px;color:#174b8b;font-weight:700;white-space:nowrap}
+body.public-visitor .cc-student-service-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+body.public-visitor .cc-student-service-grid>button{min-height:88px;display:grid;grid-template-columns:32px 1fr;grid-template-rows:auto auto;align-content:center;column-gap:9px;padding:12px;border-radius:5px}
+body.public-visitor .cc-student-service-grid>button>span{grid-row:1/3;align-self:center;font-size:23px}
+body.public-visitor .cc-student-service-grid>button>b{align-self:end;color:#234568}
+body.public-visitor .cc-student-service-grid>button>small{align-self:start;margin-top:3px}
+body.public-visitor .cc-student-popular{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:11px 0 0;padding:10px 12px;background:#fff;border:1px solid #e2e8f0;border-radius:5px}
+body.public-visitor .cc-student-popular>b{font-size:11px;color:#6d7c8e}
+body.public-visitor .cc-student-popular button{padding:5px 9px;border-radius:3px;background:#f0f5fb;color:#315477;font-size:10px}
+body.public-visitor .cc-portal-categorybar{border-top:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0;padding:11px 0;margin:15px 0}
+body.public-visitor .cc-portal-categorybar button{border:0;border-radius:3px;background:transparent;padding:8px 10px;color:#234568}
+body.public-visitor .cc-portal-categorybar button:hover{background:#174b8b;color:#fff}
+body.public-visitor .cc-portal-columns{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+body.public-visitor .cc-portal-columns .cc-portal-box{min-height:190px}
+body.public-visitor .cc-portal-box{box-shadow:0 2px 8px #142c4606}
+body.public-visitor .cc-portal-heading h2{font-size:16px}
+body.public-visitor .cc-portal-disclaimer{border-radius:5px}
+@media(max-width:900px){
+ body.public-visitor .cc-portal-topgrid{grid-template-columns:1fr 1.35fr}
+ body.public-visitor .cc-student-service-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:600px){
+ body.public-visitor .cc-portal-welcome{padding:14px 15px}
+ body.public-visitor .cc-portal-welcome h1{font-size:21px}
+ body.public-visitor .cc-portal-topgrid{grid-template-columns:1fr}
+ body.public-visitor .cc-portal-topgrid .cc-portal-box{min-height:0}
+ body.public-visitor .cc-student-start-head{align-items:flex-start}
+ body.public-visitor .cc-student-start-head h2{font-size:17px}
+ body.public-visitor .cc-student-service-grid>button{min-height:82px}
+ body.public-visitor .cc-portal-categorybar{gap:2px}
+ body.public-visitor .cc-portal-categorybar button{font-size:11px;padding:8px}
+ body.public-visitor .cc-portal-columns{grid-template-columns:1fr}
+}
