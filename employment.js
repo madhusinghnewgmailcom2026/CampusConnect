@@ -601,7 +601,7 @@
   const safeExternalUrl = value => { try { const u = new URL(String(value||"")); return ["https:","http:"].includes(u.protocol) ? u.href : ""; } catch { return ""; } };
 
   async function loadStudentPortalHome() {
-    const ids = ["ccPortalRecommended","ccPortalLatest","ccPortalJobs","ccPortalEducation","ccPortalSchemes","ccPortalAdmitCards","ccPortalResults","ccPortalUpcoming","ccPortalForms","ccPortalCertificates","ccPortalQuickLinks","ccPortalLatestSchemes","ccPortalLatestJobs"];
+    const ids = ["ccPortalRecommended","ccPortalLatest","ccPortalStudentWork","ccPortalJobs","ccPortalEducation","ccPortalSchemes","ccPortalAdmitCards","ccPortalResults","ccPortalUpcoming","ccPortalForms","ccPortalCertificates","ccPortalQuickLinks","ccPortalLatestSchemes","ccPortalLatestJobs"];
     ids.forEach(id => { const el = $(id); if (el) el.innerHTML = '<p class="cc-portal-empty">Loading…</p>'; });
     const [jobsResult, resourcesResult, recruitmentResult] = await Promise.all([
       db.from("employment_jobs").select("*").eq("status","published").order("created_at",{ascending:false}).limit(100),
@@ -639,11 +639,20 @@
       ...jobs.map(j => ({created_at:j.created_at, render:()=>jobItem(j)}))
     ].sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));
     const latestHtml = allUpdates.slice(0,10).map(x=>x.render()).join("");
-    const recommended = [...recruitment.slice(0,4).map(recruitItem), ...resources.filter(r=>r.category==="scholarship").slice(0,2).map(resourceItem)];
+    const featured = [
+      ...recruitment.slice(0,4).map(r=>({date:r.created_at,html:recruitItem(r)})),
+      ...jobs.slice(0,4).map(j=>({date:j.created_at,html:jobItem(j)})),
+      ...resources.filter(r=>r.category==="scholarship").slice(0,3).map(r=>({date:r.created_at,html:resourceItem(r)}))
+    ].sort((a,b)=>new Date(b.date||0)-new Date(a.date||0)).slice(0,8);
     const setHtml = (id, html, empty) => { const el=$(id); if(el) el.innerHTML=html || '<p class="cc-portal-empty">' + safe(empty) + '</p>'; };
-    setHtml("ccPortalRecommended",recommended.join(""),"No recommendations have been published yet.");
+    setHtml("ccPortalRecommended",featured.map(x=>x.html).join(""),"No featured opportunities have been published yet.");
     setHtml("ccPortalLatest",latestHtml,"No updates have been published yet.");
-    render("ccPortalJobs",recruitment.filter(r=>r.job_type==="government").slice(0,5).map(r=>({kind:"recruit",data:r})).concat(jobs.slice(0,5).map(j=>({kind:"job",data:j}))).slice(0,8),"No published job notices yet.",x=>x.kind==="recruit" ? recruitItem(x.data) : jobItem(x.data));
+    render("ccPortalStudentWork",jobs,"No student work or internship opportunities are published yet. Check back for new openings.",jobItem);
+    const jobFeed = [
+      ...recruitment.map(r=>({date:r.created_at,kind:"recruit",data:r})),
+      ...jobs.map(j=>({date:j.created_at,kind:"job",data:j}))
+    ].sort((a,b)=>new Date(b.date||0)-new Date(a.date||0));
+    render("ccPortalJobs",jobFeed,"No published job notices yet.",x=>x.kind==="recruit" ? recruitItem(x.data) : jobItem(x.data));
     render("ccPortalEducation",resourceRows("education").concat(resourceRows("admission")).slice(0,8),"No education updates published yet.",resourceItem);
     render("ccPortalSchemes",resourceRows("scheme").concat(resourceRows("scholarship")).slice(0,8),"No schemes published yet.",resourceItem);
     render("ccPortalAdmitCards",resourceRows("admit_card"),"No admit card updates published yet.",resourceItem);
@@ -656,7 +665,7 @@
     render("ccPortalCertificates",resourceRows("certificate"),"No certificate updates published yet.",resourceItem);
     render("ccPortalQuickLinks",resourceRows("certificate").concat(resourceRows("form"),resourceRows("education")).slice(0,8),"No useful links published yet.",resourceItem);
     render("ccPortalLatestSchemes",resourceRows("scheme").concat(resourceRows("scholarship")).slice(0,6),"No scheme updates published yet.",resourceItem);
-    render("ccPortalLatestJobs",recruitment.slice(0,6),"No latest recruitment updates published yet.",recruitItem);
+    render("ccPortalLatestJobs",jobFeed.slice(0,6),"No latest job updates published yet.",x=>x.kind==="recruit" ? recruitItem(x.data) : jobItem(x.data));
     if (jobsResult.error || resourcesResult.error || recruitmentResult.error) {
       const errors=[jobsResult.error,resourcesResult.error,recruitmentResult.error].filter(Boolean).map(e=>e.message);
       const latest=$( "ccPortalLatest");
