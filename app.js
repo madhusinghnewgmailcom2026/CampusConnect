@@ -204,7 +204,7 @@ $("forgotPasswordLink").addEventListener("click",async()=>{
 setAuthMode("signin");
 if(!db){showPublicPortal();toast("CampusConnect could not connect to Supabase. Public information may not load until the connection returns.",true)}
 else{
-  db.auth.getSession().then(({data,error})=>{
+  db.auth.getSession().then(async ({data,error})=>{
     if(error){try{await db.auth.signOut({scope:"local"})}catch{}showPublicPortal();toast("Your previous login session expired. Please sign in again.",true);return}
     if(data.session){currentUser=data.session.user;enterWorkspace(data.session.user)}else showPublicPortal()
   }).catch(error=>{showPublicPortal();toast(error.message||"Could not restore your session.",true)});
