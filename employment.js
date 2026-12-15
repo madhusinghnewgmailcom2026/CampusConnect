@@ -785,6 +785,30 @@
   const resourceDate = value => value ? new Date(value + "T00:00:00").toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"}) : "Not specified";
   const safeExternalUrl = value => { try { const u = new URL(String(value||"")); return ["https:","http:"].includes(u.protocol) ? u.href : ""; } catch { return ""; } };
 
+
+  function resourceDetailDialog(){
+    if($("ccResourceDetailDialog"))return $("ccResourceDetailDialog");
+    const dialog=document.createElement("dialog");dialog.id="ccResourceDetailDialog";dialog.className="cc-resource-detail-dialog";
+    dialog.innerHTML='<div class="cc-resource-detail-shell"><button type="button" class="cc-resource-detail-back">← Back</button><div id="ccResourceDetailBody"></div></div>';
+    document.body.appendChild(dialog);dialog.querySelector("button").addEventListener("click",()=>dialog.close());dialog.addEventListener("click",e=>{if(e.target===dialog)dialog.close()});return dialog;
+  }
+  async function openResourceDetail(id){
+    if(!id||!db)return;
+    const dialog=resourceDetailDialog(),body=$("ccResourceDetailBody");
+    body.innerHTML='<p class="cc-portal-empty">Loading complete information…</p>';dialog.showModal();
+    const {data:r,error}=await db.from("student_portal_resources").select("*").eq("id",id).eq("status","published").maybeSingle();
+    if(error||!r){body.innerHTML='<h2>Details unavailable</h2><p>This update may have been changed or unpublished. Refresh the list and try again.</p>';return;}
+    const fmt=v=>v?new Date(v+"T00:00:00").toLocaleDateString("en-IN",{day:"2-digit",month:"long",year:"numeric"}):"Not specified";
+    const section=(label,value)=>value?'<section class="cc-resource-detail-section"><h3>'+safe(label)+'</h3><p>'+safe(value)+'</p></section>':'';
+    const links=[["Official Website",r.official_url],["View PDF / Document",r.document_url]].filter(x=>safeExternalUrl(x[1]));
+    body.innerHTML='<div class="cc-resource-detail-kicker">'+safe(resourceCategories[r.category]||r.category||"CampusConnect update")+'</div><h1>'+safe(localized(r,"title")||r.title)+'</h1><div class="cc-resource-detail-meta"><span>'+safe(localized(r,"organization")||r.organization||"Official information")+'</span><span>Start: '+safe(fmt(r.start_date))+'</span><span>Last date: '+safe(fmt(r.last_date))+'</span></div>'+
+      section("Overview",localized(r,"summary")||r.summary)+section("Complete Details",localized(r,"details")||r.details)+section("Eligibility",localized(r,"eligibility")||r.eligibility)+
+      '<div class="cc-resource-detail-actions">'+links.map(x=>'<a class="btn btn-primary btn-small" href="'+safe(safeExternalUrl(x[1]))+'" target="_blank" rel="noopener noreferrer">'+safe(x[0])+' ↗</a>').join("")+'</div>'+
+      '<p class="cc-muted">Please verify dates, eligibility and instructions on the official website before applying.</p>';
+  }
+  document.addEventListener("click",e=>{const trigger=e.target.closest("[data-resource-open]");if(trigger){e.preventDefault();e.stopPropagation();openResourceDetail(trigger.dataset.resourceOpen)}});
+  document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.matches(".cc-portal-detail-card[data-resource-open]"))openResourceDetail(e.target.dataset.resourceOpen)});
+
   async function loadStudentPortalHome() {
     // Prevent duplicate public-ready/workspace-ready calls from starting the same
     // three large Supabase reads more than once. Reuse the rendered home briefly.
@@ -821,7 +845,7 @@
       const el = $(id); if (!el) return;
       el.innerHTML = rows.length ? rows.slice(0,8).map(makeRow).join("") : '<p class="cc-portal-empty">' + safe(empty) + '</p>';
     };
-    const resourceItem = r => linkRow(localized(r,"title") || r.title, localized(r,"organization") || r.organization || categoryLabels[r.category] || "Jobseeker update", "portalresources", resourceTarget(r), r.last_date ? "Last date: " + dateLabel(r.last_date) : (r.start_date ? "Starts: " + dateLabel(r.start_date) : ""), r.official_url);
+    const resourceItem = r => '<article class="cc-portal-item cc-portal-resource-item" data-resource-open="' + safe(r.id) + '"><button class="cc-portal-item-link" type="button" data-resource-open="' + safe(r.id) + '">' + safe(localized(r,"title") || r.title) + '</button><small>' + safe(localized(r,"organization") || r.organization || categoryLabels[r.category] || "Jobseeker update") + '</small>' + (r.last_date ? '<time>Last date: ' + safe(dateLabel(r.last_date)) + '</time>' : (r.start_date ? '<time>Starts: ' + safe(dateLabel(r.start_date)) + '</time>' : '')) + '</article>';
     const recruitItem = r => linkRow(localized(r,"title") || r.title, localized(r,"organization") || r.organization || "Recruitment", "recruitment", "", r.last_date ? "Last date: " + dateLabel(r.last_date) : "Check official notification", r.official_url || r.notification_url || r.apply_url);
     const jobItem = j => linkRow(j.title, (j.category || "Private opportunity") + " · " + (j.work_mode || "Flexible") + (j.compensation_amount ? " · " + money(j.compensation_amount) : ""), "marketplace", "", j.application_deadline ? "Last date: " + dateLabel(j.application_deadline) : "", "");
     const allUpdates = [
@@ -1083,7 +1107,7 @@
       const language = r.language || "both";
       return language === "both" || (hindiMode() ? language === "hindi" : language === "english");
     });
-    const card = r => '<article class="cc-portal-detail-card"><div class="cc-portal-detail-meta"><span>' + safe(resourceCategories[r.category] || r.category) + '</span><span>' + (r.last_date ? "Last date: " + safe(resourceDate(r.last_date)) : "No deadline listed") + '</span></div><h2>' + safe(localized(r,"title") || r.title) + '</h2><p class="cc-portal-org">' + safe(localized(r,"organization") || r.organization || "Official update") + '</p>' + (r.start_date ? '<p class="cc-muted">Opening date: ' + safe(resourceDate(r.start_date)) + '</p>' : '') + '<p>' + safe(localized(r,"summary") || r.summary || "Open the official link for complete information.") + '</p>' + (r.eligibility ? '<p><b>Eligibility:</b> ' + safe(r.eligibility) + '</p>' : '') + (r.details ? '<details class="cc-resource-details"><summary>Read complete details</summary><div>' + safe(r.details).replace(/\\n/g,"<br>") + '</div></details>' : '') + '<div class="cc-actions">' + (safeExternalUrl(r.official_url) ? '<a class="btn btn-primary btn-small" href="' + safe(safeExternalUrl(r.official_url)) + '" target="_blank" rel="noopener noreferrer">Official Website ↗</a>' : '') + (safeExternalUrl(r.document_url) ? '<a class="btn btn-quiet btn-small" href="' + safe(safeExternalUrl(r.document_url)) + '" target="_blank" rel="noopener noreferrer">View PDF / Document ↗</a>' : '') + '</div></article>';
+    const card = r => '<article class="cc-portal-detail-card" data-resource-open="' + safe(r.id) + '" tabindex="0"><div class="cc-portal-detail-meta"><span>' + safe(resourceCategories[r.category] || r.category) + '</span><span>' + (r.last_date ? "Last date: " + safe(resourceDate(r.last_date)) : "No deadline listed") + '</span></div><h2>' + safe(localized(r,"title") || r.title) + '</h2><p class="cc-portal-org">' + safe(localized(r,"organization") || r.organization || "Official update") + '</p>' + (r.start_date ? '<p class="cc-muted">Opening date: ' + safe(resourceDate(r.start_date)) + '</p>' : '') + '<p>' + safe(localized(r,"summary") || r.summary || "Open the official link for complete information.") + '</p>' + (r.eligibility ? '<p><b>Eligibility:</b> ' + safe(r.eligibility) + '</p>' : '') + (r.details ? '<details class="cc-resource-details"><summary>Read complete details</summary><div>' + safe(r.details).replace(/\\n/g,"<br>") + '</div></details>' : '') + '<div class="cc-actions">' + (safeExternalUrl(r.official_url) ? '<a class="btn btn-primary btn-small" href="' + safe(safeExternalUrl(r.official_url)) + '" target="_blank" rel="noopener noreferrer">Official Website ↗</a>' : '') + (safeExternalUrl(r.document_url) ? '<a class="btn btn-quiet btn-small" href="' + safe(safeExternalUrl(r.document_url)) + '" target="_blank" rel="noopener noreferrer">View PDF / Document ↗</a>' : '') + '</div></article>';
     host.innerHTML = '<div class="cc-portal-listing-intro"><p>Information published by CampusConnect Admin. Confirm the latest instructions on the official organisation website.</p><input id="' + view + 'Search" type="search" placeholder="Search title, department or eligibility" aria-label="Search updates"></div><div id="' + view + 'Results" class="cc-portal-detail-list">' + (rows.length ? rows.map(card).join("") : '<p class="cc-portal-empty">No published updates in this section yet.</p>') + '</div>';
     const search = $(view + "Search"), results = $(view + "Results");
     search?.addEventListener("input", () => {
