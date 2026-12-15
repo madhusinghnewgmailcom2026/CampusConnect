@@ -1257,7 +1257,6 @@
     if (event.target.id === "ccEmployerCertificateType") filterEmployerCertificateRows();
     if (event.target.matches("[data-recruit-select]")) updateRecruitSelectionSummary();
   });
-  document.addEventListener("change", (event) => { if (event.target.matches("[data-recruit-select]")) updateRecruitSelectionSummary(); });
   document.addEventListener("submit", (event) => { if (event.target.id === "ccResourceForm") savePortalResource(event); });
   document.addEventListener("click", (event) => {
     if (event.target.id === "ccRecruitSelectAll") {
