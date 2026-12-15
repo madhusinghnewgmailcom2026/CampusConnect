@@ -56,7 +56,20 @@
       $("ccJobDetailBody").innerHTML='<h2>Job details unavailable</h2><p>This listing may have been updated or removed. Please refresh the jobs list and try again.</p>';
     }
   }
-  function makeListingsAccessible(root) {\n    root.querySelectorAll?.("[data-job-listing],.cc-portal-detail-card,.cc-row,.cc-portal-item,.cc-saved-row,.cc-job-card,.job-card,.opportunity-card").forEach(card => {\n      if (card.closest("[id*=job i],[id*=recruit i],[id*=marketplace i],[id*=opportunit i],[id*=saved i],#ccPortalJobs,#ccPortalLatestJobs,#ccPortalStudentWork,#studentsearchContent")) {\n        if (!card.hasAttribute("tabindex")) card.tabIndex = 0;\n        card.setAttribute("role","button");\n        card.style.cursor = "pointer";\n      }\n    });\n  }\n  makeListingsAccessible(document);\n  new MutationObserver(records => records.forEach(record => record.addedNodes.forEach(node => { if (node.nodeType === 1) { makeListingsAccessible(node); makeListingsAccessible(node.parentElement || document); } }))).observe(document.documentElement,{childList:true,subtree:true});\n  document.addEventListener("click", e => {
+  function makeListingsAccessible(root) {
+    root.querySelectorAll?.("[data-job-listing],.cc-portal-detail-card,.cc-row,.cc-portal-item,.cc-saved-row,.cc-job-card,.job-card,.opportunity-card").forEach(card => {
+      if (card.closest("[id*=job i],[id*=recruit i],[id*=marketplace i],[id*=opportunit i],[id*=saved i],#ccPortalJobs,#ccPortalLatestJobs,#ccPortalStudentWork,#studentsearchContent")) {
+        if (!card.hasAttribute("tabindex")) card.tabIndex = 0;
+        card.setAttribute("role","button");
+        card.style.cursor = "pointer";
+      }
+    });
+  }
+  makeListingsAccessible(document);
+  new MutationObserver(records => records.forEach(record => record.addedNodes.forEach(node => {
+    if (node.nodeType === 1) { makeListingsAccessible(node); makeListingsAccessible(node.parentElement || document); }
+  }))).observe(document.documentElement,{childList:true,subtree:true});
+  document.addEventListener("click", e => {
     const clickedLink=e.target.closest("a");\n    if (clickedLink && !clickedLink.classList.contains("cc-portal-item-link")) return;\n    if (e.target.closest("button,input,select,textarea,summary")) return;
     const card=e.target.closest("[data-job-listing],.cc-portal-detail-card,.cc-row,.cc-portal-item,.cc-saved-row,.cc-job-card,.job-card,.opportunity-card");
     if (!card) return;
