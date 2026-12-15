@@ -93,7 +93,42 @@ async function enterWorkspace(user=currentUser){
   })();
   try{return await workspacePromise}finally{workspacePromise=null}
 }
-function goView(view){if(!currentUser&&!publicPortalViews.has(view)){toast("यह सुविधा इस्तेमाल करने के लिए Student Profile बनाएँ या लॉगिन करें।",true);openStudentSignup();return}let page=$(view+"Page");if(!page&&publicPortalViews.has(view)){document.dispatchEvent(new CustomEvent("campusconnect:ensure-public-pages",{detail:{view}}));page=$(view+"Page")}if(!page&&publicPortalViews.has(view)){page=document.createElement("section");page.id=view+"Page";page.className="page hidden";page.innerHTML="<div class=\"cc-panel\"><h2>Loading service…</h2><p>Please wait while this section is prepared.</p></div>";document.querySelector(".student-content")?.appendChild(page)}if(!page){toast("This section is unavailable for this account.",true);return}document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));page.classList.remove("hidden");document.querySelectorAll(".nav-item").forEach(n=>n.classList.toggle("active",n.dataset.view===view||n.dataset.ccView===view));$("pageTitle").textContent=({overview:"Overview",profile:"My Profile"})[view]||view;activePage=view;if(view!=="overview"&&view!=="profile")document.dispatchEvent(new CustomEvent("campusconnect:employment-view",{detail:{view}}))}
+function goView(view,options={}){
+  if(!currentUser&&!publicPortalViews.has(view)){
+    toast("यह सुविधा इस्तेमाल करने के लिए Student Profile बनाएँ या लॉगिन करें।",true);
+    openStudentSignup();return
+  }
+  let page=$(view+"Page");
+  if(!page&&publicPortalViews.has(view)){
+    document.dispatchEvent(new CustomEvent("campusconnect:ensure-public-pages",{detail:{view}}));
+    page=$(view+"Page")
+  }
+  if(!page&&publicPortalViews.has(view)){
+    page=document.createElement("section");page.id=view+"Page";page.className="page hidden";
+    page.innerHTML="<div class=\"cc-panel\"><h2>Loading service…</h2><p>Please wait while this section is prepared.</p></div>";
+    document.querySelector(".student-content")?.appendChild(page)
+  }
+  if(!page){toast("This section is unavailable for this account.",true);return}
+  if(options.history!=="none"&&view!==activePage){
+    const state={...(history.state||{}),ccView:view};
+    if(options.history==="replace")history.replaceState(state,"","#"+encodeURIComponent(view));
+    else history.pushState(state,"","#"+encodeURIComponent(view));
+  }
+  document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
+  page.classList.remove("hidden");
+  document.querySelectorAll(".nav-item").forEach(n=>n.classList.toggle("active",n.dataset.view===view||n.dataset.ccView===view));
+  $("pageTitle").textContent=({overview:"Overview",profile:"My Profile"})[view]||view;
+  activePage=view;
+  const back=$("ccBackButton");if(back)back.hidden=view==="overview";
+  if(view!=="overview"&&view!=="profile")document.dispatchEvent(new CustomEvent("campusconnect:employment-view",{detail:{view}}))
+}
+window.addEventListener("popstate",event=>{
+  const fromState=event.state?.ccView;
+  const fromHash=decodeURIComponent((location.hash||"").slice(1));
+  const target=fromState||fromHash||"overview";
+  goView(target,{history:"none"})
+});
+
 async function handleAuth(e){
   e.preventDefault();
   if(authMode==="signup"&&!$("authForm").reportValidity())return;
@@ -222,3 +257,5 @@ else{
     else if(event==="SIGNED_OUT"){currentUser=null;profile=null;showPublicPortal()}
   });
 }
+
+$("ccBackButton")?.addEventListener("click",()=>{if(activePage==="overview")return;if(history.state?.ccView||location.hash)history.back();else goView("overview",{history:"replace"})});
