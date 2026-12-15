@@ -207,8 +207,8 @@
         latest?.status === "approved" || a.status === "approved" || a.status === "completed" ? "Work completed" :
         statusLabel(a.status);
       const interview = interviewByAssignment.get(a.id);
-      const interviewStatus = interview ? ({proposed:"Interview proposed — please respond",confirmed:"Interview confirmed",declined:"Interview declined",reschedule_requested:"You requested a different time",completed:"Interview completed",cancelled:"Interview cancelled"}[interview.status] || interview.status) : "";
-      const interviewHtml = interview ? '<div class="cc-interview"><p><b>Interview:</b> ' + safe(new Date(interview.scheduled_at).toLocaleString("en-IN")) + ' · ' + safe(interview.interview_mode) + '</p><p>Status: <b>' + safe(interviewStatus) + '</b></p>' + (interview.meeting_details ? '<p>' + safe(interview.meeting_details) + '</p>' : '') + (interview.status === "proposed" || interview.status === "reschedule_requested" ? '<div class="cc-actions"><button class="btn btn-primary btn-small" data-cc-interview-response="confirmed" data-interview="' + interview.id + '">Confirm interview</button><button class="btn btn-quiet btn-small" data-cc-interview-response="reschedule_requested" data-interview="' + interview.id + '">Request another time</button><button class="btn btn-quiet btn-small" data-cc-interview-response="declined" data-interview="' + interview.id + '">Decline</button></div>' : '') + '</div>' : '';
+      const interviewStatus = interview ? ({proposed:"Interview invitation — waiting for your acceptance",confirmed:"Accepted — click Done when finished",declined:"Declined",completed:"Done",cancelled:"Cancelled"}[interview.status] || interview.status) : "";
+      const interviewHtml = interview ? '<div class="cc-interview"><p><b>Interview:</b> <b>' + safe(interviewStatus) + '</b></p>' + (interview.status === "proposed" ? '<div class="cc-actions"><button class="btn btn-primary btn-small" data-cc-interview-response="confirmed" data-interview="' + interview.id + '">Accept</button></div>' : '') + (interview.status === "confirmed" ? '<div class="cc-actions"><button class="btn btn-primary btn-small" data-cc-interview-response="completed" data-interview="' + interview.id + '">Done</button></div>' : '') + '</div>' : '';
       return '<div class="cc-row"><div><b>' + safe(a.employment_jobs?.title || "Assigned work") + '</b><p>Status: <b>' + safe(workState) + '</b></p><p>Agreed amount: ' + money(a.agreed_amount) + '</p>' +
         (a.due_at ? '<p>Due date: ' + safe(new Date(a.due_at).toLocaleDateString("en-IN")) + '</p>' : '') +
         (a.employment_jobs?.work_mode ? '<p>' + safe(a.employment_jobs.work_mode) + (a.employment_jobs.city ? ' · ' + safe(a.employment_jobs.city) : '') + '</p>' : '') +
@@ -411,32 +411,26 @@
       const job = jobs.find(j => j.id === a.job_id);
       return '<div class="cc-row"><div><b>' + safe(job?.title || "Job") + '</b><p>Student: ' + safe(studentNames[a.student_id] || "Campus student") + ' · ' + safe(a.status) + '</p><p>' + safe(a.cover_note || "No cover note") + '</p></div><div class="cc-actions"><button class="btn btn-quiet btn-small" data-cc-app-status="shortlisted" data-app="' + a.id + '">Shortlist</button><button class="btn btn-primary btn-small" data-cc-app-status="accepted" data-app="' + a.id + '">Accept</button><button class="btn btn-quiet btn-small" data-cc-app-status="declined" data-app="' + a.id + '">Decline</button></div></div>';
     }).join("") || msg("No applications yet."))) +
-      panel('<h3>Interview scheduling & assigned work</h3><p class="cc-muted">Schedule an interview only after accepting the student. The student can confirm, decline or request another time.</p>' + ((assignments || []).map(a => {
+      panel('<h3>Interview Requests & Assigned Work</h3><p class="cc-muted">No date or time needed. Send a simple interview request; the student can accept it and mark it Done whenever ready.</p>' + ((assignments || []).map(a => {
         const interview = interviewByAssignment.get(a.id);
-        const statusText = interview ? ({proposed:"Awaiting student response",confirmed:"Confirmed",declined:"Declined",reschedule_requested:"Student requested another time",completed:"Completed",cancelled:"Cancelled"}[interview.status] || interview.status) : "Not scheduled";
-        return '<div class="cc-row"><div><b>' + safe(jobs.find(j => j.id === a.job_id)?.title || "Assigned work") + '</b><p>Student: ' + safe(studentNames[a.student_id] || "Campus student") + ' · ' + safe(statusText) + '</p>' + (interview ? '<p>' + safe(new Date(interview.scheduled_at).toLocaleString("en-IN")) + ' · ' + safe(interview.interview_mode) + '</p><p>' + safe(interview.meeting_details || "") + '</p><p>' + safe(interview.student_response || "") + '</p>' : '') + '<button class="btn btn-primary btn-small" data-cc-interview-schedule="' + a.id + '">' + (interview ? "Change interview schedule" : "Schedule interview") + '</button></div></div>';
-      }).join("") || msg("Accept an application to create an assignment, then schedule an interview here."))) +
+        const statusText = interview ? ({proposed:"Waiting for student to accept",confirmed:"Student accepted · waiting to mark Done",declined:"Declined",completed:"Done",cancelled:"Cancelled"}[interview.status] || interview.status) : "No interview request yet";
+        const action = !interview || ["declined","cancelled"].includes(interview.status)
+          ? '<button class="btn btn-primary btn-small" data-cc-interview-schedule="' + a.id + '">Request Interview</button>'
+          : '<button class="btn btn-quiet btn-small" type="button" disabled>' + (interview.status === "completed" ? "Interview Done" : interview.status === "confirmed" ? "Accepted by Student" : "Request Sent") + '</button>';
+        return '<div class="cc-row"><div><b>' + safe(jobs.find(j => j.id === a.job_id)?.title || "Assigned work") + '</b><p>Student: ' + safe(studentNames[a.student_id] || "Campus student") + ' · <b>' + safe(statusText) + '</b></p>' + (interview?.student_response ? '<p>' + safe(interview.student_response) + '</p>' : '') + action + '</div></div>';
+      }).join("") || msg("Accept an application to create an assignment, then send an interview request here."))) +
       panel('<h3>Work submitted for review</h3>' + (submissions.filter(sub => ["submitted","revision_requested"].includes(sub.status)).map(sub => '<div class="cc-row"><div><b>Submission ' + safe(sub.id.slice(0, 8)) + '</b><p>Student: ' + safe(studentNames[sub.student_id] || "Campus student") + ' · ' + safe(sub.status) + '</p><p>' + safe(sub.message || "") + '</p><p>' + safe(sub.employer_feedback || "") + '</p></div><div class="cc-actions"><button class="btn btn-primary btn-small" data-cc-submission-review="approved" data-submission="' + sub.id + '" data-assignment="' + sub.assignment_id + '">Accept & Complete</button><button class="btn btn-quiet btn-small" data-cc-submission-review="revision_requested" data-submission="' + sub.id + '" data-assignment="' + sub.assignment_id + '">Request revision</button></div></div>').join("") || msg("No work awaiting review."))) +
       panel('<h3>Completed Work History</h3>' + (completedRows || msg("No completed assignments yet.")));
   }
 
   async function scheduleInterview(assignmentId) {
-    const dateText = prompt("Interview date and time (YYYY-MM-DD HH:MM, 24-hour format):");
-    if (!dateText) return;
-    const scheduledAt = new Date(dateText.trim().replace(" ", "T"));
-    if (Number.isNaN(scheduledAt.getTime()) || scheduledAt.getTime() <= Date.now()) {
-      toast("Enter a valid future date and time, for example 2026-12-20 15:30.", true);
-      return;
-    }
-    const mode = (prompt("Interview mode: online, phone, or in_person", "online") || "online").trim().toLowerCase();
-    if (!["online","phone","in_person"].includes(mode)) { toast("Choose online, phone, or in_person.", true); return; }
-    const details = prompt("Meeting link, phone instructions or venue (optional):") || "";
     const { data: assignment, error: assignmentError } = await db.from("employment_assignments").select("id,employer_id,student_id").eq("id", assignmentId).eq("employer_id", currentUser.id).maybeSingle();
     if (assignmentError || !assignment) { toast(assignmentError?.message || "Assignment not found.", true); return; }
+    const now = new Date().toISOString();
     const payload = {
       assignment_id: assignment.id, employer_id: assignment.employer_id, student_id: assignment.student_id,
-      scheduled_at: scheduledAt.toISOString(), interview_mode: mode, meeting_details: details.trim() || null,
-      status: "proposed", student_response: null, updated_at: new Date().toISOString()
+      scheduled_at: now, interview_mode: "online", meeting_details: null,
+      status: "proposed", student_response: null, updated_at: now
     };
     const { data: existing, error: lookupError } = await db.from("employment_interviews").select("id").eq("assignment_id", assignmentId).maybeSingle();
     if (lookupError) { toast(lookupError.message, true); return; }
@@ -444,16 +438,15 @@
       ? await db.from("employment_interviews").update(payload).eq("id", existing.id)
       : await db.from("employment_interviews").insert(payload);
     if (result.error) { toast(result.error.message, true); return; }
-    toast("Interview proposal sent to the student.");
+    toast("Interview request sent. The student can accept it from their dashboard.");
     loadEmployerApplicants();
   }
 
   async function respondToInterview(interviewId, status) {
-    if (!["confirmed","declined","reschedule_requested"].includes(status)) return;
-    const response = status === "reschedule_requested" ? (prompt("Suggest a suitable date/time or explain your availability:") || "") : (prompt("Optional response to the employer:") || "");
-    const { error } = await db.from("employment_interviews").update({ status, student_response: response.trim() || null, updated_at: new Date().toISOString() }).eq("id", interviewId).eq("student_id", currentUser.id);
+    if (!["confirmed","completed"].includes(status)) return;
+    const { error } = await db.from("employment_interviews").update({ status, student_response: null, updated_at: new Date().toISOString() }).eq("id", interviewId).eq("student_id", currentUser.id);
     if (error) { toast(error.message, true); return; }
-    toast(status === "confirmed" ? "Interview confirmed." : status === "declined" ? "Interview declined." : "Reschedule request sent.");
+    toast(status === "confirmed" ? "Interview accepted." : "Interview marked Done.");
     loadMyWork();
   }
 
