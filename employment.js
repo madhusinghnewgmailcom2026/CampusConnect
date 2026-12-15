@@ -4,13 +4,15 @@
   const views = {
     marketplace: ["student", "Find Work"],
     recruitment: ["student", "Govt & Private Jobs"],
+    portalresources: ["student", "Student Resources"],
     mywork: ["student", "My Work"],
     employerhome: ["employer", "Employer Dashboard"],
     employerjobs: ["employer", "Post & Manage Jobs"],
     employerapplicants: ["employer", "Applicants & Work"],
     employerbilling: ["employer", "Invoices & Fees"],
     marketplaceadmin: ["admin", "Marketplace Review"],
-    recruitmentadmin: ["admin", "Manage Recruitment"]
+    recruitmentadmin: ["admin", "Manage Recruitment"],
+    portalresourcesadmin: ["admin", "Manage Student Resources"]
   };
   let activeView = "marketplace";
   let employerProfile = null;
@@ -480,6 +482,94 @@
   }
 
 
+
+  let selectedResourceCategory = "all";
+  const resourceCategories = {
+    scholarship:"Scholarships", scheme:"Government Schemes", admission:"Admissions",
+    admit_card:"Admit Cards", result:"Results", certificate:"Certificates",
+    form:"Forms", education:"Education Updates"
+  };
+  const resourceDate = value => value ? new Date(value + "T00:00:00").toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"}) : "Not specified";
+
+  async function loadPortalResources(category) {
+    if (category) selectedResourceCategory = category;
+    const host = $("portalresourcesContent");
+    if (!host) return;
+    host.innerHTML = msg("Loading student resources…");
+    let query = db.from("student_portal_resources").select("*").eq("status","published").order("last_date",{ascending:true}).limit(200);
+    if (selectedResourceCategory !== "all") query = query.eq("category",selectedResourceCategory);
+    const {data,error} = await query;
+    if (error) { host.innerHTML = panel(msg("Student resources could not load: " + error.message)); return; }
+    const rows = data || [];
+    const tabs = '<div class="cc-resource-tabs"><button type="button" data-resource-filter="all" class="' + (selectedResourceCategory==="all"?"active":"") + '">All</button>' +
+      Object.entries(resourceCategories).map(([key,label])=>'<button type="button" data-resource-filter="'+key+'" class="'+(selectedResourceCategory===key?"active":"")+'">'+label+'</button>').join("") + '</div>';
+    const cards = rows.map(r => '<article class="cc-resource-card"><div class="cc-resource-meta"><span>'+safe(resourceCategories[r.category]||r.category)+'</span><span>'+(r.last_date?'Last date: '+safe(resourceDate(r.last_date)):'No deadline listed')+'</span></div><h3>'+safe(r.title)+'</h3><p class="cc-resource-org">'+safe(r.organization||"Official update")+'</p><p>'+safe(r.summary||r.details||"Open the official link for complete information.")+'</p>'+(r.eligibility?'<p><b>Eligibility:</b> '+safe(r.eligibility)+'</p>':'')+'<div class="cc-resource-actions">'+(r.official_url?'<a class="btn btn-primary btn-small" href="'+safe(r.official_url)+'" target="_blank" rel="noopener noreferrer">Official website ↗</a>':'')+(r.document_url?'<a class="btn btn-light btn-small" href="'+safe(r.document_url)+'" target="_blank" rel="noopener noreferrer">View document</a>':'')+'</div></article>').join("");
+    host.innerHTML = tabs + (rows.length ? '<div class="cc-resource-grid">'+cards+'</div>' : panel(msg("No published updates in this category yet. Please check again later.")));
+  }
+
+  async function loadPortalResourcesAdmin() {
+    const host = $("portalresourcesadminContent");
+    if (!host) return;
+    host.innerHTML = msg("Loading resource manager…");
+    const {data,error} = await db.from("student_portal_resources").select("*").order("created_at",{ascending:false}).limit(300);
+    if (error) { host.innerHTML = panel(msg("Resource manager could not load: " + error.message)); return; }
+    const rows = data || [];
+    host.innerHTML = '<div class="cc-panel"><h3>Publish a student update</h3><p class="cc-muted">Add verified information and link directly to the official organisation website. Save as draft until it is checked.</p><form id="ccResourceForm" class="cc-resource-form"><input type="hidden" id="ccResourceId"><label>Category<select id="ccResourceCategory" required>'+Object.entries(resourceCategories).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join("")+'</select></label><label>Title<input id="ccResourceTitle" maxlength="220" required placeholder="Official notice title"></label><label>Organisation<input id="ccResourceOrg" maxlength="180" placeholder="Department / University / Board"></label><label>Short summary<textarea id="ccResourceSummary" maxlength="1200" rows="2" placeholder="Brief student-friendly summary"></textarea></label><label>Full details<textarea id="ccResourceDetails" maxlength="8000" rows="4" placeholder="Important details, instructions and steps"></textarea></label><label>Eligibility<input id="ccResourceEligibility" maxlength="1200" placeholder="Eligibility / qualification"></label><div class="cc-resource-date-row"><label>Start date<input id="ccResourceStart" type="date"></label><label>Last date<input id="ccResourceLast" type="date"></label></div><label>Official website URL<input id="ccResourceOfficial" type="url" placeholder="https://..."></label><label>Document / PDF URL<input id="ccResourceDocument" type="url" placeholder="https://..."></label><label>Language<select id="ccResourceLanguage"><option value="both">Hindi + English</option><option value="hindi">Hindi</option><option value="english">English</option></select></label><label>Publish status<select id="ccResourceStatus"><option value="draft">Save as draft</option><option value="published">Publish now</option><option value="closed">Closed</option></select></label><div class="cc-resource-actions"><button class="btn btn-primary" type="submit">Save update</button><button class="btn btn-light" type="button" data-resource-reset>Clear form</button></div></form></div><div class="cc-panel"><h3>Published and saved updates ('+rows.length+')</h3>'+(rows.map(r=>'<div class="cc-resource-admin-row"><div><b>'+safe(r.title)+'</b><p class="cc-muted">'+safe(resourceCategories[r.category])+' · '+safe(r.organization||"")+' · '+safe(r.status.toUpperCase())+'</p></div><div class="cc-resource-actions"><button class="btn btn-light btn-small" type="button" data-resource-edit="'+r.id+'">Edit</button>'+(r.status!=="published"?'<button class="btn btn-primary btn-small" type="button" data-resource-status="published" data-resource-id="'+r.id+'">Publish</button>':'<button class="btn btn-light btn-small" type="button" data-resource-status="draft" data-resource-id="'+r.id+'">Unpublish</button>')+'<button class="btn btn-light btn-small" type="button" data-resource-delete="'+r.id+'">Delete</button></div></div>').join("")||msg("No student resources have been added yet.")+'</div>');
+    window.__ccPortalResourceRows = rows;
+  }
+
+  function resetPortalResourceForm() {
+    $("ccResourceForm")?.reset();
+    if ($("ccResourceId")) $("ccResourceId").value = "";
+    if ($("ccResourceStatus")) $("ccResourceStatus").value = "draft";
+  }
+
+  async function savePortalResource(event) {
+    event.preventDefault();
+    if (profile?.role !== "admin") { toast("Only Admin can publish student resources.",true); return; }
+    const id = $("ccResourceId").value;
+    const payload = {
+      category:$("ccResourceCategory").value, title:$("ccResourceTitle").value.trim(),
+      organization:$("ccResourceOrg").value.trim(), summary:$("ccResourceSummary").value.trim(),
+      details:$("ccResourceDetails").value.trim(), eligibility:$("ccResourceEligibility").value.trim(),
+      start_date:$("ccResourceStart").value||null, last_date:$("ccResourceLast").value||null,
+      official_url:$("ccResourceOfficial").value.trim()||null, document_url:$("ccResourceDocument").value.trim()||null,
+      language:$("ccResourceLanguage").value, status:$("ccResourceStatus").value, updated_at:new Date().toISOString()
+    };
+    const result = id ? await db.from("student_portal_resources").update(payload).eq("id",id) : await db.from("student_portal_resources").insert(payload);
+    if (result.error) { toast(result.error.message,true); return; }
+    toast(id?"Student update saved.":"Student update added.");
+    resetPortalResourceForm();
+    loadPortalResourcesAdmin();
+  }
+
+  async function changePortalResourceStatus(id,status) {
+    const {error} = await db.from("student_portal_resources").update({status,updated_at:new Date().toISOString()}).eq("id",id);
+    if (error) { toast(error.message,true); return; }
+    toast("Resource status updated.");
+    loadPortalResourcesAdmin();
+  }
+
+  async function deletePortalResource(id) {
+    if (!confirm("Delete this student resource permanently?")) return;
+    const {error} = await db.from("student_portal_resources").delete().eq("id",id);
+    if (error) { toast(error.message,true); return; }
+    toast("Student resource deleted.");
+    loadPortalResourcesAdmin();
+  }
+
+  function editPortalResource(id) {
+    const r = (window.__ccPortalResourceRows||[]).find(x=>x.id===id);
+    if (!r) return;
+    $("ccResourceId").value=r.id; $("ccResourceCategory").value=r.category; $("ccResourceTitle").value=r.title||"";
+    $("ccResourceOrg").value=r.organization||""; $("ccResourceSummary").value=r.summary||"";
+    $("ccResourceDetails").value=r.details||""; $("ccResourceEligibility").value=r.eligibility||"";
+    $("ccResourceStart").value=r.start_date||""; $("ccResourceLast").value=r.last_date||"";
+    $("ccResourceOfficial").value=r.official_url||""; $("ccResourceDocument").value=r.document_url||"";
+    $("ccResourceLanguage").value=r.language||"both"; $("ccResourceStatus").value=r.status||"draft";
+    $("ccResourceForm").scrollIntoView({behavior:"smooth",block:"start"});
+  }
+
   async function loadRecruitment() {
     const host = $("recruitmentContent");
     host.innerHTML = msg("Loading current recruitment notices…");
@@ -800,6 +890,8 @@
     activeView = event.detail?.view || activeView;
     if (activeView === "marketplace") loadJobs();
     if (activeView === "recruitment") loadRecruitment();
+    if (activeView === "portalresources") loadPortalResources();
+    if (activeView === "portalresourcesadmin") loadPortalResourcesAdmin();
     if (activeView === "recruitmentadmin") loadRecruitmentAdmin();
     if (activeView === "mywork") loadMyWork();
     if (activeView === "employerhome") loadEmployerProfile();
@@ -809,11 +901,23 @@
     if (activeView === "marketplaceadmin") loadAdminReview();
   });
   document.addEventListener("change", (event) => { if (event.target.matches("[data-recruit-select]")) updateRecruitSelectionSummary(); });
+  document.addEventListener("submit", (event) => { if (event.target.id === "ccResourceForm") savePortalResource(event); });
   document.addEventListener("click", (event) => {
     if (event.target.id === "ccRecruitSelectAll") {
       document.querySelectorAll("[data-recruit-row]:not([hidden]) [data-recruit-select]").forEach(el => { el.checked = event.target.checked; });
       updateRecruitSelectionSummary();
     }
+    const resourceFilter = event.target.closest("[data-resource-filter]");
+    if (resourceFilter) { loadPortalResources(resourceFilter.dataset.resourceFilter); return; }
+    const resourceEdit = event.target.closest("[data-resource-edit]");
+    if (resourceEdit) { editPortalResource(resourceEdit.dataset.resourceEdit); return; }
+    const resourceStatus = event.target.closest("[data-resource-status]");
+    if (resourceStatus) { changePortalResourceStatus(resourceStatus.dataset.resourceId,resourceStatus.dataset.resourceStatus); return; }
+    const resourceDelete = event.target.closest("[data-resource-delete]");
+    if (resourceDelete) { deletePortalResource(resourceDelete.dataset.resourceDelete); return; }
+    if (event.target.closest("[data-resource-reset]")) { resetPortalResourceForm(); return; }
+    const resourceCategoryCard = event.target.closest("[data-resource-category]");
+    if (resourceCategoryCard) { loadPortalResources(resourceCategoryCard.dataset.resourceCategory); }
     const closeExpired = event.target.closest("[data-recruit-close-expired]");
     if (closeExpired) { closeExpiredRecruitmentNotices(); return; }
     const exportRecruit = event.target.closest("[data-recruit-export]");
