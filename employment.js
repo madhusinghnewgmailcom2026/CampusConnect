@@ -1098,68 +1098,57 @@
     host.innerHTML = msg("Loading recruitment manager…");
     const { data, error } = await db.from("job_recruitment_notices").select("*").order("created_at", { ascending: false }).limit(200);
     if (error) { host.innerHTML = panel(msg(error.message)); return; }
-    const today = new Date();
-    const todayKey = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, "0"), String(today.getDate()).padStart(2, "0")].join("-");
-    const plusDays = (days) => { const d = new Date(today); d.setDate(d.getDate() + days); return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-"); };
-    const sevenDayKey = plusDays(7);
-    const thirtyDayKey = plusDays(30);
-    const expired = (data || []).filter(n => n.status === "published" && n.last_date && n.last_date < todayKey);
-    const due7 = (data || []).filter(n => n.status === "published" && n.last_date && n.last_date >= todayKey && n.last_date <= sevenDayKey);
-    const due30 = (data || []).filter(n => n.status === "published" && n.last_date && n.last_date >= todayKey && n.last_date <= thirtyDayKey);
-    const noDeadline = (data || []).filter(n => n.status === "published" && !n.last_date);
-    const noticeCounts = { published: (data || []).filter(n => n.status === "published").length, draft: (data || []).filter(n => n.status === "draft").length, closed: (data || []).filter(n => n.status === "closed").length, government: (data || []).filter(n => n.status === "published" && n.job_type === "government").length, private: (data || []).filter(n => n.status === "published" && n.job_type === "private").length };
-    const activityCutoff = (days) => { const d = new Date(today); d.setDate(d.getDate() - days); return d.getTime(); };
-    const created7 = (data || []).filter(n => n.created_at && new Date(n.created_at).getTime() >= activityCutoff(7)).length;
-    const created30 = (data || []).filter(n => n.created_at && new Date(n.created_at).getTime() >= activityCutoff(30)).length;
-    const updated7 = (data || []).filter(n => n.updated_at && new Date(n.updated_at).getTime() >= activityCutoff(7)).length;
-    host.innerHTML = panel('<h3>Recruitment notices</h3><p class="cc-muted">Publish verified vacancies and keep closing dates accurate. Students see only published notices.</p><div class="cc-admin-compact-counts"><span><b>' + noticeCounts.published + '</b> Published</span><span><b>' + noticeCounts.draft + '</b> Drafts</span><span><b>' + noticeCounts.closed + '</b> Closed</span></div>' + (due7.length ? '<p class="cc-notice-banner">' + due7.length + ' published notice(s) close within 7 days.</p>' : '') + (expired.length ? '<p class="cc-notice-banner">' + expired.length + ' published notice(s) have passed their last date. Review and close them.</p><button class="btn btn-primary btn-small" data-recruit-close-expired>Close expired notices (' + expired.length + ')</button>' : '<p class="cc-muted">No published notices have passed their recorded last date.</p>')) +
-      panel('<h3>Publish a recruitment notification</h3><form id="ccRecruitmentForm" class="cc-form"><input id="ccRecruitId" type="hidden"><select id="ccRecruitType"><option value="government">Government Job</option><option value="private">Private Job</option></select><input id="ccRecruitTitle" required maxlength="180" placeholder="Job / vacancy title"><input id="ccRecruitTitleHi" maxlength="180" placeholder="नौकरी / रिक्ति का हिंदी शीर्षक (वैकल्पिक)"><input id="ccRecruitOrg" required maxlength="180" placeholder="Department / organisation name"><input id="ccRecruitOrgHi" maxlength="180" placeholder="विभाग / संस्था का हिंदी नाम (वैकल्पिक)"><textarea id="ccRecruitDesc" required maxlength="5000" placeholder="Vacancy details and important information"></textarea><textarea id="ccRecruitDescHi" maxlength="5000" placeholder="रिक्ति का विवरण हिंदी में (वैकल्पिक)"></textarea><input id="ccRecruitEligibility" maxlength="1000" placeholder="Eligibility / age limit"><input id="ccRecruitEligibilityHi" maxlength="1000" placeholder="पात्रता / आयु सीमा हिंदी में"><input id="ccRecruitQualification" maxlength="500" placeholder="Required qualification"><input id="ccRecruitQualificationHi" maxlength="500" placeholder="आवश्यक योग्यता हिंदी में"><input id="ccRecruitSalary" maxlength="200" placeholder="Salary / pay scale"><input id="ccRecruitSalaryHi" maxlength="200" placeholder="वेतनमान हिंदी में"><input id="ccRecruitVacancies" maxlength="100" placeholder="Number of vacancies"><input id="ccRecruitLocation" maxlength="180" placeholder="Job location"><input id="ccRecruitLocationHi" maxlength="180" placeholder="नौकरी का स्थान हिंदी में"><label>Last date to apply</label><input id="ccRecruitLastDate" type="date"><input id="ccRecruitPDF" type="url" placeholder="Official notification PDF URL (optional)"><input id="ccRecruitApply" type="url" placeholder="Official online application URL (required for Online/Both)"><input id="ccRecruitOfficial" type="url" placeholder="Official department / company website"><select id="ccRecruitMode"><option value="online">Online application</option><option value="offline">Offline / postal application</option><option value="both">Online and offline</option><option value="walk-in">Walk-in interview</option></select><input id="ccRecruitFormURL" type="url" placeholder="Official application form PDF URL (optional)"><textarea id="ccRecruitInstructions" maxlength="3000" placeholder="Application instructions / submission steps"></textarea><textarea id="ccRecruitInstructionsHi" maxlength="3000" placeholder="आवेदन के निर्देश हिंदी में"></textarea><textarea id="ccRecruitAddress" maxlength="1000" placeholder="Postal address for offline applications"></textarea><textarea id="ccRecruitAddressHi" maxlength="1000" placeholder="डाक पता हिंदी में"></textarea><select id="ccRecruitStatus"><option value="draft">Save as draft</option><option value="published">Publish to students</option></select><button class="btn btn-primary" id="ccRecruitSave">Save recruitment notice</button><button class="btn btn-quiet" id="ccRecruitCancel" type="button">Clear form</button></form>') +
-      panel('<div class="cc-actions"><h3>Published & saved notices</h3><button class="btn btn-quiet btn-small" data-recruit-export>Export CSV</button><button class="btn btn-quiet btn-small" data-recruit-export-selected>Export selected</button></div><div class="cc-actions"><input id="ccRecruitAdminSearch" type="search" placeholder="Search title, organisation or location"><select id="ccRecruitAdminStatus"><option value="">All statuses</option><option value="published">Published</option><option value="draft">Draft</option><option value="closed">Closed</option></select><select id="ccRecruitAdminType"><option value="">All job types</option><option value="government">Government</option><option value="private">Private</option></select><select id="ccRecruitAdminDeadline"><option value="">All deadlines</option><option value="7">Closing in 7 days</option><option value="30">Closing in 30 days</option><option value="none">No deadline</option><option value="expired">Expired</option></select></div><div class="cc-actions"><label><input type="checkbox" id="ccRecruitSelectAll"> Select visible</label><button class="btn btn-quiet btn-small" data-recruit-bulk="published">Publish selected</button><button class="btn btn-quiet btn-small" data-recruit-bulk="draft">Move selected to draft</button><button class="btn btn-quiet btn-small" data-recruit-bulk="closed">Close selected</button></div><p class="cc-muted" id="ccRecruitSelectionSummary" aria-live="polite">Showing notices and selection count will appear here.</p><p class="cc-muted">Select one or more notices, then apply a bulk status action. No notices are deleted.</p>' + ((data || []).map(n => '<div class="cc-row" data-recruit-row data-status="' + safe(n.status) + '" data-type="' + safe(n.job_type) + '" data-search="' + safe([n.title,n.organization,n.location].join(" ")) + '" data-deadline="' + (!n.last_date ? "none" : n.last_date < todayKey ? "expired" : n.last_date <= sevenDayKey ? "7" : n.last_date <= thirtyDayKey ? "30" : "later") + '"><div><label><input type="checkbox" data-recruit-select="' + n.id + '"> Select</label><b>' + safe(n.title) + '</b><p>' + safe(n.organization) + ' · ' + safe(n.job_type) + ' · ' + safe(n.application_mode || "online") + ' · ' + safe(n.status) + '</p><p>Last date: ' + safe(n.last_date || "Not set") + '</p></div><div class="cc-actions"><button class="btn btn-quiet btn-small" data-recruit-history="' + n.id + '">History</button><button class="btn btn-quiet btn-small" data-recruit-edit="' + n.id + '">Edit</button><button class="btn btn-quiet btn-small" data-recruit-status="published" data-recruit-id="' + n.id + '">Publish</button><button class="btn btn-quiet btn-small" data-recruit-status="draft" data-recruit-id="' + n.id + '">Move to draft</button><button class="btn btn-quiet btn-small" data-recruit-status="closed" data-recruit-id="' + n.id + '">Close</button></div></div>').join("") || msg("No notices have been added yet."))); +
-      panel('<h3>Notice change history</h3><div id="ccRecruitHistory">' + msg("Select History on any notice to view its changes.") + '</div>')
-    const updateRecruitSelectionSummary = () => {
-      const rows = Array.from(host.querySelectorAll("[data-recruit-row]"));
-      const visibleCount = rows.filter(row => !row.hidden).length;
-      const selectedCount = rows.filter(row => !row.hidden && row.querySelector("[data-recruit-select]")?.checked).length;
-      const summary = $("ccRecruitSelectionSummary");
-      if (summary) summary.textContent = "Showing " + visibleCount + " of " + rows.length + " notices · " + selectedCount + " selected";
+    const rows = data || [];
+    const types = [
+      { key: "government", label: "Government", match: n => n.job_type === "government" },
+      { key: "private", label: "Private", match: n => n.job_type === "private" },
+      { key: "internship", label: "Internship", match: n => n.job_type === "internship" },
+      { key: "other", label: "Other", match: n => !["government", "private", "internship"].includes(String(n.job_type || "").toLowerCase()) }
+    ];
+    const count = key => rows.filter(n => key === "all" ? true : types.find(t => t.key === key).match(n)).length;
+    const activeCount = rows.filter(n => n.status === "published").length;
+    const draftCount = rows.filter(n => n.status === "draft").length;
+    const closedCount = rows.filter(n => n.status === "closed").length;
+    const formHtml = panel('<h3 id="ccRecruitFormHeading">Publish recruitment</h3><form id="ccRecruitmentForm" class="cc-form"><input id="ccRecruitId" type="hidden"><select id="ccRecruitType"><option value="government">Government Job</option><option value="private">Private Job</option><option value="internship">Internship</option><option value="other">Other</option></select><input id="ccRecruitTitle" required maxlength="180" placeholder="Job / vacancy title"><input id="ccRecruitTitleHi" maxlength="180" placeholder="नौकरी / रिक्ति का हिंदी शीर्षक (वैकल्पिक)"><input id="ccRecruitOrg" required maxlength="180" placeholder="Department / organisation name"><input id="ccRecruitOrgHi" maxlength="180" placeholder="विभाग / संस्था का हिंदी नाम (वैकल्पिक)"><textarea id="ccRecruitDesc" required maxlength="5000" placeholder="Vacancy details and important information"></textarea><textarea id="ccRecruitDescHi" maxlength="5000" placeholder="रिक्ति का विवरण हिंदी में (वैकल्पिक)"></textarea><input id="ccRecruitEligibility" maxlength="1000" placeholder="Eligibility / age limit"><input id="ccRecruitEligibilityHi" maxlength="1000" placeholder="पात्रता / आयु सीमा हिंदी में"><input id="ccRecruitQualification" maxlength="500" placeholder="Required qualification"><input id="ccRecruitQualificationHi" maxlength="500" placeholder="आवश्यक योग्यता हिंदी में"><input id="ccRecruitSalary" maxlength="200" placeholder="Salary / pay scale"><input id="ccRecruitSalaryHi" maxlength="200" placeholder="वेतनमान हिंदी में"><input id="ccRecruitVacancies" maxlength="100" placeholder="Number of vacancies"><input id="ccRecruitLocation" maxlength="180" placeholder="Job location"><input id="ccRecruitLocationHi" maxlength="180" placeholder="नौकरी का स्थान हिंदी में"><label>Last date to apply</label><input id="ccRecruitLastDate" type="date"><input id="ccRecruitPDF" type="url" placeholder="Official notification PDF URL (optional)"><input id="ccRecruitApply" type="url" placeholder="Official online application URL (required for Online/Both)"><input id="ccRecruitOfficial" type="url" placeholder="Official department / company website"><select id="ccRecruitMode"><option value="online">Online application</option><option value="offline">Offline / postal application</option><option value="both">Online and offline</option><option value="walk-in">Walk-in interview</option></select><input id="ccRecruitFormURL" type="url" placeholder="Official application form PDF URL (optional)"><textarea id="ccRecruitInstructions" maxlength="3000" placeholder="Application instructions / submission steps"></textarea><textarea id="ccRecruitInstructionsHi" maxlength="3000" placeholder="आवेदन के निर्देश हिंदी में"></textarea><textarea id="ccRecruitAddress" maxlength="1000" placeholder="Postal address for offline applications"></textarea><textarea id="ccRecruitAddressHi" maxlength="1000" placeholder="डाक पता हिंदी में"></textarea><select id="ccRecruitStatus"><option value="draft">Save as draft</option><option value="published">Publish to students</option></select><div class="cc-actions"><button class="btn btn-primary" id="ccRecruitSave" type="submit">Publish recruitment</button><button class="btn btn-quiet" id="ccRecruitCancel" type="button">Clear form</button></div></form>');
+    const tabs = '<div class="cc-recruit-tabs" role="tablist" aria-label="Recruitment categories"><button type="button" class="active" data-recruit-tab="publish">＋ Publish Recruitment</button>' +
+      types.map(t => '<button type="button" data-recruit-tab="' + t.key + '">' + t.label + ' <span>' + count(t.key) + '</span></button>').join("") +
+      '</div>';
+    const listHtml = types.map(t => {
+      const categoryRows = rows.filter(t.match);
+      const cards = categoryRows.map(n => '<article class="cc-recruit-admin-card" data-recruit-row data-status="' + safe(n.status) + '" data-type="' + safe(n.job_type) + '" data-search="' + safe([n.title,n.organization,n.location].join(" ")) + '"><div class="cc-recruit-admin-main"><b>' + safe(n.title) + '</b><small>' + safe(n.organization || "Organisation not specified") + ' · ' + safe(String(n.status || "draft").toUpperCase()) + ' · Last date: ' + safe(n.last_date || "Not set") + '</small></div><div class="cc-actions"><button class="btn btn-light btn-small" type="button" data-recruit-edit="' + n.id + '">Edit</button>' +
+        (n.status !== "published" ? '<button class="btn btn-primary btn-small" type="button" data-recruit-status="published" data-recruit-id="' + n.id + '">Publish</button>' : '') +
+        (n.status !== "draft" ? '<button class="btn btn-light btn-small" type="button" data-recruit-status="draft" data-recruit-id="' + n.id + '">Draft</button>' : '') +
+        (n.status !== "closed" ? '<button class="btn btn-light btn-small" type="button" data-recruit-status="closed" data-recruit-id="' + n.id + '">Close</button>' : '') +
+        '<button class="btn btn-light btn-small" type="button" data-recruit-history="' + n.id + '">History</button></div></article>').join("");
+      return '<section class="cc-recruit-category-panel" data-recruit-panel="' + t.key + '" hidden><div class="cc-recruit-list-head"><h3>' + t.label + ' notices</h3><input type="search" data-recruit-category-search="' + t.key + '" placeholder="Search ' + t.label.toLowerCase() + ' notices"></div><div class="cc-recruit-category-list">' + (cards || msg("No " + t.label.toLowerCase() + " notices yet.")) + '</div></section>';
+    }).join("");
+    host.innerHTML = '<section class="cc-recruit-summary"><span><b>' + activeCount + '</b> Published</span><span><b>' + draftCount + '</b> Drafts</span><span><b>' + closedCount + '</b> Closed</span></section>' +
+      tabs + '<section data-recruit-panel="publish">' + formHtml + '</section>' + listHtml +
+      '<section class="cc-recruit-history-panel" id="ccRecruitHistoryPanel" hidden><h3>Notice history</h3><div id="ccRecruitHistory">' + msg("Select History on a notice to view its changes.") + '</div></section>';
+    const showTab = key => {
+      host.querySelectorAll("[data-recruit-tab]").forEach(b => b.classList.toggle("active", b.dataset.recruitTab === key));
+      host.querySelectorAll("[data-recruit-panel]").forEach(p => p.hidden = p.dataset.recruitPanel !== key && !(key !== "publish" && p.dataset.recruitPanel === "history"));
+      const history = $("ccRecruitHistoryPanel");
+      if (history) history.hidden = true;
     };
-    const filterAdminRows = () => {
-      const query = ($("ccRecruitAdminSearch")?.value || "").trim().toLowerCase();
-      const status = $("ccRecruitAdminStatus")?.value || "";
-      const type = $("ccRecruitAdminType")?.value || "";
-      const deadline = $("ccRecruitAdminDeadline")?.value || "";
-      host.querySelectorAll("[data-recruit-row]").forEach(row => {
-        const rowDeadline = row.dataset.deadline;
-        const deadlineMatch = !deadline || (deadline === "30" ? ["7", "30"].includes(rowDeadline) : rowDeadline === deadline);
-        const visible = (!query || row.dataset.search.toLowerCase().includes(query)) && (!status || row.dataset.status === status) && (!type || row.dataset.type === type) && deadlineMatch;
-        row.hidden = !visible;
-        if (!visible) { const box = row.querySelector("[data-recruit-select]"); if (box) box.checked = false; }
-      });
-      if ($("ccRecruitSelectAll")) $("ccRecruitSelectAll").checked = false;
-      updateRecruitSelectionSummary();
-    };
-    $("ccRecruitAdminSearch")?.addEventListener("input", filterAdminRows);
-    $("ccRecruitAdminStatus")?.addEventListener("change", filterAdminRows);
-    $("ccRecruitAdminType")?.addEventListener("change", filterAdminRows);
-    $("ccRecruitAdminDeadline")?.addEventListener("change", filterAdminRows);
-    host.querySelectorAll("[data-recruit-quick]").forEach(b => b.addEventListener("click", () => {
-      const key = b.dataset.recruitQuick;
-      $("ccRecruitAdminSearch").value = "";
-      $("ccRecruitAdminStatus").value = "";
-      $("ccRecruitAdminType").value = "";
-      $("ccRecruitAdminDeadline").value = "";
-      if (key === "published") $("ccRecruitAdminStatus").value = "published";
-      else if (key === "government" || key === "private") { $("ccRecruitAdminStatus").value = "published"; $("ccRecruitAdminType").value = key; }
-      else if (key === "7" || key === "none") { $("ccRecruitAdminStatus").value = "published"; $("ccRecruitAdminDeadline").value = key; }
-      filterAdminRows();
-      $("ccRecruitAdminSearch").scrollIntoView({behavior:"smooth",block:"center"});
+    host.querySelectorAll("[data-recruit-tab]").forEach(b => b.addEventListener("click", () => showTab(b.dataset.recruitTab)));
+    host.querySelectorAll("[data-recruit-category-search]").forEach(input => input.addEventListener("input", () => {
+      const q = input.value.trim().toLowerCase();
+      const section = input.closest("[data-recruit-panel]");
+      section.querySelectorAll("[data-recruit-row]").forEach(row => row.hidden = !!q && !row.dataset.search.toLowerCase().includes(q));
     }));
     $("ccRecruitmentForm").addEventListener("submit", createRecruitmentNotice);
-    host.querySelectorAll("[data-recruit-history]").forEach(b => b.addEventListener("click", () => loadRecruitmentHistory(b.dataset.recruitHistory)));
-    $("ccRecruitCancel").addEventListener("click", () => { $("ccRecruitmentForm").reset(); $("ccRecruitId").value = ""; $("ccRecruitSave").textContent = "Save recruitment notice"; });
+    $("ccRecruitCancel").addEventListener("click", () => { $("ccRecruitmentForm").reset(); $("ccRecruitId").value = ""; $("ccRecruitSave").textContent = "Publish recruitment"; $("ccRecruitFormHeading").textContent = "Publish recruitment"; });
+    host.querySelectorAll("[data-recruit-history]").forEach(b => b.addEventListener("click", async () => {
+      const history = $("ccRecruitHistoryPanel");
+      history.hidden = false;
+      await loadRecruitmentHistory(b.dataset.recruitHistory);
+      history.scrollIntoView({behavior:"smooth",block:"nearest"});
+    }));
     host.querySelectorAll("[data-recruit-edit]").forEach(b => b.addEventListener("click", () => {
-      const n = (data || []).find(x => x.id === b.dataset.recruitEdit);
+      const n = rows.find(x => String(x.id) === b.dataset.recruitEdit);
       if (!n) return;
+      showTab("publish");
       $("ccRecruitId").value = n.id; $("ccRecruitType").value = n.job_type;
       $("ccRecruitTitle").value = n.title; $("ccRecruitTitleHi").value = n.title_hi || ""; $("ccRecruitOrg").value = n.organization; $("ccRecruitOrgHi").value = n.organization_hi || "";
       $("ccRecruitDesc").value = n.description; $("ccRecruitDescHi").value = n.description_hi || ""; $("ccRecruitEligibility").value = n.eligibility || ""; $("ccRecruitEligibilityHi").value = n.eligibility_hi || "";
@@ -1167,11 +1156,11 @@
       $("ccRecruitVacancies").value = n.vacancies || ""; $("ccRecruitLocation").value = n.location || ""; $("ccRecruitLocationHi").value = n.location_hi || "";
       $("ccRecruitLastDate").value = n.last_date || ""; $("ccRecruitPDF").value = n.notification_url || "";
       $("ccRecruitApply").value = n.apply_url || ""; $("ccRecruitOfficial").value = n.official_url || ""; $("ccRecruitMode").value = n.application_mode || "online"; $("ccRecruitFormURL").value = n.application_form_url || ""; $("ccRecruitInstructions").value = n.application_instructions || ""; $("ccRecruitInstructionsHi").value = n.application_instructions_hi || ""; $("ccRecruitAddress").value = n.postal_address || ""; $("ccRecruitAddressHi").value = n.postal_address_hi || "";
-      $("ccRecruitStatus").value = n.status; $("ccRecruitSave").textContent = "Update recruitment notice";
-      $("ccRecruitForm").scrollIntoView({behavior:"smooth",block:"start"});
+      $("ccRecruitStatus").value = n.status; $("ccRecruitSave").textContent = "Update recruitment"; $("ccRecruitFormHeading").textContent = "Edit recruitment";
+      $("ccRecruitmentForm").scrollIntoView({behavior:"smooth",block:"start"});
     }));
+    showTab("publish");
   }
-
   async function createRecruitmentNotice(event) {
     event.preventDefault();
     const row = {

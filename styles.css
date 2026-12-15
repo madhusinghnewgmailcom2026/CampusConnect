@@ -419,3 +419,29 @@ body.student-portal-mode .cc-portal-student-work .cc-portal-item-link{font-size:
 .cc-saved-row b{font-size:12px;color:#26384d}.cc-saved-row small{font-size:10px;color:#718096}
 .cc-saved-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 @media(max-width:560px){.cc-student-saved{padding:12px}.cc-student-saved-head{align-items:flex-start;flex-direction:column}.cc-saved-row{align-items:flex-start;flex-direction:column}.cc-saved-actions{width:100%}}
+
+
+/* Compact Admin Recruitment Manager */
+.cc-recruit-summary{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.cc-recruit-summary span{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid var(--line);background:#f8fafc;color:var(--muted);font-size:11px}
+.cc-recruit-summary b{font-size:15px;color:var(--ink)}
+.cc-recruit-tabs{display:flex;gap:0;overflow-x:auto;border:1px solid var(--line);background:#fff;margin:0 0 12px;scrollbar-width:thin}
+.cc-recruit-tabs button{flex:0 0 auto;border:0;border-right:1px solid var(--line);border-radius:0;background:#fff;color:var(--ink);padding:10px 13px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+.cc-recruit-tabs button.active{background:#174b8b;color:#fff}
+.cc-recruit-tabs button span{display:inline-grid;place-items:center;min-width:19px;height:19px;margin-left:4px;padding:0 5px;border-radius:10px;background:#edf2f8;color:#294967;font-size:10px}
+.cc-recruit-tabs button.active span{background:#fff;color:#174b8b}
+.cc-recruit-category-panel[hidden],.cc-recruit-history-panel[hidden], [data-recruit-panel][hidden]{display:none!important}
+.cc-recruit-category-panel>.cc-panel{margin-top:0}
+.cc-recruit-list-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px}
+.cc-recruit-list-head h3{margin:0;font-size:15px}
+.cc-recruit-list-head input{width:min(300px,100%);padding:9px 10px;border:1px solid var(--line);border-radius:6px;font:inherit;font-size:12px}
+.cc-recruit-category-list{display:grid;gap:7px}
+.cc-recruit-admin-card{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 12px;border:1px solid var(--line);background:#fff}
+.cc-recruit-admin-main{display:grid;gap:4px;min-width:0}
+.cc-recruit-admin-main b{font-size:13px;color:var(--ink);overflow-wrap:anywhere}
+.cc-recruit-admin-main small{font-size:10px;color:var(--muted);line-height:1.4}
+.cc-recruit-admin-card .cc-actions{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+.cc-recruit-admin-card .btn{padding:6px 8px;font-size:10px}
+.cc-recruit-history-panel{margin-top:12px;padding:12px;border:1px solid var(--line);background:#fff}
+.cc-recruit-history-panel h3{margin:0 0 8px;font-size:14px}
+@media(max-width:650px){.cc-recruit-list-head,.cc-recruit-admin-card{align-items:stretch;flex-direction:column}.cc-recruit-list-head input{width:100%}.cc-recruit-admin-card .cc-actions{justify-content:flex-start}.cc-recruit-tabs button{padding:9px 10px;font-size:11px}}
