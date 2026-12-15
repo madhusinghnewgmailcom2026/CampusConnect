@@ -342,3 +342,25 @@ body.student-portal-mode .cc-portal-student-work{border-top:3px solid #174b8b}
 body.student-portal-mode .cc-portal-student-work .cc-portal-heading h2{color:#174b8b}
 body.student-portal-mode .cc-portal-student-work .cc-portal-item{padding:11px 0}
 body.student-portal-mode .cc-portal-student-work .cc-portal-item-link{font-size:13px}
+
+/* One-tap student-first dashboard */
+.cc-student-start{margin:18px 0 24px;padding:20px;background:#fff;border:1px solid #dfe7f0;border-radius:13px;box-shadow:0 5px 18px #19385b08}
+.cc-student-start-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px}
+.cc-student-start-head .cc-portal-kicker{font-size:10px;letter-spacing:1.2px;font-weight:800;color:#5274ae}
+.cc-student-start-head h2{font:800 21px Manrope;margin:5px 0;color:#173a64}
+.cc-student-start-head p{margin:0;color:#68798e;font-size:13px}
+.cc-student-all-services{border:0;background:#edf4fc;color:#174b8b;border-radius:8px;padding:10px 13px;font-weight:800;white-space:nowrap;cursor:pointer}
+.cc-student-service-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.cc-student-service-grid button{min-height:112px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;padding:14px;border:1px solid #e2e9f1;border-radius:10px;background:#fbfcfe;text-align:left;cursor:pointer;transition:background .15s,border-color .15s,transform .15s}
+.cc-student-service-grid button:hover{background:#f0f6ff;border-color:#a9c3e2;transform:translateY(-2px)}
+.cc-student-service-grid button>span{font-size:23px;line-height:1.2}
+.cc-student-service-grid button b{font:800 13px Manrope;color:#203b5b}
+.cc-student-service-grid button small{font-size:11px;color:#718096}
+.cc-student-popular{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1px solid #edf0f4}
+.cc-student-popular>b{font-size:12px;color:#53657b;margin-right:3px}
+.cc-student-popular button{border:1px solid #dce5ef;border-radius:999px;background:#fff;color:#315f91;padding:7px 10px;font-size:11px;font-weight:700;cursor:pointer}
+.cc-student-popular button:hover{background:#edf4fc}
+.cc-student-personal-shortcuts{display:flex;gap:9px;flex-wrap:wrap;margin-top:13px}
+.cc-student-personal-shortcuts button{border:0;border-radius:8px;background:#f3f6fa;color:#40546d;padding:10px 12px;font-size:12px;font-weight:700;cursor:pointer}
+@media(max-width:720px){.cc-student-start{padding:15px}.cc-student-service-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cc-student-service-grid button{min-height:98px;padding:11px}.cc-student-start-head{align-items:flex-start}.cc-student-start-head h2{font-size:18px}.cc-student-all-services{font-size:11px;padding:8px}.cc-student-popular{gap:6px}}
+@media(max-width:390px){.cc-student-start-head{flex-direction:column}.cc-student-all-services{width:100%}}
