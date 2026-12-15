@@ -57,17 +57,19 @@
       if (error) throw error;
       const cert = Array.isArray(data) ? data[0] : data;
       if (!cert) { showInvalid("No matching certificate record was found. Check the ID and try again."); return; }
-      const type = ({internship:"Internship",part_time:"Work Experience",remote_task:"Project / Remote Work",project:"Project Completion"})[cert.job_type] || "Work Completion";
-      result.className = "result show";
-      result.innerHTML = '<span class="status">● VERIFIED AUTHENTIC RECORD</span><h2 class="result-heading">Certificate record confirmed</h2><p class="result-intro">The Certificate ID matches an issued record in the database.</p><div class="grid">' +
+      const type = ({internship:"Internship Completion",work_experience:"Work Experience",project_completion:"Project Completion",training_completion:"Training Completion",achievement:"Achievement",participation:"Participation"})[cert.certificate_type] || "Professional Certificate";
+      const revoked = cert.status === "revoked";
+      result.className = "result show" + (revoked ? " invalid-result" : "");
+      result.innerHTML = '<span class="status' + (revoked ? ' invalid' : '') + '">● ' + (revoked ? 'REVOKED — NOT VALID' : 'VERIFIED AUTHENTIC RECORD') + '</span><h2 class="result-heading">' + (revoked ? 'Certificate has been revoked' : 'Certificate record confirmed') + '</h2><p class="result-intro">' + (revoked ? 'The issuing organisation or CampusConnect Admin has revoked this certificate. Do not accept it as valid.' : 'The Certificate ID matches an active issued record in the database.') + '</p><div class="grid">' +
         '<div class="item"><small>CERTIFICATE ID</small><b class="code">' + esc(cert.certificate_code) + '</b></div>' +
         '<div class="item"><small>CERTIFICATE TYPE</small><b>' + esc(type) + '</b></div>' +
         '<div class="item"><small>STUDENT NAME</small><b>' + esc(cert.student_name) + '</b></div>' +
         '<div class="item"><small>ISSUING EMPLOYER</small><b>' + esc(cert.employer_name) + '</b></div>' +
         '<div class="item"><small>WORK / INTERNSHIP TITLE</small><b>' + esc(cert.work_title) + '</b></div>' +
         '<div class="item"><small>CATEGORY</small><b>' + esc(cert.category || "Not specified") + '</b></div>' +
-        '<div class="item"><small>WORK MODE</small><b>' + esc(cert.work_mode || "Not specified") + '</b></div>' +
-        '<div class="item"><small>COMPLETION DATE</small><b>' + esc(date(cert.completed_at)) + '</b></div>' +
+        '<div class="item"><small>DESCRIPTION</small><b>' + esc(cert.description || cert.category || "Not specified") + '</b></div>' +
+        '<div class="item"><small>START DATE</small><b>' + esc(date(cert.start_date)) + '</b></div>' +
+        '<div class="item"><small>COMPLETION DATE</small><b>' + esc(date(cert.end_date || cert.completed_at)) + '</b></div>' +
         '<div class="item"><small>ISSUE DATE</small><b>' + esc(date(cert.issued_at)) + '</b></div></div>' +
         '<p class="notice">This result confirms that a matching certificate record exists in the CampusConnect database. It does not independently verify the employer’s legal registration or the quality of the work performed.</p>';
     } catch (error) {
