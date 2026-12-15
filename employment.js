@@ -79,6 +79,53 @@
     loadStudentPortalHome();
     toast("Your student preferences have been saved.");
   }
+
+  async function loadStudentImportantAlerts() {
+    const alertHost = $("ccStudentDeadlineAlerts");
+    const progressHost = $("ccStudentProgressSummary");
+    if (!alertHost || !progressHost || profile?.role !== "student" || !currentUser?.id) return;
+    const now = new Date();
+    const today = [now.getFullYear(),String(now.getMonth()+1).padStart(2,"0"),String(now.getDate()).padStart(2,"0")].join("-");
+    const [noticesResult, resourcesResult, jobsResult, appsResult, assignmentsResult] = await Promise.all([
+      db.from("job_recruitment_notices").select("id,title,organization,job_type,last_date").eq("status","published").gte("last_date",today).order("last_date",{ascending:true}).limit(8),
+      db.from("student_portal_resources").select("id,title,organization,category,last_date").eq("status","published").gte("last_date",today).order("last_date",{ascending:true}).limit(8),
+      db.from("employment_jobs").select("id,title,category,application_deadline").eq("status","published").gte("application_deadline",today).order("application_deadline",{ascending:true}).limit(8),
+      db.from("employment_applications").select("id,status").eq("student_id",currentUser.id),
+      db.from("employment_assignments").select("id,status").eq("student_id",currentUser.id)
+    ]);
+    const dataError = noticesResult.error || resourcesResult.error || jobsResult.error || appsResult.error || assignmentsResult.error;
+    if (dataError) {
+      alertHost.innerHTML = msg("Important alerts could not load: " + dataError.message);
+      progressHost.innerHTML = msg("Your progress summary could not load.");
+      return;
+    }
+    const alerts = [
+      ...(noticesResult.data||[]).map(r=>({title:r.title,org:r.organization,date:r.last_date,kind:r.job_type==="government"?"सरकारी नौकरी":"प्राइवेट नौकरी",view:r.job_type==="government"?"governmentjobs":"privatejobs"})),
+      ...(resourcesResult.data||[]).map(r=>({title:r.title,org:r.organization,date:r.last_date,kind:resourceCategories[r.category]||"Student Update",view:r.category==="scholarship"||r.category==="scheme"?"schemes":"portalresources",category:r.category})),
+      ...(jobsResult.data||[]).map(r=>({title:r.title,org:r.category,date:r.application_deadline,kind:"Work / Internship",view:"marketplace"}))
+    ].filter(r=>r.date && r.date>=today).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,7);
+    const dateLabel = value => new Date(value+"T00:00:00").toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"});
+    const daysLeft = value => Math.round((new Date(value+"T00:00:00")-new Date(today+"T00:00:00"))/86400000);
+    alertHost.innerHTML = alerts.length ? alerts.map(r=>{
+      const days=daysLeft(r.date), urgency=days===0?"आज अंतिम तारीख़":days===1?"कल अंतिम तारीख़":days<=7?days+" दिन शेष":"आगामी";
+      return '<article class="cc-student-alert-row"><div><span class="cc-student-alert-kind">'+safe(r.kind)+'</span><b>'+safe(r.title)+'</b><small>'+safe(r.org||"Official update")+' · Last date: '+safe(dateLabel(r.date))+'</small></div><span class="cc-student-alert-urgency '+(days<=1?"urgent":days<=7?"soon":"")+'">'+urgency+'</span><button type="button" data-view="'+r.view+'" '+(r.category?'data-resource-category="'+r.category+'"':'')+'>देखें</button></article>';
+    }).join("") : msg("अभी कोई upcoming last date उपलब्ध नहीं है। नए updates के लिए बाद में देखें।");
+    const apps=appsResult.data||[], assignments=assignmentsResult.data||[];
+    const count=(list,states)=>list.filter(x=>states.includes(String(x.status||"").toLowerCase())).length;
+    const activeApps=apps.filter(x=>!["declined","rejected","cancelled"].includes(String(x.status||"").toLowerCase())).length;
+    const accepted= count(apps,["accepted"]);
+    const pending=count(apps,["submitted","pending","shortlisted"]);
+    const activeWork=assignments.filter(x=>["in_progress","revision_requested","assigned","accepted"].includes(String(x.status||"").toLowerCase())).length;
+    const completed= count(assignments,["completed","approved"]);
+    progressHost.innerHTML='<div class="cc-student-progress-grid">'+
+      '<div><strong>'+apps.length+'</strong><span>Total applications</span></div>'+
+      '<div><strong>'+pending+'</strong><span>Under review / shortlisted</span></div>'+
+      '<div><strong>'+accepted+'</strong><span>Accepted</span></div>'+
+      '<div><strong>'+activeWork+'</strong><span>Work in progress</span></div>'+
+      '<div><strong>'+completed+'</strong><span>Work completed</span></div></div>'+
+      '<p class="cc-muted">'+activeApps+' active application(s) · '+assignments.length+' work assignment(s)</p>';
+  }
+
   function installStudentPreferences() {
     const form=$("ccStudentPreferenceForm");
     if(!form||form.dataset.ready==="1")return;
@@ -111,7 +158,7 @@
         host.appendChild(notice);
       }
     }
-    if (profile.role === "student") installStudentPreferences();
+    if (profile.role === "student") { installStudentPreferences(); loadStudentImportantAlerts(); }
     if (profile.role === "student" && typeof loadStudentPortalHome === "function") loadStudentPortalHome();
     if (profile.role === "student" || profile.role === "employer" || profile.role === "admin") {
       document.querySelectorAll(".page").forEach(p => p.classList.add("hidden"));
