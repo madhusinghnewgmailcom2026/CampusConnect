@@ -67,7 +67,7 @@
   }
   function makeListingsAccessible(root) {
     root.querySelectorAll?.("[data-job-listing],.cc-portal-detail-card,.cc-row,.cc-portal-item,.cc-saved-row,.cc-job-card,.job-card,.opportunity-card").forEach(card => {
-      if (card.closest("[id*=job i],[id*=recruit i],[id*=marketplace i],[id*=opportunit i],[id*=saved i],#ccPortalJobs,#ccPortalLatestJobs,#ccPortalStudentWork,#studentsearchContent")) {
+      if (card.dataset.jobListing !== undefined || card.closest("[id*=job i],[id*=recruit i],[id*=marketplace i],[id*=opportunit i],[id*=saved i],#ccPortalJobs,#ccPortalLatestJobs,#ccPortalStudentWork,#studentsearchContent")) {
         if (!card.hasAttribute("tabindex")) card.tabIndex = 0;
         card.setAttribute("role","button");
         card.style.cursor = "pointer";
@@ -76,7 +76,7 @@
   }
   makeListingsAccessible(document);
   new MutationObserver(records => records.forEach(record => record.addedNodes.forEach(node => {
-    if (node.nodeType === 1) { makeListingsAccessible(node); makeListingsAccessible(node.parentElement || document); }
+    if (node.nodeType === 1) makeListingsAccessible(node);
   }))).observe(document.documentElement,{childList:true,subtree:true});
   document.addEventListener("click", e => {
     const clickedLink=e.target.closest("a");
