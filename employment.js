@@ -429,7 +429,8 @@
     const reviewedAssignments = new Set((reviews || []).map(review => review.assignment_id));
     const completedRows = (assignments || []).filter(a => ["completed","approved"].includes(a.status)).map(a => {
       const cert = certificateByAssignment.get(a.id);
-      return '<div class="cc-row"><div><b>' + safe(jobs.find(j => j.id === a.job_id)?.title || "Completed work") + '</b><p>Student: ' + safe(studentNames[a.student_id] || "Campus student") + ' · Completed</p><p>' + (cert ? 'Certificate ID: ' + safe(cert.certificate_code) : 'Certificate pending') + '</p>' +
+      return '<div class="cc-row"><div><b>' + safe(jobs.find(j => j.id === a.job_id)?.title || "Completed work") + '</b><p>Student: ' + safe(studentNames[a.student_id] || "Campus student") + ' · Completed</p><p>' + (cert ? 'Employer-issued certificate · ID: ' + safe(cert.certificate_code) : 'Certificate pending') + '</p>' +
+        (cert ? '<div class="cc-actions"><button class="btn btn-primary btn-small" data-cc-certificate="' + cert.id + '">Preview / Print Certificate</button><span class="cc-muted">Your organisation is the issuer. CampusConnect provides online verification.</span></div>' : '') +
         (!reviewedAssignments.has(a.id) ? '<button class="btn btn-quiet btn-small" data-cc-rate="' + a.id + '" data-review-role="employer">Rate Student</button>' : '<span class="cc-muted">Feedback submitted</span>') + '</div></div>';
     }).join("");
     host.innerHTML = panel('<h3>Applications</h3>' + ((apps || []).map(a => {
