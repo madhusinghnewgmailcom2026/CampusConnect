@@ -52,6 +52,13 @@
   };
   const panel = (html) => '<div class="cc-panel">' + html + '</div>';
   const msg = (text) => '<p class="cc-muted">' + safe(text) + '</p>';
+  const certificateVerificationUrl = (code) => "https://madhusinghnewgmailcom2026.github.io/CampusConnect/verify-certificate.html?code=" + encodeURIComponent(code || "");
+  const certificateDateLabel = (value) => value ? new Date(value).toLocaleDateString("en-IN", {day:"2-digit",month:"short",year:"numeric"}) : "Date not available";
+  const certificateDashboardMarkup = (cert, role) => {
+    if (!cert) return '<div class="cc-certificate-status"><p class="cc-muted">Certificate record not available yet. Refresh to check the latest status.</p><button class="btn btn-quiet btn-small" type="button" data-cc-refresh-cert="' + role + '">Refresh certificate status</button></div>';
+    const verifyUrl = certificateVerificationUrl(cert.certificate_code);
+    return '<div class="cc-certificate-status"><p><b>Certificate issued</b> · ' + safe(cert.employer_name || "Employer") + '</p><p class="cc-muted">Certificate ID: <b>' + safe(cert.certificate_code) + '</b> · Completed: ' + safe(certificateDateLabel(cert.completed_at)) + '</p><div class="cc-actions"><a class="btn btn-quiet btn-small" href="' + safe(verifyUrl) + '" target="_blank" rel="noopener noreferrer">Verify Certificate Online</a></div></div>';
+  };
 
   function install() {
     if (typeof db === "undefined" || !profile) return;
@@ -217,7 +224,8 @@
         (latest?.employer_feedback ? '<p><b>Employer feedback:</b> ' + safe(latest.employer_feedback) + '</p>' : '') +
         (canSubmit ? '<p><button class="btn btn-primary btn-small" data-cc-submit-work="' + a.id + '">' + (a.status === "revision_requested" ? "Resubmit revised work" : "Submit completed work") + '</button></p>' : '') +
         ((a.status === "completed" || a.status === "approved" || latest?.status === "approved") ? '<div class="cc-actions">' +
-          (certificateByAssignment.has(a.id) ? '<button class="btn btn-primary btn-small" data-cc-certificate="' + certificateByAssignment.get(a.id).id + '">View / Print Employer Certificate</button><span class="cc-muted">Issued by ' + safe(certificateByAssignment.get(a.id).employer_name || 'your employer') + ' · Online verification available.</span>' : '<span class="cc-muted">Work is completed. Certificate record is not available yet; please contact the employer.</span>') +
+          (certificateByAssignment.has(a.id) ? '<button class="btn btn-primary btn-small" data-cc-certificate="' + certificateByAssignment.get(a.id).id + '">View / Print Employer Certificate</button>' : '') +
+          certificateDashboardMarkup(certificateByAssignment.get(a.id), "student") +
           (!reviewedAssignments.has(a.id) ? '<button class="btn btn-quiet btn-small" data-cc-rate="' + a.id + '" data-review-role="student">Rate Employer</button>' : '<span class="cc-muted">Feedback submitted</span>') +
           '</div>' : '') +
         '</div></div>';
@@ -430,7 +438,8 @@
     const completedRows = (assignments || []).filter(a => ["completed","approved"].includes(a.status)).map(a => {
       const cert = certificateByAssignment.get(a.id);
       return '<div class="cc-row"><div><b>' + safe(jobs.find(j => j.id === a.job_id)?.title || "Completed work") + '</b><p>Student: ' + safe(studentNames[a.student_id] || "Campus student") + ' · Completed</p><p>' + (cert ? 'Employer-issued certificate · ID: ' + safe(cert.certificate_code) : 'Certificate pending') + '</p>' +
-        (cert ? '<div class="cc-actions"><button class="btn btn-primary btn-small" data-cc-certificate="' + cert.id + '">Preview / Print Certificate</button><span class="cc-muted">Your organisation is the issuer. CampusConnect provides online verification.</span></div>' : '') +
+        (cert ? '<div class="cc-actions"><button class="btn btn-primary btn-small" data-cc-certificate="' + cert.id + '">Preview / Print Certificate</button></div>' : '') +
+        certificateDashboardMarkup(cert, "employer") +
         (!reviewedAssignments.has(a.id) ? '<button class="btn btn-quiet btn-small" data-cc-rate="' + a.id + '" data-review-role="employer">Rate Student</button>' : '<span class="cc-muted">Feedback submitted</span>') + '</div></div>';
     }).join("");
     host.innerHTML = panel('<h3>Applications</h3>' + ((apps || []).map(a => {
@@ -1195,6 +1204,12 @@
     if (submit) { submitWork(submit.dataset.ccSubmitWork); return; }
     const certificate = event.target.closest("[data-cc-certificate]");
     if (certificate) { openEmploymentCertificate(certificate.dataset.ccCertificate); return; }
+    const refreshCertificate = event.target.closest("[data-cc-refresh-cert]");
+    if (refreshCertificate) {
+      if (refreshCertificate.dataset.ccRefreshCert === "student") loadMyWork();
+      else if (refreshCertificate.dataset.ccRefreshCert === "employer") loadEmployerApplicants();
+      return;
+    }
     const rate = event.target.closest("[data-cc-rate]");
     if (rate) { submitEmploymentReview(rate.dataset.ccRate, rate.dataset.reviewRole); return; }
     const decision = event.target.closest("[data-cc-app-status]");
