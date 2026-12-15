@@ -75,6 +75,12 @@
         '<div class="item"><small>ISSUE DATE</small><b>' + esc(date(cert.issued_at)) + '</b></div>' +
         '<div class="item"><small>PERFORMANCE GRADE</small><b>' + esc(({excellent:"Excellent",very_good:"Very Good",good:"Good",satisfactory:"Satisfactory",participation:"Participation"})[cert.performance_grade] || "Not graded") + '</b></div>' +
         '<div class="item"><small>EMPLOYER REMARKS</small><b>' + esc(cert.performance_notes || "Not provided") + '</b></div>' +
+        '<div class="item"><small>PROJECT / DEPARTMENT</small><b>' + esc(cert.project_name || "Not specified") + '</b></div>' +
+        '<div class="item"><small>WORK DURATION</small><b>' + esc(cert.duration_days == null ? "Not specified" : cert.duration_days + " days") + '</b></div>' +
+        '<div class="item"><small>TOTAL WORK HOURS</small><b>' + esc(cert.total_hours == null ? "Not specified" : cert.total_hours + " hours") + '</b></div>' +
+        '<div class="item"><small>RESPONSIBILITIES</small><b>' + esc(cert.responsibilities || "Not provided") + '</b></div>' +
+        '<div class="item"><small>BORDER DESIGN</small><b>' + esc(({double:"Classic double",solid:"Solid",ornate:"Ornate",minimal:"Minimal"})[cert.border_style] || "Classic double") + '</b></div>' +
+        '<div class="item"><small>BRAND COLOURS</small><b><span style="display:inline-block;width:16px;height:16px;border-radius:4px;background:' + esc(cert.primary_color || "#173a59") + '"></span> <span style="display:inline-block;width:16px;height:16px;border-radius:4px;background:' + esc(cert.accent_color || "#b58b45") + '"></span></b></div>' +
         '<div class="item"><small>CERTIFICATE DESIGN</small><b>' + esc(({classic:"Classic",modern:"Modern",elegant:"Elegant"})[cert.template_style] || "Classic") + '</b></div>' +
         '<div class="item"><small>PAGE SIZE</small><b>' + esc(cert.paper_size || "A4") + '</b></div>' +
         '<div class="item"><small>PAGE ORIENTATION</small><b>' + esc((cert.page_orientation || "landscape").charAt(0).toUpperCase() + (cert.page_orientation || "landscape").slice(1)) + '</b></div></div>' +
