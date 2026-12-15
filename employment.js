@@ -144,6 +144,13 @@
     if(summary)summary.textContent=[saved.qualification,saved.course,saved.state,...(saved.interests||[])].filter(Boolean).join(" · ")||"अपनी पढ़ाई और रुचि चुनें — उपयोगी अवसर पहले दिखेंगे।";
     form.addEventListener("submit",saveStudentPreferences);
   }
+  function installPublicPages() {
+    const publicViews = new Set(["governmentjobs","privatejobs","schemes","education","certificates","admitcards","results","forms","upcoming","marketplace","recruitment","portalresources","studentsearch"]);
+    Object.entries(views).forEach(([id, info]) => {
+      if (info[0] === "student" && publicViews.has(id)) page(id, info[1], "Browse published opportunities and official student information.");
+    });
+  }
+
   function install() {
     if (typeof db === "undefined" || !profile) return;
     Object.entries(views).forEach(([id, info]) => {
@@ -1333,7 +1340,7 @@
     document.dispatchEvent(new CustomEvent("campusconnect:student-search", {detail:{query}}));
   });
   document.addEventListener("campusconnect:workspace-ready", install);
-  document.addEventListener("campusconnect:public-ready", () => { if(typeof db!=="undefined"&&db&&typeof loadStudentPortalHome==="function") loadStudentPortalHome(); });
+  document.addEventListener("campusconnect:public-ready", () => { installPublicPages(); if(typeof db!=="undefined"&&db&&typeof loadStudentPortalHome==="function") loadStudentPortalHome(); });
   document.addEventListener("campusconnect:student-search", event => loadStudentPortalSearch(event.detail?.query || ""));
   document.addEventListener("campusconnect:employment-view", (event) => {
     activeView = event.detail?.view || activeView;
