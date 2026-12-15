@@ -8,7 +8,7 @@
 <header class="student-masthead">
   <div class="student-brand"><div class="brand-mark small">CC</div><div><b>CampusConnect</b><small>STUDENT OPPORTUNITY PORTAL</small></div></div>
   <form id="studentPortalSearchForm" class="student-global-search" role="search"><input id="studentPortalSearch" type="search" placeholder="Search jobs, scholarships, schemes, results..." aria-label="Search student portal"><button type="submit" aria-label="Search">⌕</button></form>
-  <div class="student-account"><div class="avatar" id="sideAvatar">U</div><div class="user-meta"><b id="sideName">User</b><small id="sideRole">STUDENT</small></div><div class="cc-public-auth-actions"><button id="publicStudentLogin" class="btn btn-quiet btn-small" type="button">Student Login</button><button id="publicStudentSignup" class="btn btn-primary btn-small" type="button">Create Job Seeker Profile</button><button id="publicStaffLoginTop" class="btn btn-quiet btn-small" type="button">Employer / Admin Login</button></div><div id="ccLanguageBar" class="cc-language-switch" role="group" aria-label="Choose language"><button type="button" data-cc-language="en">English</button><button type="button" data-cc-language="hi">हिंदी</button></div><button id="signOut" class="student-signout" type="button">Sign out ↗</button></div>
+  <div class="student-account"><div class="avatar" id="sideAvatar">U</div><div class="user-meta"><b id="sideName">User</b><small id="sideRole">STUDENT</small></div><div class="cc-public-auth-actions"><button id="publicStudentLogin" class="btn btn-quiet btn-small" type="button" onclick="window.ccShowLogin('student')">Student Login</button><button id="publicStudentSignup" class="btn btn-primary btn-small" type="button">Create Job Seeker Profile</button><button id="publicStaffLoginTop" class="btn btn-quiet btn-small" type="button" onclick="window.ccShowLogin('staff')">Employer / Admin Login</button></div><div id="ccLanguageBar" class="cc-language-switch" role="group" aria-label="Choose language"><button type="button" data-cc-language="en">English</button><button type="button" data-cc-language="hi">हिंदी</button></div><button id="signOut" class="student-signout" type="button">Sign out ↗</button></div>
 </header>
 <aside class="sidebar student-nav" id="sidebar"><div class="workspace-label">CAMPUSCONNECT MENU</div><nav>
 <button class="nav-item active" data-view="overview">Home</button>
@@ -95,5 +95,30 @@
 <div class="cc-portal-disclaimer">CampusConnect provides opportunity and education information. Always confirm eligibility, dates and application instructions on the official organisation website. No application fee is collected by CampusConnect.</div>
 </section>
 <section id="profilePage" class="page hidden"><div class="toolbar"><div><h3>My Opportunity Profile</h3><p class="muted">Optional profile for any job seeker. Add education and interests to get relevant opportunities.</p></div></div><div class="panel profile-panel"><form id="profileForm"><div class="field"><label for="profileFullName">Full name</label><input id="profileFullName" maxlength="100" required></div><div class="field"><label for="profileEmail">Email</label><input id="profileEmail" disabled></div><div class="field"><label for="profileRole">Account role</label><input id="profileRole" disabled></div><div class="field"><label for="profileQualification">Educational qualification</label><select id="profileQualification"><option value="">Select qualification (optional)</option><option>Below 10th</option><option>10th Pass</option><option>12th Pass</option><option>ITI</option><option>Diploma</option><option>Undergraduate</option><option>Graduate</option><option>Postgraduate</option><option>Other</option></select></div><div class="field"><label for="profileCourse">Course / Stream</label><input id="profileCourse" maxlength="100" placeholder="e.g. B.Tech CSE, B.Com, BA"></div><div class="field"><label for="profileState">Preferred State</label><input id="profileState" maxlength="80" placeholder="e.g. Madhya Pradesh or All India"></div><div class="field"><label for="profileInterests">Work and opportunity interests</label><textarea id="profileInterests" rows="3" maxlength="500" placeholder="e.g. IT, Banking, Teaching, Government Jobs, Internship"></textarea></div><button class="btn btn-primary" type="submit">Save Student Profile</button></form></div></section><footer class="footer">CampusConnect · Student Opportunity & Employment Portal · <a href="./verify-certificate.html">Verify Certificate</a><span class="cc-staff-access"><a href="#" id="publicStaffLogin">Employer / Admin Login</a></span></footer></div></section></div>
-<div id="recoveryModal" class="recovery-modal hidden" role="dialog" aria-modal="true" aria-labelledby="recoveryTitle"><form id="recoveryForm" class="auth-card"><h2 id="recoveryTitle">Set a new password</h2><p class="muted">Choose a new password for your CampusConnect account.</p><div class="field"><label for="newPassword">New password</label><input id="newPassword" type="password" minlength="6" required></div><div class="field"><label for="confirmPassword">Confirm password</label><input id="confirmPassword" type="password" minlength="6" required></div><button class="btn btn-primary btn-full" type="submit">Update password</button></form></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="app.js"></script><script src="employment.js"></script><script src="language.js"></script></body></html>
+<div id="recoveryModal" class="recovery-modal hidden" role="dialog" aria-modal="true" aria-labelledby="recoveryTitle"><form id="recoveryForm" class="auth-card"><h2 id="recoveryTitle">Set a new password</h2><p class="muted">Choose a new password for your CampusConnect account.</p><div class="field"><label for="newPassword">New password</label><input id="newPassword" type="password" minlength="6" required></div><div class="field"><label for="confirmPassword">Confirm password</label><input id="confirmPassword" type="password" minlength="6" required></div><button class="btn btn-primary btn-full" type="submit">Update password</button></form></div><script>
+window.ccShowLogin=function(kind){
+  const auth=document.getElementById("authView"),app=document.getElementById("appView");
+  const fallback=()=>{
+    if(!auth)return;
+    auth.classList.remove("hidden");if(app)app.classList.add("hidden");
+    document.body.classList.remove("public-visitor");
+    const student=kind==="student";
+    const title=document.getElementById("authTitle"),subtitle=document.getElementById("authSubtitle");
+    if(title)title.textContent=student?"Student Login":"Employer / Admin Login";
+    if(subtitle)subtitle.textContent=student?"अपने मौजूदा Student account से लॉगिन करें।":"केवल अधिकृत Employer और Admin के लिए।";
+    ["nameField","accountTypeField","usernameField","employerConfirmPasswordField","employerFields"].forEach(id=>document.getElementById(id)?.classList.add("hidden"));
+    const submit=document.getElementById("authSubmit");if(submit)submit.textContent="Sign in →";
+    const sw=document.getElementById("switchText");if(sw)sw.textContent="New to CampusConnect?";
+    const swb=document.getElementById("switchAuth");if(swb)swb.textContent="Create account";
+    document.getElementById("forgotPasswordLink")?.classList.remove("hidden");
+    document.getElementById("email")?.focus();
+  };
+  try{
+    if(kind==="student"&&typeof window.openStudentLogin==="function")window.openStudentLogin();
+    else if(kind==="staff"&&typeof window.openStaffLogin==="function")window.openStaffLogin();
+    else fallback();
+  }catch(error){fallback();console.error("CampusConnect login view fallback:",error);}
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="app.js?v=20261215-loginfix1"></script><script src="employment.js?v=20261215-loginfix1"></script><script src="language.js?v=20261215-loginfix1"></script></body></html>
 <!-- Recruitment recommendations release -->
