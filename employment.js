@@ -61,9 +61,9 @@
   };
 
   function readStudentPreferences() {
-    try { return JSON.parse(localStorage.getItem("cc_student_preferences_"+(profile?.id||"guest"))||"{}")||{}; } catch { return {}; }
+    try { const stored=JSON.parse(localStorage.getItem("cc_student_preferences_"+(profile?.id||"guest"))||"null"); if(stored)return stored; } catch {} return {qualification:profile?.qualification||"",course:profile?.course||"",state:profile?.state||"",interests:(profile?.interests||"").split(",").map(x=>x.trim()).filter(Boolean)};
   }
-  function saveStudentPreferences(event) {
+  async function saveStudentPreferences(event) {
     event.preventDefault();
     const preferences={
       qualification:$("ccStudentQualification")?.value||"",
@@ -73,6 +73,11 @@
     };
     try { localStorage.setItem("cc_student_preferences_"+(profile?.id||"guest"),JSON.stringify(preferences)); }
     catch { toast("Could not save preferences in this browser.",true); return; }
+    if(currentUser?.id&&profile?.role==="student"){
+      const {error}=await db.from("profiles").update({qualification:preferences.qualification,course:preferences.course,state:preferences.state,interests:preferences.interests.join(", ")}).eq("id",currentUser.id);
+      if(error){toast("Device preferences saved, but account profile sync failed: "+error.message,true);return;}
+      profile={...profile,qualification:preferences.qualification,course:preferences.course,state:preferences.state,interests:preferences.interests.join(", ")};
+    }
     const summary=$("ccStudentPreferenceSummary");
     if(summary) summary.textContent=[preferences.qualification,preferences.course,preferences.state,...preferences.interests].filter(Boolean).join(" · ")||"All opportunities will be shown.";
     const panel=$("ccStudentPreferences"); if(panel) panel.open=false;
