@@ -44,6 +44,8 @@ async function enterWorkspace(user=currentUser){
       await loadProfile(user);
       if(currentUser?.id!==userId)return;
       const studentMode = profile.role === "student";
+      if(studentMode)document.querySelectorAll(".student-nav nav > button[data-view]").forEach(button=>{button.hidden=false;});
+      document.body.classList.toggle("public-visitor", false);
       document.body.classList.toggle("student-portal-mode", studentMode);
       document.body.classList.toggle("other-workspace-mode", !studentMode);
       if (!studentMode) {
