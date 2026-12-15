@@ -57,7 +57,7 @@ function setAuthMode(mode){
   $("email").placeholder=studentSignup?"4–24 letters, numbers or underscore":signup?"you@example.com":"Enter your username or email";
   $("email").type="text";$("email").autocomplete="username";$("email").required=true;$("email").maxLength=studentSignup?24:254;$("email").pattern=studentSignup?"[A-Za-z0-9_]{4,24}":"";
   $("authSubmit").textContent=signup?(studentSignup?"Create account →":"Submit Employer request →"):"Sign in →";
-  $("switchText").textContent=signup?"Already registered?":(studentSignupOnly?"New Jobseeker / Job Seeker?":"New employer?");
+  $("switchText").textContent=signup?"Already registered?":(studentSignupOnly?"New Jobseeker?":"New employer?");
   $("switchAuth").textContent=signup?"Sign in":(studentSignupOnly?"Create account":"Register Employer");
   $("forgotPasswordLink").classList.toggle("hidden",signup);
   const confirmLabel=document.querySelector('label[for="employerConfirmPassword"]');if(confirmLabel)confirmLabel.textContent="Confirm password";
