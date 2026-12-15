@@ -325,8 +325,11 @@
     host.innerHTML = msg("Loading recruitment manager…");
     const { data, error } = await db.from("job_recruitment_notices").select("*").order("created_at", { ascending: false }).limit(200);
     if (error) { host.innerHTML = panel(msg(error.message)); return; }
+    const today = new Date();
+    const todayKey = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, "0"), String(today.getDate()).padStart(2, "0")].join("-");
+    const expired = (data || []).filter(n => n.status === "published" && n.last_date && n.last_date < todayKey);
     const noticeCounts = { published: (data || []).filter(n => n.status === "published").length, draft: (data || []).filter(n => n.status === "draft").length, closed: (data || []).filter(n => n.status === "closed").length };
-    host.innerHTML = panel('<h3>Recruitment overview</h3><div class="stats-grid"><article class="stat-card"><span>Published</span><strong>' + noticeCounts.published + '</strong></article><article class="stat-card"><span>Drafts</span><strong>' + noticeCounts.draft + '</strong></article><article class="stat-card"><span>Closed</span><strong>' + noticeCounts.closed + '</strong></article></div>') +
+    host.innerHTML = panel('<h3>Recruitment overview</h3><div class="stats-grid"><article class="stat-card"><span>Published</span><strong>' + noticeCounts.published + '</strong></article><article class="stat-card"><span>Drafts</span><strong>' + noticeCounts.draft + '</strong></article><article class="stat-card"><span>Closed</span><strong>' + noticeCounts.closed + '</strong></article></div>' + (expired.length ? '<p class="cc-notice-banner">' + expired.length + ' published notice(s) have passed their last date. Review and close them.</p><button class="btn btn-primary btn-small" data-recruit-close-expired>Close expired notices (' + expired.length + ')</button>' : '<p class="cc-muted">No published notices have passed their recorded last date.</p>')) +
       panel('<h3>Publish a recruitment notification</h3><form id="ccRecruitmentForm" class="cc-form"><input id="ccRecruitId" type="hidden"><select id="ccRecruitType"><option value="government">Government Job</option><option value="private">Private Job</option></select><input id="ccRecruitTitle" required maxlength="180" placeholder="Job / vacancy title"><input id="ccRecruitOrg" required maxlength="180" placeholder="Department / organisation name"><textarea id="ccRecruitDesc" required maxlength="5000" placeholder="Vacancy details and important information"></textarea><input id="ccRecruitEligibility" maxlength="1000" placeholder="Eligibility / age limit"><input id="ccRecruitQualification" maxlength="500" placeholder="Required qualification"><input id="ccRecruitSalary" maxlength="200" placeholder="Salary / pay scale"><input id="ccRecruitVacancies" maxlength="100" placeholder="Number of vacancies"><input id="ccRecruitLocation" maxlength="180" placeholder="Job location"><label>Last date to apply</label><input id="ccRecruitLastDate" type="date"><input id="ccRecruitPDF" type="url" placeholder="Official notification PDF URL (optional)"><input id="ccRecruitApply" type="url" placeholder="Official online application URL (required for Online/Both)"><input id="ccRecruitOfficial" type="url" placeholder="Official department / company website"><select id="ccRecruitMode"><option value="online">Online application</option><option value="offline">Offline / postal application</option><option value="both">Online and offline</option><option value="walk-in">Walk-in interview</option></select><input id="ccRecruitFormURL" type="url" placeholder="Official application form PDF URL (optional)"><textarea id="ccRecruitInstructions" maxlength="3000" placeholder="Application instructions / submission steps"></textarea><textarea id="ccRecruitAddress" maxlength="1000" placeholder="Postal address for offline applications"></textarea><select id="ccRecruitStatus"><option value="draft">Save as draft</option><option value="published">Publish to students</option></select><button class="btn btn-primary" id="ccRecruitSave">Save recruitment notice</button><button class="btn btn-quiet" id="ccRecruitCancel" type="button">Clear form</button></form>') +
       panel('<h3>Published & saved notices</h3>' + ((data || []).map(n => '<div class="cc-row"><div><b>' + safe(n.title) + '</b><p>' + safe(n.organization) + ' · ' + safe(n.job_type) + ' · ' + safe(n.application_mode || "online") + ' · ' + safe(n.status) + '</p><p>Last date: ' + safe(n.last_date || "Not set") + '</p></div><div class="cc-actions"><button class="btn btn-quiet btn-small" data-recruit-edit="' + n.id + '">Edit</button><button class="btn btn-quiet btn-small" data-recruit-status="published" data-recruit-id="' + n.id + '">Publish</button><button class="btn btn-quiet btn-small" data-recruit-status="draft" data-recruit-id="' + n.id + '">Move to draft</button><button class="btn btn-quiet btn-small" data-recruit-status="closed" data-recruit-id="' + n.id + '">Close</button></div></div>').join("") || msg("No notices have been added yet.")));
     $("ccRecruitmentForm").addEventListener("submit", createRecruitmentNotice);
@@ -381,6 +384,20 @@
       : await db.from("job_recruitment_notices").insert(row);
     if (result.error) { toast(result.error.message, true); return; }
     toast(noticeId ? "Recruitment notice updated." : row.status === "published" ? "Recruitment notice published to students." : "Recruitment notice saved as draft.");
+    loadRecruitmentAdmin();
+  }
+
+  async function closeExpiredRecruitmentNotices() {
+    const today = new Date();
+    const todayKey = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, "0"), String(today.getDate()).padStart(2, "0")].join("-");
+    const { data, error } = await db.from("job_recruitment_notices").select("id,title,last_date").eq("status", "published").not("last_date", "is", null).lt("last_date", todayKey);
+    if (error) { toast("Could not check expired notices: " + error.message, true); return; }
+    const ids = (data || []).map(n => n.id);
+    if (!ids.length) { toast("No expired published notices found."); loadRecruitmentAdmin(); return; }
+    if (!confirm("Close " + ids.length + " notice(s) whose recorded last date has passed? Notices without a last date will remain published.")) return;
+    const { error: updateError } = await db.from("job_recruitment_notices").update({ status: "closed", updated_at: new Date().toISOString() }).in("id", ids).eq("status", "published");
+    if (updateError) { toast("Could not close expired notices: " + updateError.message, true); return; }
+    toast(ids.length + " expired recruitment notice(s) closed.");
     loadRecruitmentAdmin();
   }
 
@@ -440,6 +457,8 @@
     if (activeView === "marketplaceadmin") loadAdminReview();
   });
   document.addEventListener("click", (event) => {
+    const closeExpired = event.target.closest("[data-recruit-close-expired]");
+    if (closeExpired) { closeExpiredRecruitmentNotices(); return; }
     const recruitStatus = event.target.closest("[data-recruit-status]");
     if (recruitStatus) { updateRecruitmentStatus(recruitStatus.dataset.recruitId, recruitStatus.dataset.recruitStatus); return; }
     const roleApprove = event.target.closest("[data-cc-role-approve]");
