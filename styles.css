@@ -380,3 +380,29 @@ body.student-portal-mode .cc-portal-student-work .cc-portal-item-link{font-size:
 .cc-student-pref-note{margin:0;padding:0 16px 13px}
 @media(max-width:760px){.cc-student-pref-form{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:420px){.cc-student-pref-form{grid-template-columns:1fr}.cc-student-preferences>summary{align-items:flex-start}.cc-student-pref-toggle{font-size:10px}}
+
+
+/* Student deadline alerts and progress tracker */
+.cc-student-alerts{margin:18px 0 22px;padding:18px;border:1px solid #dce5ef;background:#fff;border-radius:4px}
+.cc-student-alerts-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+.cc-student-alerts-head h2{font:700 19px/1.3 Arial,sans-serif;color:#1d3552;margin:4px 0}
+.cc-student-alerts-head p,.cc-student-alert-note{font-size:11px;color:#6c7785;margin:4px 0}
+.cc-student-alerts-head>button,.cc-student-progress>button{border:1px solid #d7e2ef;background:#f3f7fc;color:#174b8b;padding:9px 11px;font-size:11px;font-weight:700;cursor:pointer}
+.cc-student-alerts-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(250px,1fr);gap:14px}
+.cc-student-alert-list,.cc-student-progress{min-width:0;border:1px solid #e4e9ef;padding:13px}
+.cc-student-alert-list h3,.cc-student-progress h3{font:700 14px Arial,sans-serif;color:#253b54;margin:0 0 10px}
+.cc-student-alert-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #edf0f4}
+.cc-student-alert-row:last-child{border-bottom:0}
+.cc-student-alert-row>div{min-width:0;display:flex;flex-direction:column;gap:3px}
+.cc-student-alert-row b{font-size:12px;color:#26384d;overflow-wrap:anywhere}
+.cc-student-alert-row small,.cc-student-alert-kind{font-size:10px;color:#718096}
+.cc-student-alert-urgency{font-size:10px;font-weight:800;color:#52657c;white-space:nowrap}
+.cc-student-alert-urgency.soon{color:#a45c16}.cc-student-alert-urgency.urgent{color:#b42318}
+.cc-student-alert-row button{border:0;background:none;color:#174b8b;font-size:10px;font-weight:800;cursor:pointer}
+.cc-student-progress-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cc-student-progress-grid>div{padding:9px;background:#f5f8fb;display:flex;flex-direction:column;gap:3px}
+.cc-student-progress-grid strong{font-size:20px;color:#174b8b}
+.cc-student-progress-grid span{font-size:10px;color:#66788d}
+.cc-student-progress>button{margin-top:8px;width:100%}
+@media(max-width:760px){.cc-student-alerts-grid{grid-template-columns:1fr}.cc-student-alerts-head{flex-direction:column}.cc-student-alerts-head>button{width:100%}}
+@media(max-width:480px){.cc-student-alerts{padding:12px}.cc-student-alert-row{grid-template-columns:minmax(0,1fr) auto}.cc-student-alert-row button{grid-column:1/-1;justify-self:start;padding:2px 0}}
