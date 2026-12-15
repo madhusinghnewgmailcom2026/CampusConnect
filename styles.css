@@ -763,3 +763,20 @@ body.public-visitor .student-nav .nav-item{display:block!important;flex:0 0 auto
 body.public-visitor .student-nav .nav-item.active{background:#0f3d73;color:#fff;border-bottom-color:#ffd36a}
 body.public-visitor .student-nav .nav-item:hover{background:#245b98;color:#fff;border-bottom-color:#9fc4f1}
 @media(max-width:700px){body.public-visitor .student-nav{min-height:44px;padding:0 5px}body.public-visitor .student-nav nav{gap:2px}body.public-visitor .student-nav .nav-item{padding:13px 11px 11px;font-size:11px}}
+
+
+/* Homepage structure aligned to YOJNA PORTAL: compact header, updates, trending, blue categories, listings. */
+body.public-visitor .cc-portal-welcome,body.public-visitor .cc-student-preferences,body.public-visitor .cc-portal-categorybar,body.public-visitor .cc-portal-adspace,body.public-visitor .cc-student-start{display:none!important}
+body.public-visitor .student-content{padding-top:12px}
+body.public-visitor .cc-portal-searchbar{margin-bottom:13px;padding:10px 12px}
+body.public-visitor .cc-portal-topgrid{margin:10px 0 12px;grid-template-columns:minmax(0,.8fr) minmax(0,1.6fr);gap:12px}
+body.public-visitor .cc-portal-topgrid .cc-portal-box{min-height:0;padding:13px 15px}
+body.public-visitor .cc-portal-topgrid .cc-portal-linklist>*{padding:7px 0}
+body.public-visitor .cc-portal-trending{margin:10px 0 0;border-radius:0;border-left:0;border-right:0;background:#fff;padding:9px 12px}
+body.public-visitor .student-nav{position:sticky!important;top:0!important;margin:0 calc(-1 * max(0px, (100vw - 1200px)/2));width:auto!important;padding:0 max(18px,calc((100vw - 1200px)/2))!important;min-height:46px}
+body.public-visitor .student-nav nav{gap:0!important}
+body.public-visitor .student-nav .nav-item{padding:14px 13px 12px!important}
+body.public-visitor .cc-portal-columns{margin-top:15px;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+body.public-visitor .cc-portal-columns .cc-portal-box{min-height:0;padding:14px}
+body.public-visitor .cc-portal-bottomgrid{margin-top:14px}
+@media(max-width:700px){body.public-visitor .student-nav{margin:0 -12px;padding:0 5px!important}body.public-visitor .cc-portal-topgrid{grid-template-columns:1fr}body.public-visitor .cc-portal-columns{grid-template-columns:1fr}}
