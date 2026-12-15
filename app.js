@@ -6,6 +6,7 @@ const $=id=>document.getElementById(id);
 let currentUser=null,profile=null,authMode="signin",activePage="overview",workspacePromise=null,suppressAuthRedirect=false;
 function esc(v=""){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function toast(message,error=false){const el=$("toast");if(!el)return;el.textContent=message;el.classList.toggle("error",error);el.classList.add("show");setTimeout(()=>el.classList.remove("show"),4500)}
+async function readableError(error){try{const body=await error?.context?.json();if(body?.error)return body.error}catch{}return error?.message||"Request failed. Please try again."}
 function showAuth(){$("authView")?.classList.remove("hidden");$("appView")?.classList.add("hidden")}
 function showApp(){$("authView")?.classList.add("hidden");$("appView")?.classList.remove("hidden")}
 function setAuthMode(mode){authMode=mode;const signup=mode==="signup";$("authTitle").textContent=signup?"Create your account":"Sign in to your account";$("authSubtitle").textContent=signup?"Register as a student or submit a complete employer verification request.":"Use your email, or your approved employer username, to sign in.";$("nameField").classList.toggle("hidden",!signup);$("accountTypeField").classList.toggle("hidden",!signup);$("usernameField").classList.add("hidden");$("employerConfirmPasswordField").classList.add("hidden");$("employerFields").classList.add("hidden");$("fullName").required=signup;$("requestedRole").required=signup;$("username").required=false;$("employerConfirmPassword").required=false;["businessName","businessType","contactPhone","businessAddress","businessCity","businessState","businessPincode","businessDescription"].forEach(id=>$(id).required=false);$("password").autocomplete=signup?"new-password":"current-password";$("password").minLength=signup?8:6;$("emailLabel").textContent=signup?"Email address":"Email address or username";$("email").placeholder=signup?"you@example.com":"Email address or employer username";$("email").type=signup?"email":"text";$("email").autocomplete=signup?"email":"username";$("authSubmit").textContent=signup?"Create account →":"Sign in →";$("switchText").textContent=signup?"Already registered?":"New to CampusConnect?";$("switchAuth").textContent=signup?"Sign in":"Create account";$("forgotPasswordLink").classList.toggle("hidden",signup);if(signup)updateRegistrationFields()}function updateRegistrationFields(){const employer=$("requestedRole").value==="employer";$("usernameField").classList.toggle("hidden",!employer);$("employerConfirmPasswordField").classList.toggle("hidden",!employer);$("employerFields").classList.toggle("hidden",!employer);$("username").required=employer;$("employerConfirmPassword").required=employer;["businessName","businessType","contactPhone","businessAddress","businessCity","businessState","businessPincode","businessDescription"].forEach(id=>$(id).required=employer)}
@@ -82,7 +83,7 @@ async function handleAuth(e){
       }
       currentUser=data.user;await enterWorkspace(data.user);
     }
-  }catch(error){toast(error.message||"Authentication failed. Please try again.",true)}
+  }catch(error){toast(await readableError(error),true)}
   finally{btn.disabled=false;suppressAuthRedirect=false}
 }
 async function signOut(){const {error}=await db.auth.signOut();if(error){toast(error.message,true);return}currentUser=null;profile=null;window.location.reload()}
@@ -111,7 +112,7 @@ document.addEventListener("submit",async e=>{
 });
 $("forgotPasswordLink").addEventListener("click",async()=>{
   const email=$("email").value.trim();
-  if(!email){toast("Enter your registered email address first.",true);$("email").focus();return}
+  if(!email||!email.includes("@")){toast("Enter your registered email address to reset the password.",true);$("email").focus();return}
   const btn=$("forgotPasswordLink");btn.disabled=true;
   try{
     const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
