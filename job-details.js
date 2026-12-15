@@ -57,7 +57,7 @@
     }
   }
   document.addEventListener("click", e => {
-    if (e.target.closest("a,button,input,select,textarea,summary")) return;
+    const clickedLink=e.target.closest("a");\n    if (clickedLink && !clickedLink.classList.contains("cc-portal-item-link")) return;\n    if (e.target.closest("button,input,select,textarea,summary")) return;
     const card=e.target.closest(".cc-portal-detail-card,.cc-row,.cc-portal-item,.cc-saved-row");
     if (!card) return;
     const heading=card.querySelector("h2,h3,b");
