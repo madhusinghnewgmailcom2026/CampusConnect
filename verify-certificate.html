@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#142b45">
+<meta name="description" content="Verify the authenticity of a CampusConnect work or internship certificate.">
+<title>Verify Certificate | CampusConnect</title>
+<style>
+:root{color-scheme:light;--navy:#173a59;--gold:#a77d3c;--ink:#1b2b3c;--muted:#647487;--line:#e1e7ee;--paper:#fff}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:linear-gradient(145deg,#edf2f7,#f8f6f1);font-family:Arial,Helvetica,sans-serif;color:var(--ink);padding:24px}.wrap{max-width:760px;margin:0 auto}.top{display:flex;align-items:center;gap:12px;margin:8px 0 30px}.mark{width:44px;height:44px;border-radius:12px;background:var(--navy);color:#fff;display:grid;place-items:center;font-weight:800;letter-spacing:1px}.brand b{display:block;color:var(--navy);letter-spacing:1px}.brand small{color:var(--muted);font-size:10px;letter-spacing:2px}.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:clamp(22px,5vw,42px);box-shadow:0 18px 55px #1b2b3c12}.eyebrow{font-size:11px;letter-spacing:2.5px;font-weight:700;color:var(--gold)}h1{font-size:clamp(26px,5vw,36px);color:var(--navy);margin:12px 0}p{line-height:1.65;color:var(--muted)}form{margin-top:26px}.field label{display:block;font-size:13px;font-weight:700;margin-bottom:8px}.field input{width:100%;height:52px;border:1px solid #cbd5df;border-radius:9px;padding:0 14px;font-size:16px;letter-spacing:1px;text-transform:uppercase;outline:none}.field input:focus{border-color:var(--gold);box-shadow:0 0 0 3px #a77d3c20}button{margin-top:14px;width:100%;height:50px;border:0;border-radius:9px;background:var(--navy);color:white;font-weight:700;font-size:15px;cursor:pointer}button:disabled{opacity:.6;cursor:wait}.result{margin-top:24px;border:1px solid var(--line);border-radius:12px;padding:20px;display:none}.result.show{display:block}.status{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:800;letter-spacing:1px;padding:8px 11px;border-radius:20px;background:#e8f6ee;color:#167342}.status.invalid{background:#fff0ed;color:#b53c2d}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:20px}.item small{display:block;color:var(--muted);font-size:10px;letter-spacing:1.2px;font-weight:700;margin-bottom:6px}.item b{display:block;color:var(--ink);font-size:15px;overflow-wrap:anywhere}.code{font-family:monospace;letter-spacing:1px}.notice{font-size:12px;border-top:1px solid var(--line);padding-top:15px;margin-top:20px}.footer{text-align:center;font-size:12px;margin:22px 0;color:var(--muted)}.footer a{color:var(--navy);font-weight:700;text-decoration:none}@media(max-width:520px){body{padding:14px}.grid{grid-template-columns:1fr}.card{border-radius:14px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top"><div class="mark">CC</div><div class="brand"><b>CAMPUSCONNECT</b><small>STUDENT OPPORTUNITY & EMPLOYMENT NETWORK</small></div></header>
+<main class="card">
+<div class="eyebrow">OFFICIAL RECORD LOOKUP</div>
+<h1>Certificate Verification</h1>
+<p>Enter the unique Certificate ID printed on a CampusConnect work, project or internship certificate. We will check it against the issuing record.</p>
+<form id="verifyForm">
+<div class="field"><label for="certificateCode">Certificate ID</label><input id="certificateCode" name="certificateCode" placeholder="CCW-XXXXXXXXXXXX" minlength="16" maxlength="16" autocomplete="off" required pattern="CCW-[A-Fa-f0-9]{12}"></div>
+<button id="verifyButton" type="submit">Verify Certificate</button>
+</form>
+<section id="result" class="result" aria-live="polite"></section>
+</main>
+<div class="footer">CampusConnect · <a href="./index.html">Return to portal</a></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(() => {
+  const SUPABASE_URL = "https://ojqzqdtbpkpdtyyfqplq.supabase.co";
+  const SUPABASE_ANON_KEY = "sb_publishable_AGM1Zz6CXOE7A35L_5TWAw_EHt-J3f8";
+  const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {auth:{persistSession:false,autoRefreshToken:false}});
+  const form = document.getElementById("verifyForm");
+  const input = document.getElementById("certificateCode");
+  const button = document.getElementById("verifyButton");
+  const result = document.getElementById("result");
+  const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+  const date = value => value ? new Date(value).toLocaleDateString("en-IN",{day:"2-digit",month:"long",year:"numeric"}) : "Not available";
+  function showInvalid(message) {
+    result.className = "result show";
+    result.innerHTML = '<span class="status invalid">● NOT VERIFIED</span><p>' + esc(message) + '</p>';
+  }
+  async function verify(code) {
+    if (!/^CCW-[A-F0-9]{12}$/.test(code)) { showInvalid("Enter a valid Certificate ID in the format CCW-XXXXXXXXXXXX."); return; }
+    button.disabled = true; button.textContent = "Checking record…";
+    result.className = "result show"; result.textContent = "Checking the issuing record securely…";
+    try {
+      const {data,error} = await db.rpc("verify_employment_certificate",{p_certificate_code:code});
+      if (error) throw error;
+      const cert = Array.isArray(data) ? data[0] : data;
+      if (!cert) { showInvalid("No matching certificate record was found. Check the ID and try again."); return; }
+      const type = ({internship:"Internship",part_time:"Work Experience",remote_task:"Project / Remote Work",project:"Project Completion"})[cert.job_type] || "Work Completion";
+      result.className = "result show";
+      result.innerHTML = '<span class="status">● VERIFIED AUTHENTIC RECORD</span><div class="grid">' +
+        '<div class="item"><small>CERTIFICATE ID</small><b class="code">' + esc(cert.certificate_code) + '</b></div>' +
+        '<div class="item"><small>CERTIFICATE TYPE</small><b>' + esc(type) + '</b></div>' +
+        '<div class="item"><small>STUDENT NAME</small><b>' + esc(cert.student_name) + '</b></div>' +
+        '<div class="item"><small>ISSUING EMPLOYER</small><b>' + esc(cert.employer_name) + '</b></div>' +
+        '<div class="item"><small>WORK / INTERNSHIP TITLE</small><b>' + esc(cert.work_title) + '</b></div>' +
+        '<div class="item"><small>CATEGORY</small><b>' + esc(cert.category || "Not specified") + '</b></div>' +
+        '<div class="item"><small>WORK MODE</small><b>' + esc(cert.work_mode || "Not specified") + '</b></div>' +
+        '<div class="item"><small>COMPLETION DATE</small><b>' + esc(date(cert.completed_at)) + '</b></div>' +
+        '<div class="item"><small>ISSUE DATE</small><b>' + esc(date(cert.issued_at)) + '</b></div></div>' +
+        '<p class="notice">This result confirms that a matching certificate record exists in the CampusConnect database. It does not independently verify the employer’s legal registration or the quality of the work performed.</p>';
+    } catch (error) {
+      showInvalid(error?.message || "Verification is temporarily unavailable. Please try again later.");
+    } finally { button.disabled = false; button.textContent = "Verify Certificate"; }
+  }
+  form.addEventListener("submit", event => { event.preventDefault(); verify(input.value.trim().toUpperCase()); });
+  const initial = new URLSearchParams(location.search).get("code");
+  if (initial) { input.value = initial.toUpperCase(); verify(input.value); }
+})();
+</script>
+</body>
+</html>
