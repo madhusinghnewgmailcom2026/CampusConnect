@@ -35,7 +35,42 @@ function openStudentSignup(){
   $("authTitle").textContent="Create your optional Student Profile";
   $("authSubtitle").textContent="अकाउंट बनाना वैकल्पिक है। किसी भी उम्र या काम की स्थिति का व्यक्ति अपनी योग्यता और रुचि के अनुसार अवसरों के लिए प्रोफाइल बना सकता है।";showAuth();
 }
-function setAuthMode(mode){authMode=mode;const signup=mode==="signup";const roleSelect=$("requestedRole");if(signup&&studentSignupOnly){roleSelect.value="student"}else if(signup){roleSelect.innerHTML='<option value="employer">Employer — hire students</option>';roleSelect.value="employer"}else{roleSelect.innerHTML='<option value="student">Student — find work</option><option value="employer">Employer — hire students</option>';roleSelect.value="student"}$("authTitle").textContent=signup?(studentSignupOnly?"Create Student account":"Register Employer account"):"Sign in to your account";$("authSubtitle").textContent=signup?(studentSignupOnly?"Create an optional profile to apply for jobs and opportunities.":"Submit your business details for Admin verification."):"Use your email, or your approved employer username, to sign in.";$("nameField").classList.toggle("hidden",!signup);$("accountTypeField").classList.toggle("hidden",!signup||studentSignupOnly);$("usernameField").classList.add("hidden");$("employerConfirmPasswordField").classList.add("hidden");$("employerFields").classList.add("hidden");$("fullName").required=signup;$("requestedRole").required=signup&&!studentSignupOnly;$("username").required=false;$("employerConfirmPassword").required=false;["businessName","businessType","contactPhone","businessAddress","businessCity","businessState","businessPincode","businessDescription"].forEach(id=>$(id).required=false);$("password").autocomplete=signup?"new-password":"current-password";$("password").minLength=signup?8:6;$("password").placeholder=signup?"At least 8 characters":"Enter your password";$("emailLabel").textContent=signup?"Email address":"Email address or username";$("email").placeholder=signup?"you@example.com":"Email address or employer username";$("email").type=signup?"email":"text";$("email").autocomplete=signup?"email":"username";$("authSubmit").textContent=signup?(studentSignupOnly?"Create Student account →":"Submit Employer request →"):"Sign in →";$("switchText").textContent=signup?"Already registered?":(studentSignupOnly?"New student?":"New employer?");$("switchAuth").textContent=signup?"Sign in":(studentSignupOnly?"Create Student account":"Register Employer");$("forgotPasswordLink").classList.toggle("hidden",signup);if(signup)updateRegistrationFields()}function updateRegistrationFields(){const employer=$("requestedRole").value==="employer";$("usernameField").classList.toggle("hidden",!employer);$("employerConfirmPasswordField").classList.toggle("hidden",!employer);$("employerFields").classList.toggle("hidden",!employer);$("username").required=employer;$("employerConfirmPassword").required=employer;["businessName","businessType","contactPhone","businessAddress","businessCity","businessState","businessPincode","businessDescription"].forEach(id=>$(id).required=employer)}
+function setAuthMode(mode){
+  authMode=mode;
+  const signup=mode==="signup",studentSignup=signup&&studentSignupOnly,employerSignup=signup&&!studentSignupOnly;
+  const roleSelect=$("requestedRole");
+  if(signup&&studentSignupOnly){roleSelect.value="student"}
+  else if(signup){roleSelect.innerHTML='<option value="employer">Employer — hire students</option>';roleSelect.value="employer"}
+  else{roleSelect.innerHTML='<option value="student">Student — find work</option><option value="employer">Employer — hire students</option>';roleSelect.value="student"}
+  $("authTitle").textContent=signup?(studentSignup?"Create Student / Job Seeker account":"Register Employer account"):"Sign in to your account";
+  $("authSubtitle").textContent=signup?(studentSignup?"Create an account using your own username and password. Email is not required.":"Submit your business details for Admin verification."):"Sign in with your username or email and password.";
+  $("nameField").classList.toggle("hidden",!signup);
+  $("accountTypeField").classList.toggle("hidden",!signup||studentSignupOnly);
+  $("usernameField").classList.toggle("hidden",!employerSignup);
+  $("employerConfirmPasswordField").classList.toggle("hidden",!signup);
+  $("employerFields").classList.toggle("hidden",!employerSignup);
+  $("fullName").required=signup;$("requestedRole").required=employerSignup;$("username").required=employerSignup;
+  $("employerConfirmPassword").required=signup;
+  ["businessName","businessType","contactPhone","businessAddress","businessCity","businessState","businessPincode","businessDescription"].forEach(id=>$(id).required=employerSignup);
+  $("password").autocomplete=signup?"new-password":"current-password";$("password").minLength=signup?8:6;$("password").placeholder=signup?"At least 8 characters":"Enter your password";
+  $("emailLabel").textContent=studentSignup?"Choose username":signup?"Email address":"Username or email";
+  $("email").placeholder=studentSignup?"4–24 letters, numbers or underscore":signup?"you@example.com":"Enter your username or email";
+  $("email").type="text";$("email").autocomplete="username";$("email").required=true;$("email").maxLength=studentSignup?24:254;$("email").pattern=studentSignup?"[A-Za-z0-9_]{4,24}":"";
+  $("authSubmit").textContent=signup?(studentSignup?"Create account →":"Submit Employer request →"):"Sign in →";
+  $("switchText").textContent=signup?"Already registered?":(studentSignupOnly?"New Student / Job Seeker?":"New employer?");
+  $("switchAuth").textContent=signup?"Sign in":(studentSignupOnly?"Create account":"Register Employer");
+  $("forgotPasswordLink").classList.toggle("hidden",signup);
+  const confirmLabel=document.querySelector('label[for="employerConfirmPassword"]');if(confirmLabel)confirmLabel.textContent="Confirm password";
+  if(signup)updateRegistrationFields();
+}
+function updateRegistrationFields(){
+  const employer=!studentSignupOnly&&$("requestedRole").value==="employer",student=studentSignupOnly&&authMode==="signup";
+  $("usernameField").classList.toggle("hidden",!employer);
+  $("employerConfirmPasswordField").classList.toggle("hidden",!employer&&!student);
+  $("employerFields").classList.toggle("hidden",!employer);
+  $("username").required=employer;$("employerConfirmPassword").required=employer||student;
+  ["businessName","businessType","contactPhone","businessAddress","businessCity","businessState","businessPincode","businessDescription"].forEach(id=>$(id).required=employer);
+}
 async function loadProfile(user){const {data,error}=await db.from("profiles").select("*").eq("id",user.id).maybeSingle();if(error)throw error;if(!data)throw new Error("Your login succeeded, but your CampusConnect profile is missing. Please contact Admin; your account is still signed in.");profile=data;return data}
 async function enterWorkspace(user=currentUser){
   if(!user)return;
@@ -149,10 +184,18 @@ async function handleAuth(e){
         if(data?.error)throw new Error(data.error);
         $("authForm").reset();setAuthMode("signin");toast("Employer request submitted. Admin will verify your business details. Use your username after approval.");
       }else{
-        const {data,error}=await db.auth.signUp({email:identity,password,options:{data:{full_name,requested_role},emailRedirectTo:location.origin+location.pathname}});
+        const username=identity.toLowerCase();
+        if(!/^[a-z0-9_]{4,24}$/.test(username))throw new Error("Username must be 4–24 characters (letters, numbers or underscore).");
+        if(password.length<8)throw new Error("Password must contain at least 8 characters.");
+        if(password!==$("employerConfirmPassword").value)throw new Error("Passwords do not match.");
+        const {data,error}=await db.functions.invoke("employer-auth",{body:{action:"register_student_username",username,password,full_name}});
         if(error)throw error;
-        if(data.session&&data.user){currentUser=data.user;await enterWorkspace(data.user);toast("Student account created successfully.")}
-        else {toast("Profile created. Check your email to confirm your account, then sign in whenever you want.");showPublicPortal()}
+        if(data?.error)throw new Error(data.error);
+        if(!data?.session)throw new Error("Account created, but automatic sign-in failed. Please sign in with your username.");
+        const {data:sessionData,error:setError}=await db.auth.setSession({access_token:data.session.access_token,refresh_token:data.session.refresh_token});
+        if(setError)throw setError;
+        currentUser=sessionData.user;await enterWorkspace(sessionData.user);
+        $("authForm").reset();toast("Your account is ready. You can now use your username to sign in.");
       }
     }else if(!identity.includes("@")){
       const {data,error}=await db.functions.invoke("employer-auth",{body:{action:"username_login",username:identity,password}});
