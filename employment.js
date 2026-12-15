@@ -177,7 +177,7 @@
     ).join("");
     const assignmentHtml = (assignments || []).map(a => {
       const latest = latestSubmission.get(a.id);
-      const canSubmit = ["in_progress", "revision_requested"].includes(a.status);
+      const canSubmit = ["in_progress", "revision_requested"].includes(a.status) && (!latest || latest.status === "revision_requested");
       const workState = latest?.status === "submitted" ? "Work submitted — waiting for employer review" :
         latest?.status === "revision_requested" ? "Employer requested a revision" :
         latest?.status === "approved" || a.status === "approved" ? "Work approved — completed" :
