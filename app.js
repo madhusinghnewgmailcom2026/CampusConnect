@@ -91,6 +91,13 @@ async function signOut(){const {error}=await db.auth.signOut();if(error){toast(e
 $("authForm").addEventListener("submit",handleAuth);
 $("switchAuth").addEventListener("click",()=>setAuthMode(authMode==="signin"?"signup":"signin"));
 $("requestedRole").addEventListener("change",updateRegistrationFields);
+$("studentPortalSearchForm")?.addEventListener("submit",e=>{
+  e.preventDefault();
+  const query=$("studentPortalSearch")?.value?.trim()||"";
+  if(!query){toast("Enter a keyword to search.");$("studentPortalSearch")?.focus();return}
+  goView("studentsearch");
+  document.dispatchEvent(new CustomEvent("campusconnect:student-search",{detail:{query}}));
+});
 $("signOut").addEventListener("click",signOut);
 document.addEventListener("click",e=>{const n=e.target.closest("[data-view]");if(n)goView(n.dataset.view);const cc=e.target.closest("[data-cc-view]");if(cc)goView(cc.dataset.ccView)});
 document.addEventListener("submit",async e=>{
