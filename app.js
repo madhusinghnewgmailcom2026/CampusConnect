@@ -112,7 +112,7 @@ async function enterWorkspace(user=currentUser){
       $("welcomeText").textContent=profile.role==="student"?"Explore verified opportunities and manage your applications.":profile.role==="employer"?"Manage your business profile, opportunities and applicants.":"Review employer verification and marketplace listings.";
       const role=$("profileRole");if(role)role.value=profile.role||"student";
       $("profileFullName").value=profile.full_name||"";
-      $("profileEmail").value=user.email||"";
+      $("profileEmail").value=profile.email||"";
       $("profileQualification").value=profile.qualification||"";
       $("profileCourse").value=profile.course||"";
       $("profileState").value=profile.state||"";
@@ -278,7 +278,7 @@ document.addEventListener("submit",async e=>{
 });
 $("forgotPasswordLink").addEventListener("click",async()=>{
   const email=$("email").value.trim();
-  if(!email||!email.includes("@")){toast("Enter your registered email address to reset the password.",true);$("email").focus();return}
+  if(!email||!email.includes("@")){toast(email?"This account has no email address for self-service reset. Contact Admin for a password reset.":"Enter your registered email address, or contact Admin if you registered with a username only.",true);$("email").focus();return}
   const btn=$("forgotPasswordLink");btn.disabled=true;
   try{
     const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
