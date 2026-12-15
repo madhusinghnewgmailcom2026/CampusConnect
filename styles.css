@@ -464,3 +464,25 @@ body.student-portal-mode .cc-portal-student-work .cc-portal-item-link{font-size:
  .cc-language-switch button{padding:7px 5px;font-size:9px}
  .student-signout{padding:7px 6px;font-size:9px}
 }
+
+
+/* Public-first visitor experience: browsing never requires an account. */
+.public-visitor .student-account .avatar,
+.public-visitor .student-account .user-meta,
+.public-visitor .student-account #signOut{display:none!important}
+.public-visitor .student-account{gap:8px}
+.public-visitor #publicStudentSignup{display:inline-flex;white-space:nowrap}
+#publicStudentSignup{display:none}
+.cc-staff-access{display:block;text-align:right;margin-top:8px;font-size:10px;opacity:.48}
+.cc-staff-access a{color:inherit;text-decoration:none}
+.cc-staff-access a:hover{text-decoration:underline;opacity:1}
+#backToPublic{display:block;margin:12px auto 0}
+.public-visitor .cc-student-alerts,
+.public-visitor .cc-student-saved,
+.public-visitor .cc-student-personal-shortcuts{display:none!important}
+.public-visitor .student-nav nav button[hidden]{display:none!important}
+@media(max-width:560px){
+ .public-visitor .student-account{gap:5px}
+ .public-visitor #publicStudentSignup{padding:7px 9px;font-size:10px}
+ .cc-staff-access{font-size:9px}
+}
