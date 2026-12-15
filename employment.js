@@ -60,6 +60,38 @@
     return '<div class="cc-certificate-status"><p><b>Certificate issued</b> · ' + safe(cert.employer_name || "Employer") + '</p><p class="cc-muted">Certificate ID: <b>' + safe(cert.certificate_code) + '</b> · Completed: ' + safe(certificateDateLabel(cert.completed_at)) + '</p><div class="cc-actions"><a class="btn btn-quiet btn-small" href="' + safe(verifyUrl) + '" target="_blank" rel="noopener noreferrer">Verify Certificate Online</a></div></div>';
   };
 
+  function readStudentPreferences() {
+    try { return JSON.parse(localStorage.getItem("cc_student_preferences_"+(profile?.id||"guest"))||"{}")||{}; } catch { return {}; }
+  }
+  function saveStudentPreferences(event) {
+    event.preventDefault();
+    const preferences={
+      qualification:$("ccStudentQualification")?.value||"",
+      course:$("ccStudentCourse")?.value?.trim()||"",
+      state:$("ccStudentState")?.value||"",
+      interests:($("ccStudentInterests")?.value||"").split(",").map(x=>x.trim()).filter(Boolean).slice(0,8)
+    };
+    try { localStorage.setItem("cc_student_preferences_"+(profile?.id||"guest"),JSON.stringify(preferences)); }
+    catch { toast("Could not save preferences in this browser.",true); return; }
+    const summary=$("ccStudentPreferenceSummary");
+    if(summary) summary.textContent=[preferences.qualification,preferences.course,preferences.state,...preferences.interests].filter(Boolean).join(" · ")||"All opportunities will be shown.";
+    const panel=$("ccStudentPreferences"); if(panel) panel.open=false;
+    loadStudentPortalHome();
+    toast("Your student preferences have been saved.");
+  }
+  function installStudentPreferences() {
+    const form=$("ccStudentPreferenceForm");
+    if(!form||form.dataset.ready==="1")return;
+    form.dataset.ready="1";
+    const saved=readStudentPreferences();
+    if($("ccStudentQualification"))$("ccStudentQualification").value=saved.qualification||"";
+    if($("ccStudentCourse"))$("ccStudentCourse").value=saved.course||"";
+    if($("ccStudentState"))$("ccStudentState").value=saved.state||"";
+    if($("ccStudentInterests"))$("ccStudentInterests").value=(saved.interests||[]).join(", ");
+    const summary=$("ccStudentPreferenceSummary");
+    if(summary)summary.textContent=[saved.qualification,saved.course,saved.state,...(saved.interests||[])].filter(Boolean).join(" · ")||"अपनी पढ़ाई और रुचि चुनें — उपयोगी अवसर पहले दिखेंगे।";
+    form.addEventListener("submit",saveStudentPreferences);
+  }
   function install() {
     if (typeof db === "undefined" || !profile) return;
     Object.entries(views).forEach(([id, info]) => {
@@ -79,6 +111,7 @@
         host.appendChild(notice);
       }
     }
+    if (profile.role === "student") installStudentPreferences();
     if (profile.role === "student" && typeof loadStudentPortalHome === "function") loadStudentPortalHome();
     if (profile.role === "student" || profile.role === "employer" || profile.role === "admin") {
       document.querySelectorAll(".page").forEach(p => p.classList.add("hidden"));
@@ -639,11 +672,24 @@
       ...jobs.map(j => ({created_at:j.created_at, render:()=>jobItem(j)}))
     ].sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));
     const latestHtml = allUpdates.slice(0,10).map(x=>x.render()).join("");
+    const preferences = readStudentPreferences();
+    const preferenceTerms = [preferences.qualification,preferences.course,...preferences.interests].filter(Boolean).map(x=>x.toLowerCase());
+    const stateTerm = (preferences.state||"").toLowerCase();
+    const scoreOpportunity = (item) => {
+      const row=item.data;
+      const haystack=[row.title,row.description,row.eligibility,row.qualification,row.category,row.job_type,row.skills_required,row.location,row.city,row.organization].flat().filter(Boolean).join(" ").toLowerCase();
+      let score=0;
+      preferenceTerms.forEach(term=>{if(haystack.includes(term))score+=term===preferences.qualification?.toLowerCase()?5:3;});
+      if(stateTerm && haystack.includes(stateTerm))score+=4;
+      return score;
+    };
     const featured = [
-      ...recruitment.slice(0,4).map(r=>({date:r.created_at,html:recruitItem(r)})),
-      ...jobs.slice(0,4).map(j=>({date:j.created_at,html:jobItem(j)})),
-      ...resources.filter(r=>r.category==="scholarship").slice(0,3).map(r=>({date:r.created_at,html:resourceItem(r)}))
-    ].sort((a,b)=>new Date(b.date||0)-new Date(a.date||0)).slice(0,8);
+      ...recruitment.map(r=>({date:r.created_at,kind:"recruit",data:r})),
+      ...jobs.map(j=>({date:j.created_at,kind:"job",data:j})),
+      ...resources.filter(r=>r.category==="scholarship").map(r=>({date:r.created_at,kind:"resource",data:r}))
+    ].map(item=>({...item,score:scoreOpportunity(item)}))
+     .sort((a,b)=>(b.score-a.score)||new Date(b.date||0)-new Date(a.date||0)).slice(0,8)
+     .map(x=>({html:x.kind==="recruit"?recruitItem(x.data):x.kind==="job"?jobItem(x.data):resourceItem(x.data)}));
     const setHtml = (id, html, empty) => { const el=$(id); if(el) el.innerHTML=html || '<p class="cc-portal-empty">' + safe(empty) + '</p>'; };
     setHtml("ccPortalRecommended",featured.map(x=>x.html).join(""),"No featured opportunities have been published yet.");
     setHtml("ccPortalLatest",latestHtml,"No updates have been published yet.");
