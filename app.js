@@ -20,6 +20,7 @@ async function enterWorkspace(user=currentUser){
     try{
       await loadProfile(user);
       if(currentUser?.id!==userId)return;
+      document.body.classList.toggle("student-portal-mode", profile.role === "student");
       showApp();
       $("sideName").textContent=profile.full_name||user.email;
       $("sideRole").textContent=(profile.role||"student").toUpperCase();
