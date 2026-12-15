@@ -752,3 +752,14 @@ body.public-visitor .cc-portal-adspace span{color:#687d94;font-size:11px}
   body.public-visitor .cc-portal-trending-track{width:100%}
   body.public-visitor .cc-portal-adspace{align-items:flex-start;flex-direction:column;gap:4px}
 }
+
+
+/* Restore the original blue public navigation bar */
+body.public-visitor .student-nav{display:flex!important;position:relative!important;top:auto!important;z-index:55;min-height:46px;width:100%;padding:0 max(18px,calc((100vw - 1200px)/2));background:#174b8b!important;color:#fff;box-shadow:0 3px 10px #102e5018;flex-direction:row;align-items:center;}
+body.public-visitor .student-nav .workspace-label{display:none!important}
+body.public-visitor .student-nav nav{display:flex!important;width:100%;gap:3px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;white-space:nowrap}
+body.public-visitor .student-nav nav::-webkit-scrollbar{display:none}
+body.public-visitor .student-nav .nav-item{display:block!important;flex:0 0 auto;padding:14px 13px 12px;border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;color:#e7f0fb;font-size:12px;font-weight:700;white-space:nowrap}
+body.public-visitor .student-nav .nav-item.active{background:#0f3d73;color:#fff;border-bottom-color:#ffd36a}
+body.public-visitor .student-nav .nav-item:hover{background:#245b98;color:#fff;border-bottom-color:#9fc4f1}
+@media(max-width:700px){body.public-visitor .student-nav{min-height:44px;padding:0 5px}body.public-visitor .student-nav nav{gap:2px}body.public-visitor .student-nav .nav-item{padding:13px 11px 11px;font-size:11px}}
