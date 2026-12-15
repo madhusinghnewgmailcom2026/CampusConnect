@@ -993,7 +993,9 @@
     const host = $(view + "Content");
     if (!host) return;
     host.innerHTML = msg("Loading published student updates…");
-    let query = db.from("student_portal_resources").select("id,category,title,organization,summary,details,eligibility,start_date,last_date,official_url,document_url,status,language,created_at,updated_at").eq("status","published").eq("category",category).order("created_at",{ascending:false}).limit(200);
+    let query = db.from("student_portal_resources").select("id,category,title,organization,summary,details,eligibility,start_date,last_date,official_url,document_url,status,language,created_at,updated_at").eq("status","published");
+    query = view === "schemes" ? query.in("category",["scheme","scholarship"]) : query.eq("category",category);
+    query = query.order("created_at",{ascending:false}).limit(200);
     const {data,error} = await query;
     if (error) { host.innerHTML = panel("<h3>Updates could not load</h3>" + msg(error.message)); return; }
     const rows = (data || []).filter(r => {
@@ -1342,6 +1344,8 @@
   document.addEventListener("campusconnect:workspace-ready", install);
   document.addEventListener("campusconnect:public-ready", () => { installPublicPages(); if(typeof db!=="undefined"&&db&&typeof loadStudentPortalHome==="function") loadStudentPortalHome(); });
   document.addEventListener("campusconnect:ensure-public-pages", () => installPublicPages());
+  document.addEventListener("campusconnect:resource-category", event => { selectedResourceCategory = event.detail?.category || "all"; });
+  document.addEventListener("click", event => { const filter = event.target.closest("[data-resource-filter]"); if(filter){ selectedResourceCategory = filter.dataset.resourceFilter || "all"; loadPortalResources(selectedResourceCategory); } });
   document.addEventListener("campusconnect:student-search", event => loadStudentPortalSearch(event.detail?.query || ""));
   document.addEventListener("campusconnect:employment-view", (event) => {
     activeView = event.detail?.view || activeView;
