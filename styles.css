@@ -876,3 +876,10 @@ body.public-visitor .student-nav{position:sticky;top:64px;z-index:75}
 .cc-recruitment-list-row{cursor:pointer}
 .cc-recruitment-list-row:hover{border-left-color:#c05a1b;background:#fffefa}
 @media(max-width:600px){.cc-deadline-filters{align-items:stretch;flex-direction:column}.cc-deadline-filters label,.cc-deadline-filters input{width:100%}.cc-deadline-filters .cc-actions{width:100%}}
+
+
+/* Admin PDF upload control */
+.cc-resource-form input[type="file"]{min-height:44px;padding:9px;background:#f7f9fc;border:1px dashed #9aaec5;cursor:pointer}
+#ccResourcePdfStatus{display:block;min-height:18px;font-size:11px;font-weight:500;color:#53657a}
+body.student-portal-mode .cc-resource-form input[type="file"]{border-radius:2px;background:#f5f8fc;font:12px Arial,sans-serif}
+.cc-resource-form label:has(#ccResourcePdfFile){grid-column:1/-1}
