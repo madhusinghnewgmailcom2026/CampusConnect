@@ -213,18 +213,13 @@
   }
 
   async function decideApplication(appId, status) {
-    const { data: app, error } = await db.from("employment_applications").select("*").eq("id", appId).single();
-    if (error) { toast(error.message, true); return; }
-    const { data: job, error: jobError } = await db.from("employment_jobs").select("*").eq("id", app.job_id).single();
-    if (jobError) { toast(jobError.message, true); return; }
-    const update = await db.from("employment_applications").update({ status }).eq("id", appId);
-    if (update.error) { toast(update.error.message, true); return; }
+    if (!["shortlisted", "accepted", "declined"].includes(status)) return;
     if (status === "accepted") {
-      const { error: assignmentError } = await db.from("employment_assignments").insert({
-        job_id: job.id, application_id: app.id, student_id: app.student_id,
-        employer_id: currentUser.id, agreed_amount: job.compensation_amount
-      });
-      if (assignmentError) { toast("Application accepted, but assignment creation failed: " + assignmentError.message, true); return; }
+      const { error } = await db.rpc("employer_accept_application", { p_application_id: appId });
+      if (error) { toast(error.message, true); return; }
+    } else {
+      const { error } = await db.from("employment_applications").update({ status }).eq("id", appId);
+      if (error) { toast(error.message, true); return; }
     }
     toast("Application updated.");
     loadEmployerApplicants();
