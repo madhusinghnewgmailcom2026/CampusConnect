@@ -3,13 +3,36 @@ const SUPABASE_URL="https://ojqzqdtbpkpdtyyfqplq.supabase.co";
 const SUPABASE_ANON_KEY="sb_publishable_AGM1Zz6CXOE7A35L_5TWAw_EHt-J3f8";
 const db=window.supabase?.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage,flowType:"pkce"}});
 const $=id=>document.getElementById(id);
-let currentUser=null,profile=null,authMode="signin",activePage="overview",workspacePromise=null,suppressAuthRedirect=false;
+let currentUser=null,profile=null,authMode="signin",activePage="overview",workspacePromise=null,suppressAuthRedirect=false,studentSignupOnly=false;
+const publicPortalViews=new Set(["overview","governmentjobs","privatejobs","schemes","education","admitcards","results","forms","upcoming","marketplace","recruitment","portalresources","studentsearch"]);
 function esc(v=""){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function toast(message,error=false){const el=$("toast");if(!el)return;el.textContent=message;el.classList.toggle("error",error);el.classList.add("show");setTimeout(()=>el.classList.remove("show"),4500)}
 async function readableError(error){try{const body=await error?.context?.json();if(body?.error)return body.error}catch{}return error?.message||"Request failed. Please try again."}
-function showAuth(){$("authView")?.classList.remove("hidden");$("appView")?.classList.add("hidden")}
+function showAuth(){$("authView")?.classList.remove("hidden");$("appView")?.classList.add("hidden");document.body.classList.remove("public-visitor")}
 function showApp(){$("authView")?.classList.add("hidden");$("appView")?.classList.remove("hidden")}
-function setAuthMode(mode){authMode=mode;const signup=mode==="signup";$("authTitle").textContent=signup?"Create your account":"Sign in to your account";$("authSubtitle").textContent=signup?"Register as a student or submit a complete employer verification request.":"Use your email, or your approved employer username, to sign in.";$("nameField").classList.toggle("hidden",!signup);$("accountTypeField").classList.toggle("hidden",!signup);$("usernameField").classList.add("hidden");$("employerConfirmPasswordField").classList.add("hidden");$("employerFields").classList.add("hidden");$("fullName").required=signup;$("requestedRole").required=signup;$("username").required=false;$("employerConfirmPassword").required=false;["businessName","businessType","contactPhone","businessAddress","businessCity","businessState","businessPincode","businessDescription"].forEach(id=>$(id).required=false);$("password").autocomplete=signup?"new-password":"current-password";$("password").minLength=signup?8:6;$("password").placeholder=signup?"At least 8 characters":"Enter your password";$("emailLabel").textContent=signup?"Email address":"Email address or username";$("email").placeholder=signup?"you@example.com":"Email address or employer username";$("email").type=signup?"email":"text";$("email").autocomplete=signup?"email":"username";$("authSubmit").textContent=signup?"Create account →":"Sign in →";$("switchText").textContent=signup?"Already registered?":"New to CampusConnect?";$("switchAuth").textContent=signup?"Sign in":"Create account";$("forgotPasswordLink").classList.toggle("hidden",signup);if(signup)updateRegistrationFields()}function updateRegistrationFields(){const employer=$("requestedRole").value==="employer";$("usernameField").classList.toggle("hidden",!employer);$("employerConfirmPasswordField").classList.toggle("hidden",!employer);$("employerFields").classList.toggle("hidden",!employer);$("username").required=employer;$("employerConfirmPassword").required=employer;["businessName","businessType","contactPhone","businessAddress","businessCity","businessState","businessPincode","businessDescription"].forEach(id=>$(id).required=employer)}
+function showPublicPortal(){
+  currentUser=null;profile=null;workspacePromise=null;
+  document.body.classList.add("public-visitor");
+  document.body.classList.remove("student-portal-mode","other-workspace-mode");
+  showApp();
+  $("sideName").textContent="Visitor";$("sideRole").textContent="PUBLIC";$("sideAvatar").textContent="";
+  $("welcomeTitle").textContent="Welcome to CampusConnect";
+  $("welcomeText").textContent="सरकारी और प्राइवेट नौकरियाँ, योजनाएँ, स्कॉलरशिप और काम के अवसर बिना लॉगिन देखें।";
+  document.querySelectorAll(".student-nav nav > button[data-view]").forEach(button=>{button.hidden=!publicPortalViews.has(button.dataset.view);});
+  $("pageTitle").textContent="Home";
+  document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
+  $("overviewPage")?.classList.remove("hidden");
+  document.dispatchEvent(new CustomEvent("campusconnect:public-ready"));
+}
+function openStaffLogin(){
+  studentSignupOnly=false;setAuthMode("signin");$("authTitle").textContent="Employer / Admin Login";$("authSubtitle").textContent="केवल अधिकृत Employer और Admin के लिए।";showAuth();
+}
+function openStudentSignup(){
+  studentSignupOnly=true;setAuthMode("signup");$("requestedRole").value="student";$("accountTypeField").classList.add("hidden");$("requestedRole").required=false;
+  $("authTitle").textContent="Create your optional Student Profile";
+  $("authSubtitle").textContent="अकाउंट बनाना वैकल्पिक है। अपनी योग्यता और रुचि के अनुसार अवसरों के लिए प्रोफाइल बनाएँ।";showAuth();
+}
+function setAuthMode(mode){authMode=mode;const signup=mode==="signup";$("authTitle").textContent=signup?"Create your account":"Sign in to your account";$("authSubtitle").textContent=signup?"Register as a student or submit a complete employer verification request.":"Use your email, or your approved employer username, to sign in.";$("nameField").classList.toggle("hidden",!signup);$("accountTypeField").classList.toggle("hidden",!signup||studentSignupOnly);$("usernameField").classList.add("hidden");$("employerConfirmPasswordField").classList.add("hidden");$("employerFields").classList.add("hidden");$("fullName").required=signup;$("requestedRole").required=signup;$("username").required=false;$("employerConfirmPassword").required=false;["businessName","businessType","contactPhone","businessAddress","businessCity","businessState","businessPincode","businessDescription"].forEach(id=>$(id).required=false);$("password").autocomplete=signup?"new-password":"current-password";$("password").minLength=signup?8:6;$("password").placeholder=signup?"At least 8 characters":"Enter your password";$("emailLabel").textContent=signup?"Email address":"Email address or username";$("email").placeholder=signup?"you@example.com":"Email address or employer username";$("email").type=signup?"email":"text";$("email").autocomplete=signup?"email":"username";$("authSubmit").textContent=signup?"Create account →":"Sign in →";$("switchText").textContent=signup?"Already registered?":"New to CampusConnect?";$("switchAuth").textContent=signup?"Sign in":"Create account";$("forgotPasswordLink").classList.toggle("hidden",signup);if(signup)updateRegistrationFields()}function updateRegistrationFields(){const employer=$("requestedRole").value==="employer";$("usernameField").classList.toggle("hidden",!employer);$("employerConfirmPasswordField").classList.toggle("hidden",!employer);$("employerFields").classList.toggle("hidden",!employer);$("username").required=employer;$("employerConfirmPassword").required=employer;["businessName","businessType","contactPhone","businessAddress","businessCity","businessState","businessPincode","businessDescription"].forEach(id=>$(id).required=employer)}
 async function loadProfile(user){const {data,error}=await db.from("profiles").select("*").eq("id",user.id).maybeSingle();if(error)throw error;if(!data)throw new Error("Your login succeeded, but your CampusConnect profile is missing. Please contact Admin; your account is still signed in.");profile=data;return data}
 async function enterWorkspace(user=currentUser){
   if(!user)return;
@@ -45,6 +68,10 @@ async function enterWorkspace(user=currentUser){
       const role=$("profileRole");if(role)role.value=profile.role||"student";
       $("profileFullName").value=profile.full_name||"";
       $("profileEmail").value=user.email||"";
+      $("profileQualification").value=profile.qualification||"";
+      $("profileCourse").value=profile.course||"";
+      $("profileState").value=profile.state||"";
+      $("profileInterests").value=profile.interests||"";
       document.dispatchEvent(new CustomEvent("campusconnect:workspace-ready"));
       const landing=profile.role==="employer"?"employerhome":profile.role==="admin"?"marketplaceadmin":profile.role==="staff"?"overview":profile.requested_role==="employer"?"overview":"marketplace";
       goView(landing);
@@ -56,7 +83,7 @@ async function enterWorkspace(user=currentUser){
   })();
   try{return await workspacePromise}finally{workspacePromise=null}
 }
-function goView(view){const page=$(view+"Page");if(!page){toast("This section is not available.",true);return}document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));page.classList.remove("hidden");document.querySelectorAll(".nav-item").forEach(n=>n.classList.toggle("active",n.dataset.view===view||n.dataset.ccView===view));$("pageTitle").textContent=({overview:"Overview",profile:"My Profile"})[view]||view;activePage=view;if(view!=="overview"&&view!=="profile")document.dispatchEvent(new CustomEvent("campusconnect:employment-view",{detail:{view}}))}
+function goView(view){if(!currentUser&&!publicPortalViews.has(view)){toast("यह सुविधा इस्तेमाल करने के लिए Student Profile बनाएँ या लॉगिन करें।",true);openStudentSignup();return}const page=$(view+"Page");if(!page){toast("This section is not available.",true);return}document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));page.classList.remove("hidden");document.querySelectorAll(".nav-item").forEach(n=>n.classList.toggle("active",n.dataset.view===view||n.dataset.ccView===view));$("pageTitle").textContent=({overview:"Overview",profile:"My Profile"})[view]||view;activePage=view;if(view!=="overview"&&view!=="profile")document.dispatchEvent(new CustomEvent("campusconnect:employment-view",{detail:{view}}))}
 async function handleAuth(e){
   e.preventDefault();
   if(!db){toast("CampusConnect connection could not start. Refresh the page and try again.",true);return}
@@ -104,7 +131,10 @@ async function handleAuth(e){
 }
 async function signOut(){const {error}=await db.auth.signOut();if(error){toast(error.message,true);return}currentUser=null;profile=null;window.location.reload()}
 $("authForm").addEventListener("submit",handleAuth);
-$("switchAuth").addEventListener("click",()=>setAuthMode(authMode==="signin"?"signup":"signin"));
+$("publicStudentSignup")?.addEventListener("click",openStudentSignup);
+$("publicStaffLogin")?.addEventListener("click",e=>{e.preventDefault();openStaffLogin()});
+$("backToPublic")?.addEventListener("click",showPublicPortal);
+$("switchAuth").addEventListener("click",()=>{studentSignupOnly=false;setAuthMode(authMode==="signin"?"signup":"signin")});
 $("requestedRole").addEventListener("change",updateRegistrationFields);
 $("studentPortalSearchForm")?.addEventListener("submit",e=>{
   e.preventDefault();
@@ -133,6 +163,7 @@ document.addEventListener("click",e=>{
   document.dispatchEvent(new CustomEvent("campusconnect:student-search",{detail:{query}}));
 });
 $("signOut").addEventListener("click",signOut);
+document.addEventListener("click",e=>{if(e.target.closest("[data-public-signup]"))openStudentSignup()});
 document.addEventListener("click",e=>{const n=e.target.closest("[data-view]");if(n)goView(n.dataset.view);const cc=e.target.closest("[data-cc-view]");if(cc)goView(cc.dataset.ccView)});
 document.addEventListener("submit",async e=>{
   if(e.target.id==="recoveryForm"){
@@ -148,9 +179,9 @@ document.addEventListener("submit",async e=>{
   if(!currentUser){toast("Please sign in again.",true);return}
   const full_name=$("profileFullName").value.trim();
   if(!full_name){toast("Enter your full name.",true);return}
-  const {data,error}=await db.from("profiles").update({full_name}).eq("id",currentUser.id).select().single();
+  const {data,error}=await db.from("profiles").update({full_name,qualification:$("profileQualification").value.trim(),course:$("profileCourse").value.trim(),state:$("profileState").value.trim(),interests:$("profileInterests").value.trim()}).eq("id",currentUser.id).select().single();
   if(error){toast(error.message,true);return}
-  profile=data;$("sideName").textContent=full_name;$("welcomeTitle").textContent="Welcome, "+full_name.split(" ")[0];toast("Profile updated.")
+  profile=data;$("sideName").textContent=full_name;$("welcomeTitle").textContent="Welcome, "+full_name.split(" ")[0];toast("Student profile updated.")
 });
 $("forgotPasswordLink").addEventListener("click",async()=>{
   const email=$("email").value.trim();
@@ -167,12 +198,12 @@ setAuthMode("signin");
 if(!db){showAuth();toast("CampusConnect could not connect to Supabase. Check your internet connection.",true)}
 else{
   db.auth.getSession().then(({data,error})=>{
-    if(error){showAuth();toast(error.message,true);return}
-    if(data.session){currentUser=data.session.user;enterWorkspace(data.session.user)}else showAuth()
-  }).catch(error=>{showAuth();toast(error.message||"Could not restore your session.",true)});
+    if(error){showPublicPortal();toast(error.message,true);return}
+    if(data.session){currentUser=data.session.user;enterWorkspace(data.session.user)}else showPublicPortal()
+  }).catch(error=>{showPublicPortal();toast(error.message||"Could not restore your session.",true)});
   db.auth.onAuthStateChange((event,session)=>{
     if(event==="PASSWORD_RECOVERY"){$("recoveryModal").classList.remove("hidden");return}
     if(session?.user){currentUser=session.user;if(event==="SIGNED_IN"&&!profile&&!suppressAuthRedirect)queueMicrotask(()=>enterWorkspace(session.user))}
-    else if(event==="SIGNED_OUT"){currentUser=null;profile=null;showAuth()}
+    else if(event==="SIGNED_OUT"){currentUser=null;profile=null;showPublicPortal()}
   });
 }
