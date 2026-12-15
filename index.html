@@ -30,12 +30,21 @@
 <section class="main-area student-main"><header class="topbar student-topbar"><div><div class="eyebrow">CAMPUSCONNECT • STUDENT DESK</div><h2 id="pageTitle">Home</h2></div><div class="top-actions"><span class="live-dot"></span><span class="muted">Student portal</span></div></header><div class="content student-content"><section id="overviewPage" class="page cc-portal-home">
 <div class="cc-portal-welcome"><div><div class="cc-portal-kicker">CAMPUSCONNECT • STUDENT INFORMATION PORTAL</div><h1 id="welcomeTitle">Welcome to CampusConnect</h1><p id="welcomeText">Latest jobs, education updates and student opportunities in one place.</p></div><div class="cc-portal-date" id="studentPortalDate">STUDENT PORTAL</div></div>
 <div class="cc-portal-searchbar"><form id="studentHomeSearchForm" role="search"><input id="studentHomeSearch" type="search" placeholder="Search jobs, schemes, scholarships, admit cards, results..." aria-label="Search all updates"><button type="submit">Search</button></form></div>
-<div class="cc-student-quick-actions" aria-label="Student quick actions">
-  <a href="#" data-view="marketplace"><span class="cc-student-quick-icon">⌕</span><span><b>Find Student Work</b><small>Internships, projects & paid work</small></span><span class="cc-student-quick-arrow">›</span></a>
-  <a href="#" data-view="mywork"><span class="cc-student-quick-icon">▤</span><span><b>My Applications</b><small>Track applications and assignments</small></span><span class="cc-student-quick-arrow">›</span></a>
-  <a href="#" data-view="governmentjobs"><span class="cc-student-quick-icon">◎</span><span><b>Government Jobs</b><small>Recruitment and vacancy updates</small></span><span class="cc-student-quick-arrow">›</span></a>
-  <a href="#" data-view="portalresources" data-resource-category="scholarship"><span class="cc-student-quick-icon">✦</span><span><b>Scholarships</b><small>Funding and student support</small></span><span class="cc-student-quick-arrow">›</span></a>
-</div>
+<section class="cc-student-start" aria-label="Find student services quickly">
+  <div class="cc-student-start-head"><div><span class="cc-portal-kicker">ONE-TAP STUDENT SERVICES</span><h2>आज आपको क्या चाहिए?</h2><p>सीधे अपनी जरूरत चुनें — पूरी जानकारी एक जगह मिलेगी।</p></div><button type="button" class="cc-student-all-services" data-view="portalresources">सभी सेवाएँ देखें ›</button></div>
+  <div class="cc-student-service-grid">
+    <button type="button" data-view="governmentjobs"><span>🏛️</span><b>सरकारी नौकरी</b><small>भर्ती और आवेदन</small></button>
+    <button type="button" data-view="privatejobs"><span>💼</span><b>प्राइवेट नौकरी</b><small>नौकरी के अवसर</small></button>
+    <button type="button" data-view="marketplace"><span>🧑‍💻</span><b>Work & Internship</b><small>काम और इंटर्नशिप</small></button>
+    <button type="button" data-view="portalresources" data-resource-category="scholarship"><span>🎓</span><b>Scholarship</b><small>छात्रवृत्ति योजनाएँ</small></button>
+    <button type="button" data-view="portalresources" data-resource-category="admission"><span>🏫</span><b>Admission</b><small>कॉलेज और प्रवेश</small></button>
+    <button type="button" data-view="admitcards"><span>🎟️</span><b>Admit Card</b><small>प्रवेश पत्र</small></button>
+    <button type="button" data-view="results"><span>📊</span><b>Results</b><small>रिजल्ट और मेरिट</small></button>
+    <button type="button" data-view="forms"><span>📄</span><b>PDF Forms</b><small>फॉर्म और दस्तावेज</small></button>
+  </div>
+  <div class="cc-student-popular"><b>Popular searches:</b><button type="button" data-student-query="10th pass">10th pass jobs</button><button type="button" data-student-query="12th pass">12th pass jobs</button><button type="button" data-student-query="scholarship">Scholarships</button><button type="button" data-student-query="admission">Admissions</button><button type="button" data-student-query="result">Results</button><button type="button" data-student-query="internship">Internships</button></div>
+  <div class="cc-student-personal-shortcuts"><button type="button" data-view="mywork">📌 मेरी Applications और Work स्थिति देखें</button><button type="button" data-view="profile">👤 अपना Student Profile देखें</button></div>
+</section>
 <div class="cc-portal-topgrid">
 <section class="cc-portal-box"><div class="cc-portal-heading"><h2>Featured Opportunities</h2><button type="button" data-view="recruitment">More »</button></div><div id="ccPortalRecommended" class="cc-portal-linklist"><p class="cc-portal-empty">Loading recommendations…</p></div></section>
 <section class="cc-portal-box cc-portal-latest"><div class="cc-portal-heading"><h2>Latest Update</h2><button type="button" data-view="recruitment">View all »</button></div><div id="ccPortalLatest" class="cc-portal-linklist"><p class="cc-portal-empty">Loading latest updates…</p></div></section>
