@@ -82,20 +82,64 @@
   async function loadJobs() {
     const host = $("marketplaceContent");
     if (!host) return;
+    if (!currentUser?.id || profile?.role !== "student") {
+      host.innerHTML = panel(msg("Sign in with a Student account to apply for opportunities."));
+      return;
+    }
     host.innerHTML = msg("Loading available work…");
-    const { data, error } = await db.from("employment_jobs").select("*").eq("status", "published").order("created_at", { ascending: false }).limit(100);
-    if (error) { host.innerHTML = panel("<h3>Employment database setup required</h3>" + msg(error.message + " Run the reviewed employment marketplace migration first.")); return; }
-    const jobs = data || [];
+    const [jobsResult, applicationsResult] = await Promise.all([
+      db.from("employment_jobs").select("*").eq("status", "published").order("created_at", { ascending: false }).limit(100),
+      db.from("employment_applications").select("job_id,status").eq("student_id", currentUser.id)
+    ]);
+    if (jobsResult.error) {
+      host.innerHTML = panel("<h3>Unable to load opportunities</h3>" + msg(jobsResult.error.message));
+      return;
+    }
+    if (applicationsResult.error) {
+      host.innerHTML = panel("<h3>Unable to check your applications</h3>" + msg(applicationsResult.error.message));
+      return;
+    }
+    const appliedJobIds = new Set((applicationsResult.data || []).map(a => a.job_id));
+    const jobs = jobsResult.data || [];
     host.innerHTML = panel('<h3>Available work</h3><p class="cc-muted">No student registration fee. Compensation shown is the employer-proposed amount.</p>' +
-      (jobs.length ? jobs.map(j => '<article class="cc-row"><div><b>' + safe(j.title) + '</b><p>' + safe(j.category) + ' · ' + safe(j.job_type) + ' · ' + safe(j.work_mode) + '</p><p>' + money(j.compensation_amount) + ' · ' + safe(j.compensation_type) + (j.hours_per_week ? ' · ' + j.hours_per_week + ' hrs/week' : '') + '</p><p>' + safe(j.description) + '</p></div><button class="btn btn-primary btn-small" data-cc-apply="' + j.id + '">Apply</button></article>').join("") : msg("No published jobs yet. Check again soon.")) +
-      '<p class="cc-muted">Confirm the work scope, deadlines and payment terms with the employer before accepting an assignment.</p></div>');
+      (jobs.length ? jobs.map(j => {
+        const alreadyApplied = appliedJobIds.has(j.id);
+        const deadlinePassed = j.application_deadline && j.application_deadline < new Date().toLocaleDateString("en-CA");
+        const buttonText = alreadyApplied ? "Application submitted" : deadlinePassed ? "Applications closed" : "Apply Now";
+        const disabled = alreadyApplied || deadlinePassed ? " disabled" : "";
+        return '<article class="cc-row"><div><b>' + safe(j.title) + '</b><p>' + safe(j.category) + ' · ' + safe(j.job_type) + ' · ' + safe(j.work_mode) + '</p><p>' + money(j.compensation_amount) + ' · ' + safe(j.compensation_type) + (j.hours_per_week ? ' · ' + j.hours_per_week + ' hrs/week' : '') + '</p><p>' + safe(j.description) + '</p>' + (j.application_deadline ? '<p class="cc-muted">Last date: ' + safe(j.application_deadline) + '</p>' : '') + '</div><button class="btn btn-primary btn-small" data-cc-apply="' + j.id + '"' + disabled + '>' + buttonText + '</button></article>';
+      }).join("") : msg("No published jobs yet. Check again soon.")) +
+      '<p class="cc-muted">You can submit one application per opportunity. Track submitted applications under My Work.</p></div>');
   }
 
   async function applyToJob(jobId) {
+    if (!currentUser?.id || profile?.role !== "student") {
+      toast("Only signed-in Student accounts can apply.", true);
+      return;
+    }
+    const { data: existing, error: checkError } = await db.from("employment_applications")
+      .select("id").eq("job_id", jobId).eq("student_id", currentUser.id).maybeSingle();
+    if (checkError) { toast("Could not check your application: " + checkError.message, true); return; }
+    if (existing) {
+      toast("You have already applied for this opportunity. Check My Work.");
+      loadJobs();
+      return;
+    }
     const cover_note = prompt("Briefly describe why you are suitable for this work (optional):") || "";
-    const { error } = await db.from("employment_applications").insert({ job_id: jobId, student_id: currentUser.id, cover_note });
-    if (error) { toast(error.message, true); return; }
-    toast("Application submitted.");
+    const { error } = await db.from("employment_applications").insert({
+      job_id: jobId,
+      student_id: currentUser.id,
+      cover_note: cover_note.trim() || null
+    });
+    if (error) {
+      const message = /duplicate key|unique constraint/i.test(error.message)
+        ? "You have already applied for this opportunity. Check My Work."
+        : error.message;
+      toast(message, true);
+      loadJobs();
+      return;
+    }
+    toast("Application submitted successfully. You can track it under My Work.");
     loadJobs();
   }
 
