@@ -135,3 +135,9 @@ body.student-portal-mode .footer{border-top:1px solid #e0e7f0;margin-top:34px}
  body.student-portal-mode .portal-category{min-height:140px}
  body.student-portal-mode .portal-search{padding:20px}
 }
+
+body.student-portal-mode #ccLanguageBar{top:auto!important;bottom:12px!important;right:12px!important}
+body.student-portal-mode #studentsearchPage .cc-panel{margin-bottom:14px}
+body.student-portal-mode #studentsearchPage .cc-row{display:flex;justify-content:space-between;gap:14px}
+body.student-portal-mode #studentsearchPage .cc-row>div{min-width:0}
+@media(max-width:560px){body.student-portal-mode #studentsearchPage .cc-row{align-items:flex-start;flex-direction:column}}
