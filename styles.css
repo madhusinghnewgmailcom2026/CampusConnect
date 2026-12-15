@@ -780,3 +780,15 @@ body.public-visitor .cc-portal-columns{margin-top:15px;grid-template-columns:rep
 body.public-visitor .cc-portal-columns .cc-portal-box{min-height:0;padding:14px}
 body.public-visitor .cc-portal-bottomgrid{margin-top:14px}
 @media(max-width:700px){body.public-visitor .student-nav{margin:0 -12px;padding:0 5px!important}body.public-visitor .cc-portal-topgrid{grid-template-columns:1fr}body.public-visitor .cc-portal-columns{grid-template-columns:1fr}}
+
+/* In-app back navigation and mobile-friendly service navigation */
+.cc-page-back{display:inline-flex;align-items:center;gap:6px;margin:0 0 7px;padding:7px 12px;border:1px solid #d6e0eb;border-radius:5px;background:#fff;color:#174b8b;font:700 12px inherit;cursor:pointer;touch-action:manipulation}
+.cc-page-back[hidden]{display:none!important}
+.student-topbar>div:first-child{min-width:0}
+@media(max-width:700px){
+ body.public-visitor .student-nav{overflow:hidden}
+ body.public-visitor .student-nav nav{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;overscroll-behavior-x:contain;touch-action:pan-x}
+ body.public-visitor .student-nav .nav-item{min-height:44px;scroll-snap-align:start;touch-action:manipulation}
+ .cc-page-back{min-height:38px;padding:8px 13px;font-size:13px}
+ .student-topbar{gap:8px;align-items:center}
+}
