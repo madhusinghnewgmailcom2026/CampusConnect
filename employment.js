@@ -147,14 +147,51 @@
 
   async function loadMyWork() {
     const host = $("myworkContent");
+    if (!host || !currentUser?.id || profile?.role !== "student") return;
     host.innerHTML = msg("Loading your applications and assignments…");
-    const [{ data: apps, error: appError }, { data: assignments, error: assignError }] = await Promise.all([
+    const [{ data: apps, error: appError }, { data: assignments, error: assignError }, { data: submissions, error: submissionError }] = await Promise.all([
       db.from("employment_applications").select("id,status,created_at,employment_jobs(title,compensation_amount,compensation_type)").eq("student_id", currentUser.id).order("created_at", { ascending: false }),
-      db.from("employment_assignments").select("*").eq("student_id", currentUser.id).order("created_at", { ascending: false })
+      db.from("employment_assignments").select("*,employment_jobs(title,description,work_mode,city)").eq("student_id", currentUser.id).order("created_at", { ascending: false }),
+      db.from("employment_submissions").select("id,assignment_id,status,submitted_at,employer_feedback").eq("student_id", currentUser.id).order("submitted_at", { ascending: false })
     ]);
-    if (appError || assignError) { host.innerHTML = panel(msg((appError || assignError).message)); return; }
-    host.innerHTML = panel('<h3>My Applications</h3>' + ((apps || []).map(a => '<div class="cc-row"><div><b>' + safe(a.employment_jobs?.title || "Job") + '</b><p>Status: ' + safe(a.status) + ' · ' + money(a.employment_jobs?.compensation_amount) + '</p></div></div>').join("") || msg("You have not applied to any jobs yet."))) +
-      panel('<h3>My Active Work</h3>' + ((assignments || []).map(a => '<div class="cc-row"><div><b>Assignment ' + safe(a.id.slice(0, 8)) + '</b><p>' + money(a.agreed_amount) + ' · ' + safe(a.status) + '</p><p><button class="btn btn-primary btn-small" data-cc-submit-work="' + a.id + '">Submit work</button></p></div></div>').join("") || msg("No work has been assigned to you yet.")));
+    if (appError || assignError || submissionError) {
+      host.innerHTML = panel("<h3>Unable to load My Work</h3>" + msg((appError || assignError || submissionError).message));
+      return;
+    }
+    const statusLabel = (status) => ({
+      submitted: "Submitted — waiting for employer review",
+      shortlisted: "Shortlisted",
+      accepted: "Accepted — work assignment created",
+      declined: "Not selected",
+      in_progress: "Work in progress",
+      revision_requested: "Revision requested",
+      approved: "Completed and approved",
+      cancelled: "Cancelled"
+    }[status] || String(status || "Pending").replaceAll("_", " "));
+    const latestSubmission = new Map();
+    (submissions || []).forEach(s => {
+      if (!latestSubmission.has(s.assignment_id)) latestSubmission.set(s.assignment_id, s);
+    });
+    const applicationHtml = (apps || []).map(a =>
+      '<div class="cc-row"><div><b>' + safe(a.employment_jobs?.title || "Job") + '</b><p>Status: <b>' + safe(statusLabel(a.status)) + '</b></p><p>' + money(a.employment_jobs?.compensation_amount) + ' · ' + safe(a.employment_jobs?.compensation_type || "") + '</p><p class="cc-muted">Applied: ' + safe(new Date(a.created_at).toLocaleDateString("en-IN")) + '</p></div></div>'
+    ).join("");
+    const assignmentHtml = (assignments || []).map(a => {
+      const latest = latestSubmission.get(a.id);
+      const canSubmit = ["in_progress", "revision_requested"].includes(a.status);
+      const workState = latest?.status === "submitted" ? "Work submitted — waiting for employer review" :
+        latest?.status === "revision_requested" ? "Employer requested a revision" :
+        latest?.status === "approved" || a.status === "approved" ? "Work approved — completed" :
+        statusLabel(a.status);
+      return '<div class="cc-row"><div><b>' + safe(a.employment_jobs?.title || "Assigned work") + '</b><p>Status: <b>' + safe(workState) + '</b></p><p>Agreed amount: ' + money(a.agreed_amount) + '</p>' +
+        (a.due_at ? '<p>Due date: ' + safe(new Date(a.due_at).toLocaleDateString("en-IN")) + '</p>' : '') +
+        (a.employment_jobs?.work_mode ? '<p>' + safe(a.employment_jobs.work_mode) + (a.employment_jobs.city ? ' · ' + safe(a.employment_jobs.city) : '') + '</p>' : '') +
+        (a.employment_jobs?.description ? '<p>' + safe(a.employment_jobs.description) + '</p>' : '') +
+        (latest?.employer_feedback ? '<p><b>Employer feedback:</b> ' + safe(latest.employer_feedback) + '</p>' : '') +
+        (canSubmit ? '<p><button class="btn btn-primary btn-small" data-cc-submit-work="' + a.id + '">' + (a.status === "revision_requested" ? "Resubmit revised work" : "Submit completed work") + '</button></p>' : '') +
+        '</div></div>';
+    }).join("");
+    host.innerHTML = panel('<h3>My Applications</h3>' + (applicationHtml || msg("You have not applied to any jobs yet."))) +
+      panel('<h3>My Active Work</h3><p class="cc-muted">When an Employer accepts your application, the assigned work appears here. Submit your completed work here for review.</p>' + (assignmentHtml || msg("No work has been assigned to you yet.")));
   }
 
   async function submitWork(id) {
