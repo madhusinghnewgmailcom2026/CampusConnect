@@ -62,3 +62,76 @@
 .cc-resource-details summary{cursor:pointer;font-weight:700;color:var(--accent,#245b9e)}
 .cc-resource-details div{padding-top:9px;white-space:normal;overflow-wrap:anywhere}
 .cc-resource-meta b{color:#a33b25}
+
+/* Full Student Opportunity Portal layout */
+body.student-portal-mode{--portal-blue:#174b8b;--portal-deep:#123a68;--portal-ink:#172b45;--portal-muted:#64758b;background:#f3f6fb;color:var(--portal-ink)}
+.student-app{display:block;min-height:100vh;background:#f3f6fb}
+.student-masthead{position:sticky;top:0;z-index:60;display:grid;grid-template-columns:minmax(220px,270px) minmax(220px,1fr) auto;align-items:center;gap:22px;padding:13px max(22px,calc((100vw - 1240px)/2));background:#fff;border-bottom:1px solid #dfe6ef;box-shadow:0 3px 12px #18375b0a}
+.student-brand{display:flex;align-items:center;gap:11px;min-width:0}
+.student-brand b{display:block;font:800 17px Manrope;color:#173a64;white-space:nowrap}
+.student-brand small{display:block;margin-top:3px;font-size:9px;letter-spacing:1.1px;font-weight:800;color:#7a8ba1;white-space:nowrap}
+.student-global-search{display:flex;max-width:650px;width:100%;height:43px;border:1px solid #d7e0eb;border-radius:7px;overflow:hidden;background:#f8fafc}
+.student-global-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;padding:0 14px;color:#1d2f47;font:14px "DM Sans",sans-serif}
+.student-global-search button{width:48px;border:0;background:#174b8b;color:white;font-size:24px;cursor:pointer}
+.student-account{display:flex;align-items:center;gap:9px;white-space:nowrap}
+.student-account .avatar{width:34px;height:34px;background:#174b8b}
+.student-account .user-meta b{font-size:12px;color:#213b5c;max-width:110px}
+.student-account .user-meta small{font-size:9px;color:#8090a5}
+.student-signout{border:1px solid #dbe3ed;border-radius:6px;background:#fff;color:#36516f;padding:8px 10px;font-size:11px;font-weight:700;cursor:pointer}
+.student-nav{position:sticky;top:71px;z-index:50;min-height:0;width:100%;padding:0 max(22px,calc((100vw - 1240px)/2));background:#174b8b;color:#fff;display:flex;flex-direction:row;align-items:center;gap:18px;box-shadow:0 3px 9px #102e5012}
+.student-nav .workspace-label{padding:0 10px 0 0;color:#d4e4f6;font-size:9px;white-space:nowrap}
+.student-nav nav{display:flex;align-items:center;gap:3px;overflow-x:auto;scrollbar-width:thin}
+.student-nav .nav-item{border-radius:0;color:#e5effb;padding:15px 13px;font-size:12px;font-weight:700;white-space:nowrap;border-bottom:3px solid transparent}
+.student-nav .nav-item.active,.student-nav .nav-item:hover{background:#245b98;color:#fff;border-bottom-color:#ffd36a}
+.student-nav .sidebar-bottom{display:none}
+.student-main{min-width:0}
+.student-topbar{height:auto;min-height:66px;padding:13px max(22px,calc((100vw - 1240px)/2));background:#fff;border-bottom:1px solid #e5eaf1}
+.student-topbar .eyebrow{font-size:9px;letter-spacing:1.2px;color:#7188a5;margin:0 0 4px}
+.student-topbar h2{font:800 19px Manrope;color:#1a3556}
+.student-content{max-width:1280px;padding:22px 22px 40px}
+body.student-portal-mode .student-portal-head{padding:8px 0 16px;border-bottom:1px solid #e0e7f0}
+body.student-portal-mode .student-portal-head h3{font-size:24px;color:#183b65}
+body.student-portal-mode .portal-search{border-radius:8px;background:linear-gradient(105deg,#123a68,#1e5a9d);box-shadow:none;padding:26px 30px}
+body.student-portal-mode .portal-category-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+body.student-portal-mode .portal-category{min-height:145px;border-radius:7px;box-shadow:0 1px 4px #15375b0b;padding:15px}
+body.student-portal-mode .portal-category:hover{transform:translateY(-2px);box-shadow:0 6px 16px #15375b14}
+body.student-portal-mode .portal-feature{border-radius:7px}
+body.student-portal-mode .portal-section-head{border-bottom:1px solid #e2e8f0;padding-bottom:9px;margin-top:27px}
+body.student-portal-mode .portal-section-head h3{font-size:18px;color:#1b3d65}
+body.student-portal-mode .portal-disclaimer{border-radius:6px}
+body.student-portal-mode .page{min-height:50vh}
+body.student-portal-mode .toolbar{padding:0 0 12px;border-bottom:1px solid #dfe7f0}
+body.student-portal-mode .toolbar h3{font-size:23px;color:#173c68}
+body.student-portal-mode .cc-panel,body.student-portal-mode .panel,body.student-portal-mode .cc-resource-card{border-radius:7px;box-shadow:0 1px 4px #16375b0a;background:#fff;border-color:#e0e7ef}
+body.student-portal-mode .cc-row{padding:16px 14px;background:#fff;border:1px solid #e3eaf2;border-radius:7px;margin:9px 0;align-items:center}
+body.student-portal-mode .cc-row b,body.student-portal-mode .cc-panel h3{color:#173c68}
+body.student-portal-mode .cc-resource-tabs button{border-radius:5px}
+body.student-portal-mode .cc-resource-tabs button.active{background:#174b8b;border-color:#174b8b}
+body.student-portal-mode .cc-resource-card h3{color:#1b3d65}
+body.student-portal-mode .btn-primary{background:#174b8b;border-radius:5px}
+body.student-portal-mode .btn-light,body.student-portal-mode .btn-quiet{border-radius:5px}
+body.student-portal-mode .cc-form input,body.student-portal-mode .cc-form textarea,body.student-portal-mode .cc-form select{border-radius:5px}
+body.student-portal-mode .footer{border-top:1px solid #e0e7f0;margin-top:34px}
+@media(max-width:900px){
+ .student-masthead{grid-template-columns:1fr auto;gap:12px;padding:10px 16px}
+ .student-global-search{grid-column:1/-1;grid-row:2;max-width:none}
+ .student-nav{top:111px;padding:0 12px;display:block}
+ .student-nav .workspace-label{display:none}
+ .student-nav nav{gap:0}
+ .student-nav .nav-item{padding:13px 12px}
+ body.student-portal-mode .portal-category-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:560px){
+ .student-masthead{grid-template-columns:1fr auto;padding:9px 12px}
+ .student-brand b{font-size:15px}
+ .student-brand small{font-size:8px}
+ .student-account .user-meta{display:none}
+ .student-signout{padding:7px 8px;font-size:10px}
+ .student-nav{top:106px}
+ .student-nav .nav-item{font-size:11px;padding:12px 10px}
+ .student-topbar{padding:12px 16px}
+ .student-content{padding:17px 13px 30px}
+ body.student-portal-mode .portal-category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body.student-portal-mode .portal-category{min-height:140px}
+ body.student-portal-mode .portal-search{padding:20px}
+}
