@@ -163,16 +163,6 @@
         page(id, info[1], "CampusConnect Student Employment Marketplace");
       }
     });
-    if (profile.role === "staff") {
-      const host = $("overviewPage");
-      if (host && !$("legacyRoleNotice")) {
-        const notice = document.createElement("div");
-        notice.id = "legacyRoleNotice";
-        notice.className = "cc-panel";
-        notice.innerHTML = "<h3>Account role needs review</h3><p class='cc-muted'>The former Staff role is not part of the Student Employment Platform. Please contact the CampusConnect administrator to confirm the correct Student or Employer access before using this platform.</p>";
-        host.appendChild(notice);
-      }
-    }
     if (profile.role === "student") { installStudentPreferences(); loadStudentImportantAlerts(); }
     if (profile.role === "student" && typeof loadStudentPortalHome === "function") loadStudentPortalHome();
     if (profile.role === "student" || profile.role === "employer" || profile.role === "admin") {
