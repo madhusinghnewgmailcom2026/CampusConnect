@@ -28,11 +28,11 @@ function openEmployerAdminLogin(){
   studentSignupOnly=false;setAuthMode("signin");$("authTitle").textContent="Employer / Admin Login";$("authSubtitle").textContent="केवल अधिकृत Employer और Admin के लिए।";showAuth();
 }
 function openStudentLogin(){
-  studentSignupOnly=true;setAuthMode("signin");$("authTitle").textContent="Student Login";$("authSubtitle").textContent="अपने मौजूदा Student account से लॉगिन करें।";showAuth();
+  studentSignupOnly=true;setAuthMode("signin");$("authTitle").textContent="Jobseeker Login";$("authSubtitle").textContent="अपने मौजूदा Jobseeker account से लॉगिन करें।";showAuth();
 }
 function openStudentSignup(){
   studentSignupOnly=true;setAuthMode("signup");$("requestedRole").value="student";$("accountTypeField").classList.add("hidden");$("requestedRole").required=false;
-  $("authTitle").textContent="Create Student / Job Seeker Account";
+  $("authTitle").textContent="Create Jobseeker Account";
   $("authSubtitle").textContent="अपना username और password बनाकर तुरंत account तैयार करें। Email ID या email verification जरूरी नहीं है। किसी भी उम्र या काम की स्थिति का व्यक्ति पंजीकरण कर सकता है।";showAuth();
 }
 function setAuthMode(mode){
@@ -41,8 +41,8 @@ function setAuthMode(mode){
   const roleSelect=$("requestedRole");
   if(signup&&studentSignupOnly){roleSelect.value="student"}
   else if(signup){roleSelect.innerHTML='<option value="employer">Employer — hire students</option>';roleSelect.value="employer"}
-  else{roleSelect.innerHTML='<option value="student">Student — find work</option><option value="employer">Employer — hire students</option>';roleSelect.value="student"}
-  $("authTitle").textContent=signup?(studentSignup?"Create Student / Job Seeker account":"Register Employer account"):"Sign in to your account";
+  else{roleSelect.innerHTML='<option value="student">Jobseeker — find work</option><option value="employer">Employer — hire students</option>';roleSelect.value="student"}
+  $("authTitle").textContent=signup?(studentSignup?"Create Jobseeker account":"Register Employer account"):"Sign in to your account";
   $("authSubtitle").textContent=signup?(studentSignup?"Create an account using your own username and password. Email is not required.":"Submit your business details for Admin verification."):"Sign in with your username or email and password.";
   $("nameField").classList.toggle("hidden",!signup);
   $("accountTypeField").classList.toggle("hidden",!signup||studentSignupOnly);
@@ -57,7 +57,7 @@ function setAuthMode(mode){
   $("email").placeholder=studentSignup?"4–24 letters, numbers or underscore":signup?"you@example.com":"Enter your username or email";
   $("email").type="text";$("email").autocomplete="username";$("email").required=true;$("email").maxLength=studentSignup?24:254;$("email").pattern=studentSignup?"[A-Za-z0-9_]{4,24}":"";
   $("authSubmit").textContent=signup?(studentSignup?"Create account →":"Submit Employer request →"):"Sign in →";
-  $("switchText").textContent=signup?"Already registered?":(studentSignupOnly?"New Student / Job Seeker?":"New employer?");
+  $("switchText").textContent=signup?"Already registered?":(studentSignupOnly?"New Jobseeker / Job Seeker?":"New employer?");
   $("switchAuth").textContent=signup?"Sign in":(studentSignupOnly?"Create account":"Register Employer");
   $("forgotPasswordLink").classList.toggle("hidden",signup);
   const confirmLabel=document.querySelector('label[for="employerConfirmPassword"]');if(confirmLabel)confirmLabel.textContent="Confirm password";
@@ -118,7 +118,7 @@ async function enterWorkspace(user=currentUser){
       $("profileState").value=profile.state||"";
       $("profileInterests").value=profile.interests||"";
       document.dispatchEvent(new CustomEvent("campusconnect:workspace-ready"));
-      if(profile.role==="staff"){await db.auth.signOut();currentUser=null;profile=null;showPublicPortal();toast("This legacy account role is no longer supported. Please contact Admin to update it to Student or Employer.",true);return;}
+      if(profile.role==="staff"){await db.auth.signOut();currentUser=null;profile=null;showPublicPortal();toast("This legacy account role is no longer supported. Please contact Admin to update it to Jobseeker or Employer.",true);return;}
       const landing=profile.role==="employer"?"employerhome":profile.role==="admin"?"marketplaceadmin":profile.requested_role==="employer"?"overview":"marketplace";
       goView(landing);
     }catch(error){
@@ -131,7 +131,7 @@ async function enterWorkspace(user=currentUser){
 }
 function goView(view,options={}){
   if(!currentUser&&!publicPortalViews.has(view)){
-    toast("यह सुविधा इस्तेमाल करने के लिए Student Profile बनाएँ या लॉगिन करें।",true);
+    toast("यह सुविधा इस्तेमाल करने के लिए Jobseeker Profile बनाएँ या लॉगिन करें।",true);
     openStudentSignup();return
   }
   let page=$(view+"Page");
@@ -275,7 +275,7 @@ document.addEventListener("submit",async e=>{
   if(!full_name){toast("Enter your full name.",true);return}
   const {data,error}=await db.from("profiles").update({full_name,qualification:$("profileQualification").value.trim(),course:$("profileCourse").value.trim(),state:$("profileState").value.trim(),interests:$("profileInterests").value.trim()}).eq("id",currentUser.id).select().single();
   if(error){toast(error.message,true);return}
-  profile=data;$("sideName").textContent=full_name;$("welcomeTitle").textContent="Welcome, "+full_name.split(" ")[0];try{localStorage.setItem("cc_student_preferences_"+currentUser.id,JSON.stringify({qualification:data.qualification||"",course:data.course||"",state:data.state||"",interests:(data.interests||"").split(",").map(x=>x.trim()).filter(Boolean)}));}catch{}toast("Student profile updated.")
+  profile=data;$("sideName").textContent=full_name;$("welcomeTitle").textContent="Welcome, "+full_name.split(" ")[0];try{localStorage.setItem("cc_student_preferences_"+currentUser.id,JSON.stringify({qualification:data.qualification||"",course:data.course||"",state:data.state||"",interests:(data.interests||"").split(",").map(x=>x.trim()).filter(Boolean)}));}catch{}toast("Jobseeker profile updated.")
 });
 $("forgotPasswordLink").addEventListener("click",async()=>{
   const email=$("email").value.trim();
