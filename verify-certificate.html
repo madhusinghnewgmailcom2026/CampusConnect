@@ -75,7 +75,9 @@
         '<div class="item"><small>ISSUE DATE</small><b>' + esc(date(cert.issued_at)) + '</b></div>' +
         '<div class="item"><small>PERFORMANCE GRADE</small><b>' + esc(({excellent:"Excellent",very_good:"Very Good",good:"Good",satisfactory:"Satisfactory",participation:"Participation"})[cert.performance_grade] || "Not graded") + '</b></div>' +
         '<div class="item"><small>EMPLOYER REMARKS</small><b>' + esc(cert.performance_notes || "Not provided") + '</b></div>' +
-        '<div class="item"><small>CERTIFICATE DESIGN</small><b>' + esc(({classic:"Classic",modern:"Modern",elegant:"Elegant"})[cert.template_style] || "Classic") + '</b></div></div>' +
+        '<div class="item"><small>CERTIFICATE DESIGN</small><b>' + esc(({classic:"Classic",modern:"Modern",elegant:"Elegant"})[cert.template_style] || "Classic") + '</b></div>' +
+        '<div class="item"><small>PAGE SIZE</small><b>' + esc(cert.paper_size || "A4") + '</b></div>' +
+        '<div class="item"><small>PAGE ORIENTATION</small><b>' + esc((cert.page_orientation || "landscape").charAt(0).toUpperCase() + (cert.page_orientation || "landscape").slice(1)) + '</b></div></div>' +
         '<div class="integrity' + (integrityFailed ? ' invalid' : '') + '"><b>' + (integrityValid ? 'SHA-256 integrity verified' : 'SHA-256 integrity could not be verified') + '</b><br>Fingerprint: <code>' + esc(cert.content_hash || "Not available") + '</code></div>' +
         '<p class="notice">This result checks the certificate record and its stored content fingerprint. It does not independently verify the employer’s legal registration or the quality of the work performed.</p>';
     } catch (error) {
