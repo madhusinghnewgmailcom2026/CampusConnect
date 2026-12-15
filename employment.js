@@ -5,6 +5,7 @@
     marketplace: ["student", "Find Work"],
     recruitment: ["student", "Govt & Private Jobs"],
     portalresources: ["student", "Student Resources"],
+    studentsearch: ["student", "Search Results"],
     mywork: ["student", "My Work"],
     employerhome: ["employer", "Employer Dashboard"],
     employerjobs: ["employer", "Post & Manage Jobs"],
@@ -492,6 +493,34 @@
   const resourceDate = value => value ? new Date(value + "T00:00:00").toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"}) : "Not specified";
   const safeExternalUrl = value => { try { const u = new URL(String(value||"")); return ["https:","http:"].includes(u.protocol) ? u.href : ""; } catch { return ""; } };
 
+  async function loadStudentPortalSearch(query) {
+    const host = $("studentsearchContent");
+    if (!host) return;
+    const term = String(query || "").trim().toLowerCase();
+    if (!term) { host.innerHTML = panel(msg("Enter a keyword to search the student portal.")); return; }
+    host.innerHTML = msg("Searching jobs, scholarships, schemes and education updates…");
+    const [jobsResult, resourcesResult, recruitmentResult] = await Promise.all([
+      db.from("employment_jobs").select("*").eq("status","published").order("created_at",{ascending:false}).limit(200),
+      db.from("student_portal_resources").select("*").eq("status","published").order("created_at",{ascending:false}).limit(300),
+      db.from("job_recruitment_notices").select("*").eq("status","published").order("created_at",{ascending:false}).limit(300)
+    ]);
+    const errors = [jobsResult.error,resourcesResult.error,recruitmentResult.error].filter(Boolean);
+    if (errors.length) { host.innerHTML = panel(msg("Some search sources could not be loaded: "+errors.map(x=>x.message).join(" · "))); return; }
+    const matches = rows => (rows||[]).filter(r => Object.entries(r).some(([k,v]) => typeof v === "string" && /title|name|category|description|summary|organization|qualification|eligibility|department|location/i.test(k) && v.toLowerCase().includes(term)));
+    const jobs = matches(jobsResult.data);
+    const resources = matches(resourcesResult.data).filter(r => (r.language||"both")==="both" || (hindiMode()?r.language==="hindi":r.language==="english"));
+    const recruitment = matches(recruitmentResult.data);
+    const count = jobs.length+resources.length+recruitment.length;
+    const jobHtml = jobs.map(j=>'<article class="cc-row"><div><b>'+safe(j.title)+'</b><p>'+safe(j.category||"Student work")+' · '+safe(j.job_type||"Opportunity")+' · '+safe(j.work_mode||"")+'</p><p>'+safe(j.description||"")+'</p><p><b>'+money(j.compensation_amount)+'</b> · '+safe(j.compensation_type||"")+'</p></div><button class="btn btn-primary btn-small" data-cc-apply="'+j.id+'">Apply Now</button></article>').join("");
+    const resourceHtml = resources.map(r=>'<article class="cc-row"><div><b>'+safe(r.title)+'</b><p>'+safe(resourceCategories[r.category]||r.category)+' · '+safe(r.organization||"")+'</p><p>'+safe(r.summary||r.details||"")+'</p></div>'+(safeExternalUrl(r.official_url)?'<a class="btn btn-primary btn-small" href="'+safe(safeExternalUrl(r.official_url))+'" target="_blank" rel="noopener noreferrer">Official link ↗</a>':'')+'</article>').join("");
+    const recruitHtml = recruitment.map(r=>'<article class="cc-row"><div><b>'+safe(localized(r,"title")||r.title||"Recruitment notice")+'</b><p>'+safe(r.organization||r.department||r.category||"Government recruitment")+'</p><p>'+safe(localized(r,"description")||r.description||r.qualification||"")+'</p>'+(r.last_date?'<p class="cc-muted">Last date: '+safe(r.last_date)+'</p>':'')+'</div><button class="btn btn-light btn-small" data-view="recruitment">View recruitment</button></article>').join("");
+    host.innerHTML = '<div class="cc-panel"><h3>Search results for “'+safe(query)+'”</h3><p class="cc-muted">'+count+' matching records found.</p></div>' +
+      (jobs.length?panel('<h3>Student Work & Private Opportunities ('+jobs.length+')</h3>'+jobHtml):"") +
+      (recruitment.length?panel('<h3>Government Recruitment ('+recruitment.length+')</h3>'+recruitHtml):"") +
+      (resources.length?panel('<h3>Scholarships, Schemes & Education ('+resources.length+')</h3>'+resourceHtml):"") +
+      (!count?panel(msg("No matching updates found. Try a different keyword.")):"");
+  }
+
   async function loadPortalResources(category) {
     if (category) selectedResourceCategory = category;
     const host = $("portalresourcesContent");
@@ -904,6 +933,7 @@
   }
 
   document.addEventListener("campusconnect:workspace-ready", install);
+  document.addEventListener("campusconnect:student-search", event => loadStudentPortalSearch(event.detail?.query || ""));
   document.addEventListener("campusconnect:employment-view", (event) => {
     activeView = event.detail?.view || activeView;
     if (views[activeView]?.[1] && $("pageTitle")) $("pageTitle").textContent = views[activeView][1];
