@@ -742,7 +742,7 @@
       const action = safeUrl
         ? '<a class="cc-portal-item-link" href="' + safe(safeUrl) + '" target="_blank" rel="noopener noreferrer">' + safe(title) + ' ↗</a>'
         : '<button class="cc-portal-item-link" type="button" data-view="' + safe(target) + '"' + (category ? ' data-resource-category="' + safe(category) + '"' : '') + '>' + safe(title) + '</button>';
-      return '<article class="cc-portal-item">' + action + (meta ? '<small>' + safe(meta) + '</small>' : '') + (date ? '<time>' + safe(date) + '</time>' : '') + '</article>';
+      return '<article class="cc-portal-item"' + ((target === "marketplace" || target === "recruitment") ? ' data-job-listing="' + safe(target) + '"' : '') + '>' + action + (meta ? '<small>' + safe(meta) + '</small>' : '') + (date ? '<time>' + safe(date) + '</time>' : '') + '</article>';
     };
     const resourceRows = category => resources.filter(r => !category || r.category === category);
     const render = (id, rows, empty, makeRow) => {
