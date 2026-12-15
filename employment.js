@@ -299,14 +299,21 @@
     host.innerHTML = msg("Loading current recruitment notices…");
     const { data, error } = await db.from("job_recruitment_notices").select("*").eq("status", "published").order("last_date", { ascending: true }).limit(200);
     if (error) { host.innerHTML = panel(msg("Recruitment service could not load: " + error.message)); return; }
-    const notices = data || [];
+    const notices = (data || []).filter(n => !n.last_date || n.last_date >= new Date().toISOString().slice(0, 10));
     const card = n => '<article class="cc-row"><div style="min-width:0;flex:1"><span class="cc-muted">' + (n.job_type === "government" ? "GOVERNMENT JOB" : "PRIVATE JOB") + '</span><h3>' + safe(n.title) + '</h3><p><b>' + safe(n.organization) + '</b> · ' + safe(n.location || "Location not specified") + '</p><p>' + safe(n.description) + '</p><p><b>Eligibility:</b> ' + safe(n.eligibility || "See official notification") + '</p><p><b>Qualification:</b> ' + safe(n.qualification || "See official notification") + ' · <b>Salary:</b> ' + safe(n.salary || "As per organisation") + '</p><p><b>Vacancies:</b> ' + safe(n.vacancies || "Not specified") + ' · <b>Last date:</b> ' + safe(n.last_date || "Check official site") + '</p><div class="cc-actions">' + (n.notification_url ? '<a class="btn btn-quiet btn-small" href="' + safe(n.notification_url) + '" target="_blank" rel="noopener">Read Notification / PDF ↗</a>' : '') + '<a class="btn btn-primary btn-small" href="' + safe(n.apply_url) + '" target="_blank" rel="noopener">Apply Online ↗</a>' + (n.official_url ? '<a class="btn btn-quiet btn-small" href="' + safe(n.official_url) + '" target="_blank" rel="noopener">Official Website ↗</a>' : '') + '</div></div></article>';
     host.innerHTML = '<div class="cc-panel"><h3>Latest Government & Private Vacancies</h3><p class="cc-muted">Check eligibility and dates in the official notification before applying. Applications are completed on the organisation’s official website; CampusConnect does not collect application fees.</p><div class="cc-actions"><button class="btn btn-quiet btn-small" data-recruit-filter="all">All (' + notices.length + ')</button><button class="btn btn-quiet btn-small" data-recruit-filter="government">Government</button><button class="btn btn-quiet btn-small" data-recruit-filter="private">Private</button></div><div id="recruitmentList">' + (notices.map(card).join("") || msg("No recruitment notices have been published yet. Check again soon.")) + '</div></div>';
+    let selectedType = "all";
+    const renderFiltered = () => {
+      const term = ($("recruitmentSearch")?.value || "").trim().toLowerCase();
+      const filtered = notices.filter(n => (selectedType === "all" || n.job_type === selectedType) &&
+        [n.title,n.organization,n.location,n.qualification,n.eligibility].some(v => String(v || "").toLowerCase().includes(term)));
+      $("recruitmentList").innerHTML = filtered.map(card).join("") || msg("No matching active vacancies.");
+    };
     host.querySelectorAll("[data-recruit-filter]").forEach(b => b.addEventListener("click", () => {
-      const type = b.dataset.recruitFilter;
-      const filtered = type === "all" ? notices : notices.filter(n => n.job_type === type);
-      $("recruitmentList").innerHTML = filtered.map(card).join("") || msg("No vacancies in this category right now.");
+      selectedType = b.dataset.recruitFilter;
+      renderFiltered();
     }));
+    $("recruitmentSearch")?.addEventListener("input", renderFiltered);
   }
 
   async function loadRecruitmentAdmin() {
