@@ -141,3 +141,9 @@ body.student-portal-mode #studentsearchPage .cc-panel{margin-bottom:14px}
 body.student-portal-mode #studentsearchPage .cc-row{display:flex;justify-content:space-between;gap:14px}
 body.student-portal-mode #studentsearchPage .cc-row>div{min-width:0}
 @media(max-width:560px){body.student-portal-mode #studentsearchPage .cc-row{align-items:flex-start;flex-direction:column}}
+
+body.other-workspace-mode .student-masthead{grid-template-columns:1fr auto}
+body.other-workspace-mode .student-nav{background:#101827}
+body.other-workspace-mode .student-nav .nav-item.active,body.other-workspace-mode .student-nav .nav-item:hover{background:#263753;border-bottom-color:#82a9ff}
+body.other-workspace-mode .student-nav .nav-item[hidden]{display:none!important}
+body.other-workspace-mode .student-topbar{background:#fff}
