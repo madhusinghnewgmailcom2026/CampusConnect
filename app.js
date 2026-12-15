@@ -32,8 +32,8 @@ function openStudentLogin(){
 }
 function openStudentSignup(){
   studentSignupOnly=true;setAuthMode("signup");$("requestedRole").value="student";$("accountTypeField").classList.add("hidden");$("requestedRole").required=false;
-  $("authTitle").textContent="Create your optional Student Profile";
-  $("authSubtitle").textContent="अकाउंट बनाना वैकल्पिक है। किसी भी उम्र या काम की स्थिति का व्यक्ति अपनी योग्यता और रुचि के अनुसार अवसरों के लिए प्रोफाइल बना सकता है।";showAuth();
+  $("authTitle").textContent="Create Student / Job Seeker Account";
+  $("authSubtitle").textContent="अपना username और password बनाकर तुरंत account तैयार करें। Email ID या email verification जरूरी नहीं है। किसी भी उम्र या काम की स्थिति का व्यक्ति पंजीकरण कर सकता है।";showAuth();
 }
 function setAuthMode(mode){
   authMode=mode;
