@@ -30,6 +30,17 @@
 <section class="main-area student-main"><header class="topbar student-topbar"><div><div class="eyebrow">CAMPUSCONNECT • STUDENT DESK</div><h2 id="pageTitle">Home</h2></div><div class="top-actions"><span class="live-dot"></span><span class="muted">Student portal</span></div></header><div class="content student-content"><section id="overviewPage" class="page cc-portal-home">
 <div class="cc-portal-welcome"><div><div class="cc-portal-kicker">CAMPUSCONNECT • STUDENT INFORMATION PORTAL</div><h1 id="welcomeTitle">Welcome to CampusConnect</h1><p id="welcomeText">Latest jobs, education updates and student opportunities in one place.</p></div><div class="cc-portal-date" id="studentPortalDate">STUDENT PORTAL</div></div>
 <div class="cc-portal-searchbar"><form id="studentHomeSearchForm" role="search"><input id="studentHomeSearch" type="search" placeholder="Search jobs, schemes, scholarships, admit cards, results..." aria-label="Search all updates"><button type="submit">Search</button></form></div>
+<details class="cc-student-preferences" id="ccStudentPreferences">
+  <summary><span><b>🎯 आपके लिए सही अवसर</b><small id="ccStudentPreferenceSummary">अपनी पढ़ाई और रुचि चुनें — उपयोगी अवसर पहले दिखेंगे।</small></span><span class="cc-student-pref-toggle">अपनी पसंद सेट करें⌄</span></summary>
+  <form id="ccStudentPreferenceForm" class="cc-student-pref-form">
+    <label>आपकी योग्यता<select id="ccStudentQualification"><option value="">कोई भी योग्यता</option><option>10th Pass</option><option>12th Pass</option><option>ITI</option><option>Diploma</option><option>Undergraduate</option><option>Graduate</option><option>Postgraduate</option></select></label>
+    <label>Course / Stream<input id="ccStudentCourse" maxlength="80" placeholder="जैसे B.Tech CSE, B.Com, BA"></label>
+    <label>State<select id="ccStudentState"><option value="">All India</option><option>Andhra Pradesh</option><option>Arunachal Pradesh</option><option>Assam</option><option>Bihar</option><option>Chhattisgarh</option><option>Goa</option><option>Gujarat</option><option>Haryana</option><option>Himachal Pradesh</option><option>Jharkhand</option><option>Karnataka</option><option>Kerala</option><option>Madhya Pradesh</option><option>Maharashtra</option><option>Manipur</option><option>Meghalaya</option><option>Mizoram</option><option>Nagaland</option><option>Odisha</option><option>Punjab</option><option>Rajasthan</option><option>Sikkim</option><option>Tamil Nadu</option><option>Telangana</option><option>Tripura</option><option>Uttar Pradesh</option><option>Uttarakhand</option><option>West Bengal</option><option>Delhi</option><option>Jammu and Kashmir</option><option>Ladakh</option></select></label>
+    <label>आपकी रुचियाँ<input id="ccStudentInterests" maxlength="180" placeholder="जैसे IT, Banking, Teaching, Internship"></label>
+    <button type="submit">Save & Show My Matches</button>
+  </form>
+  <p class="cc-student-pref-note">यह पसंद इसी डिवाइस और ब्राउज़र में सुरक्षित रहेगी। इसे बदलना कभी भी संभव है।</p>
+</details>
 <section class="cc-student-start" aria-label="Find student services quickly">
   <div class="cc-student-start-head"><div><span class="cc-portal-kicker">ONE-TAP STUDENT SERVICES</span><h2>आज आपको क्या चाहिए?</h2><p>सीधे अपनी जरूरत चुनें — पूरी जानकारी एक जगह मिलेगी।</p></div><button type="button" class="cc-student-all-services" data-view="portalresources">सभी सेवाएँ देखें ›</button></div>
   <div class="cc-student-service-grid">
