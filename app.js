@@ -44,6 +44,11 @@ async function enterWorkspace(user=currentUser){
   const userId=user.id;
   workspacePromise=(async()=>{
     try{
+      // Switch away from the login screen immediately; profile loading may take longer on mobile networks.
+      document.body.classList.remove("public-visitor","student-portal-mode","other-workspace-mode");
+      showApp();
+      $("welcomeTitle").textContent="Opening your workspace…";
+      $("welcomeText").textContent="Please wait while your account loads.";
       await loadProfile(user);
       if(currentUser?.id!==userId)return;
       const studentMode = profile.role === "student";
