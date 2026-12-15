@@ -96,6 +96,7 @@ async function enterWorkspace(user=currentUser){
 function goView(view){if(!currentUser&&!publicPortalViews.has(view)){toast("यह सुविधा इस्तेमाल करने के लिए Student Profile बनाएँ या लॉगिन करें।",true);openStudentSignup();return}const page=$(view+"Page");if(!page){toast("This section is not available.",true);return}document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));page.classList.remove("hidden");document.querySelectorAll(".nav-item").forEach(n=>n.classList.toggle("active",n.dataset.view===view||n.dataset.ccView===view));$("pageTitle").textContent=({overview:"Overview",profile:"My Profile"})[view]||view;activePage=view;if(view!=="overview"&&view!=="profile")document.dispatchEvent(new CustomEvent("campusconnect:employment-view",{detail:{view}}))}
 async function handleAuth(e){
   e.preventDefault();
+  if(authMode==="signup"&&!$("authForm").reportValidity())return;
   if(!db){toast("CampusConnect connection could not start. Refresh the page and try again.",true);return}
   const btn=$("authSubmit");btn.disabled=true;suppressAuthRedirect=true;
   try{
@@ -140,6 +141,8 @@ async function handleAuth(e){
   finally{btn.disabled=false;suppressAuthRedirect=false}
 }
 async function signOut(){const {error}=await db.auth.signOut();if(error){toast(error.message,true);return}currentUser=null;profile=null;window.location.reload()}
+// Handle both direct button taps and Enter-key form submission on mobile browsers.
+$("authSubmit").addEventListener("click",handleAuth);
 $("authForm").addEventListener("submit",handleAuth);
 $("publicStudentSignup")?.addEventListener("click",openStudentSignup);
 $("publicStudentLogin")?.addEventListener("click",openStudentLogin);
