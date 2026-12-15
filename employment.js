@@ -1122,15 +1122,40 @@
     const host = $("upcomingContent");
     if (!host) return;
     host.innerHTML = msg("Loading upcoming dates…");
-    const {data,error} = await db.from("student_portal_resources").select("id,category,title,organization,summary,details,eligibility,start_date,last_date,official_url,document_url,status,language,created_at,updated_at").eq("status","published").order("start_date",{ascending:true}).limit(300);
-    if (error) { host.innerHTML = panel(msg("Upcoming updates could not load: " + error.message)); return; }
+    const [resourcesResult, noticesResult] = await Promise.all([
+      db.from("student_portal_resources").select("id,category,title,organization,summary,start_date,last_date,language,created_at").eq("status","published").order("last_date",{ascending:true}).limit(300),
+      db.from("job_recruitment_notices").select("id,job_type,title,organization,last_date,location,qualification,created_at").eq("status","published").not("last_date","is",null).order("last_date",{ascending:true}).limit(300)
+    ]);
+    if (resourcesResult.error && noticesResult.error) { host.innerHTML = panel(msg("Upcoming dates could not load: " + resourcesResult.error.message + " · " + noticesResult.error.message)); return; }
     const today = new Date().toISOString().slice(0,10);
-    const rows = (data || []).filter(r => (r.start_date && r.start_date >= today) || (r.last_date && r.last_date >= today)).filter(r => {
-      const lang=r.language||"both"; return lang==="both" || (hindiMode()?lang==="hindi":lang==="english");
-    }).sort((a,b)=>(a.start_date||a.last_date||"9999").localeCompare(b.start_date||b.last_date||"9999"));
-    const card = r => '<article class="cc-portal-detail-card"><div class="cc-portal-detail-meta"><span>'+safe(resourceCategories[r.category]||r.category)+'</span><span>'+(r.last_date?'Last date: '+safe(resourceDate(r.last_date)):'Date to be announced')+'</span></div><h2>'+safe(localized(r,"title")||r.title)+'</h2><p class="cc-portal-org">'+safe(localized(r,"organization")||r.organization||"Official update")+'</p>'+(r.start_date?'<p><b>Opening / event date:</b> '+safe(resourceDate(r.start_date))+'</p>':'')+'<p>'+safe(localized(r,"summary")||r.summary||"Check the official notice for details.")+'</p><div class="cc-actions">'+(safeExternalUrl(r.official_url)?'<a class="btn btn-primary btn-small" href="'+safe(safeExternalUrl(r.official_url))+'" target="_blank" rel="noopener noreferrer">Official Website ↗</a>':'')+(safeExternalUrl(r.document_url)?'<a class="btn btn-quiet btn-small" href="'+safe(safeExternalUrl(r.document_url))+'" target="_blank" rel="noopener noreferrer">Notice / PDF ↗</a>':'')+'</div></article>';
-    host.innerHTML='<div class="cc-portal-listing-intro"><p>Upcoming dates are shown only when an Admin has published a verified date.</p><input id="upcomingSearch" type="search" placeholder="Search upcoming updates" aria-label="Search upcoming updates"></div><div id="upcomingResults" class="cc-portal-detail-list">'+(rows.length?rows.map(card).join(""):'<p class="cc-portal-empty">No upcoming dates have been published yet.</p>')+'</div>';
-    $("upcomingSearch")?.addEventListener("input",ev=>{const q=ev.target.value.toLowerCase();const filtered=rows.filter(r=>[r.title,r.organization,r.summary,r.details].some(v=>String(v||"").toLowerCase().includes(q)));$("upcomingResults").innerHTML=filtered.length?filtered.map(card).join(""):'<p class="cc-portal-empty">No matching upcoming updates.</p>';});
+    const resources = (resourcesResult.data||[]).filter(r => {
+      const lang=r.language||"both";
+      return ((r.start_date&&r.start_date>=today)||(r.last_date&&r.last_date>=today)) && (lang==="both"||(hindiMode()?lang==="hindi":lang==="english"));
+    }).map(r=>({kind:"resource",id:r.id,title:localized(r,"title")||r.title,org:localized(r,"organization")||r.organization||resourceCategories[r.category]||"CampusConnect update",category:resourceCategories[r.category]||"Update",date:r.last_date||r.start_date,source:r}));
+    const notices = (noticesResult.data||[]).filter(n=>n.last_date&&n.last_date>=today).map(n=>({kind:"recruitment",id:n.id,title:localized(n,"title")||n.title,org:localized(n,"organization")||n.organization||"Recruitment",category:n.job_type==="government"?"Government Job":"Private Job",date:n.last_date,source:n}));
+    const rows=[...resources,...notices].sort((a,b)=>a.date.localeCompare(b.date));
+    const dateLabel=value=>value?new Date(value+"T00:00:00").toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"}):"";
+    const card=r=>'<article class="cc-portal-detail-card cc-deadline-row" '+(r.kind==="resource"?'data-resource-open="'+safe(r.id)+'"':'data-job-listing="recruitment"')+' tabindex="0"><div class="cc-portal-detail-meta"><span>'+safe(r.category)+'</span><span>Last date / event: '+safe(dateLabel(r.date))+'</span></div><h2>'+safe(r.title)+'</h2><p class="cc-portal-org">'+safe(r.org)+'</p><p class="cc-muted">Open complete details and official links ›</p></article>';
+    host.innerHTML='<div class="cc-portal-listing-intro"><p>Search published recruitment, scheme, scholarship and education dates. Always confirm the deadline on the official notice.</p><input id="upcomingSearch" type="search" placeholder="Search title, department or category" aria-label="Search upcoming dates"></div><div class="cc-deadline-filters"><label>From <input id="upcomingFrom" type="date"></label><label>To <input id="upcomingTo" type="date"></label><div class="cc-actions"><button type="button" class="btn btn-quiet btn-small" data-deadline-range="today">Today</button><button type="button" class="btn btn-quiet btn-small" data-deadline-range="tomorrow">Tomorrow</button><button type="button" class="btn btn-quiet btn-small" data-deadline-range="week">This Week</button><button type="button" class="btn btn-quiet btn-small" data-deadline-range="month">This Month</button><button type="button" class="btn btn-quiet btn-small" data-deadline-range="reset">Reset</button></div></div><p id="upcomingCount" class="cc-muted"></p><div id="upcomingResults" class="cc-portal-detail-list"></div>';
+    const search=$("upcomingSearch"),from=$("upcomingFrom"),to=$("upcomingTo"),results=$("upcomingResults"),count=$("upcomingCount");
+    const render=()=>{
+      const q=(search.value||"").trim().toLowerCase(),lo=from.value||"",hi=to.value||"";
+      const filtered=rows.filter(r=>(!q||[r.title,r.org,r.category].some(v=>String(v||"").toLowerCase().includes(q)))&&(!lo||r.date>=lo)&&(!hi||r.date<=hi));
+      results.innerHTML=filtered.length?filtered.map(card).join(""):'<p class="cc-portal-empty">No dates match these filters. Try another date range.</p>';
+      count.textContent=filtered.length+" upcoming update(s)";
+    };
+    [search,from,to].forEach(el=>el?.addEventListener("input",render));
+    host.querySelectorAll("[data-deadline-range]").forEach(button=>button.addEventListener("click",()=>{
+      const now=new Date(),key=button.dataset.deadlineRange;
+      const iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
+      if(key==="reset"){from.value="";to.value="";}
+      else if(key==="today"){from.value=iso(now);to.value=iso(now);}
+      else if(key==="tomorrow"){const d=new Date(now);d.setDate(d.getDate()+1);from.value=iso(d);to.value=iso(d);}
+      else if(key==="week"){const d=new Date(now),end=new Date(now);end.setDate(end.getDate()+7);from.value=iso(d);to.value=iso(end);}
+      else if(key==="month"){const d=new Date(now.getFullYear(),now.getMonth()+1,0);from.value=iso(now);to.value=iso(d);}
+      render();
+    }));
+    render();
   }
 
   async function loadRecruitment() {
