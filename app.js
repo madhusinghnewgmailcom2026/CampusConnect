@@ -3,7 +3,7 @@ const SUPABASE_URL="https://ojqzqdtbpkpdtyyfqplq.supabase.co";
 const SUPABASE_ANON_KEY="sb_publishable_AGM1Zz6CXOE7A35L_5TWAw_EHt-J3f8";
 const db=window.supabase?.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage,flowType:"pkce"}});
 const $=id=>document.getElementById(id);
-let currentUser=null,profile=null,authMode="signin",activePage="overview",workspacePromise=null;
+let currentUser=null,profile=null,authMode="signin",activePage="overview",workspacePromise=null,suppressAuthRedirect=false;
 function esc(v=""){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function toast(message,error=false){const el=$("toast");if(!el)return;el.textContent=message;el.classList.toggle("error",error);el.classList.add("show");setTimeout(()=>el.classList.remove("show"),4500)}
 function showAuth(){$("authView")?.classList.remove("hidden");$("appView")?.classList.add("hidden")}
@@ -43,7 +43,7 @@ function goView(view){const page=$(view+"Page");if(!page){toast("This section is
 async function handleAuth(e){
   e.preventDefault();
   if(!db){toast("CampusConnect connection could not start. Refresh the page and try again.",true);return}
-  const btn=$("authSubmit");btn.disabled=true;
+  const btn=$("authSubmit");btn.disabled=true;suppressAuthRedirect=true;
   try{
     const identity=$("email").value.trim(),password=$("password").value;
     if(!identity||!password)throw new Error("Enter your login details.");
@@ -83,7 +83,7 @@ async function handleAuth(e){
       currentUser=data.user;await enterWorkspace(data.user);
     }
   }catch(error){toast(error.message||"Authentication failed. Please try again.",true)}
-  finally{btn.disabled=false}
+  finally{btn.disabled=false;suppressAuthRedirect=false}
 }
 async function signOut(){const {error}=await db.auth.signOut();if(error){toast(error.message,true);return}currentUser=null;profile=null;window.location.reload()}
 $("authForm").addEventListener("submit",handleAuth);
@@ -129,7 +129,7 @@ else{
   }).catch(error=>{showAuth();toast(error.message||"Could not restore your session.",true)});
   db.auth.onAuthStateChange((event,session)=>{
     if(event==="PASSWORD_RECOVERY"){$("recoveryModal").classList.remove("hidden");return}
-    if(session?.user){currentUser=session.user;if(event==="SIGNED_IN"&&!profile)queueMicrotask(()=>enterWorkspace(session.user))}
+    if(session?.user){currentUser=session.user;if(event==="SIGNED_IN"&&!profile&&!suppressAuthRedirect)queueMicrotask(()=>enterWorkspace(session.user))}
     else if(event==="SIGNED_OUT"){currentUser=null;profile=null;showAuth()}
   });
 }
