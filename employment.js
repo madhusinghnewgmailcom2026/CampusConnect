@@ -22,7 +22,8 @@
     employercertificates: ["employer", "Certificate Management"],
     marketplaceadmin: ["admin", "Marketplace Review"],
     recruitmentadmin: ["admin", "Manage Recruitment"],
-    portalresourcesadmin: ["admin", "Manage Student Resources"]
+    portalresourcesadmin: ["admin", "Manage Student Resources"],
+    certificatesadmin: ["admin", "Certificate Oversight"]
   };
   let activeView = "marketplace";
   let employerProfile = null;
@@ -351,8 +352,10 @@
           '</div>' : '') +
         '</div></div>';
     }).join("");
+    const walletHtml=(certificates||[]).map(cert=>'<article class="cc-row"><div><span class="cc-muted">'+safe(certificateTypeLabel(cert.certificate_type))+' · '+safe((cert.status||"active").toUpperCase())+'</span><h3>'+safe(cert.work_title)+'</h3><p>Issued by: <b>'+safe(cert.employer_name)+'</b></p><p>Certificate ID: <b>'+safe(cert.certificate_code)+'</b></p><p class="cc-muted">Issued: '+safe(certificateDateLabel(cert.created_at))+'</p><div class="cc-actions"><button class="btn btn-primary btn-small" data-cc-certificate="'+cert.id+'">View / Print PDF</button><a class="btn btn-quiet btn-small" href="'+safe(certificateVerificationUrl(cert.certificate_code))+'" target="_blank" rel="noopener noreferrer">Verify / Share</a></div></div></article>').join("");
     host.innerHTML = panel('<h3>My Applications</h3>' + (applicationHtml || msg("You have not applied to any jobs yet."))) +
-      panel('<h3>My Work & Experience History</h3><p class="cc-muted">Completed assignments and certificates are saved here for your resume.</p>' + (assignmentHtml || msg("No work has been assigned to you yet.")));
+      panel('<h3>My Work & Experience History</h3><p class="cc-muted">Completed assignments and certificates are saved here for your resume.</p>' + (assignmentHtml || msg("No work has been assigned to you yet."))) +
+      panel('<h3>My Certificate Wallet</h3><p class="cc-muted">All certificates issued to you by employers appear here. Download, print or share their verification link.</p>'+(walletHtml||msg("No certificates issued yet.")));
   }
 
   async function submitWork(id) {
@@ -373,22 +376,24 @@
     ]);
     const job = assignment?.employment_jobs || {};
     const issuerName = issuerProfile?.business_name || cert.employer_name || "Issuing Organisation";
-    const signatoryName = issuerProfile?.signatory_name || issuerName;
-    const signatoryDesignation = issuerProfile?.signatory_designation || "Authorised Signatory";
+    const signatoryName = cert.signatory_name || issuerProfile?.signatory_name || issuerName;
+    const signatoryDesignation = cert.signatory_designation || issuerProfile?.signatory_designation || "Authorised Signatory";
     const logoUrl = typeof issuerProfile?.logo_url === "string" && /^https:\/\//i.test(issuerProfile.logo_url.trim()) ? issuerProfile.logo_url.trim() : "";
-    const type = job.job_type || "project";
-    const certificateTitle = type === "internship" ? "CERTIFICATE OF INTERNSHIP" :
-      type === "part_time" ? "CERTIFICATE OF WORK EXPERIENCE" :
-      type === "remote_task" ? "CERTIFICATE OF PROJECT COMPLETION" : "CERTIFICATE OF WORK COMPLETION";
-    const achievement = type === "internship" ? "has successfully completed the internship programme in" :
-      type === "part_time" ? "has successfully completed the assigned professional work in" :
-      "has successfully completed the project / work assignment titled";
-    const completedDate = cert.completed_at ? new Date(cert.completed_at).toLocaleDateString("en-IN", {day:"2-digit",month:"long",year:"numeric"}) : "Not specified";
+    const type = cert.certificate_type || (job.job_type === "internship" ? "internship" : job.job_type === "part_time" ? "work_experience" : "project_completion");
+    const certificateTitle = "CERTIFICATE OF " + certificateTypeLabel(type).toUpperCase();
+    const achievement = type === "internship" ? "has successfully completed the internship programme titled" :
+      type === "work_experience" ? "has successfully completed the professional work engagement titled" :
+      type === "training_completion" ? "has successfully completed the training programme titled" :
+      type === "achievement" ? "is hereby recognised for the achievement titled" :
+      type === "participation" ? "has successfully participated in the programme titled" :
+      "has successfully completed the project titled";
+    const completedDate = cert.end_date ? new Date(cert.end_date+"T12:00:00").toLocaleDateString("en-IN", {day:"2-digit",month:"long",year:"numeric"}) : cert.completed_at ? new Date(cert.completed_at).toLocaleDateString("en-IN", {day:"2-digit",month:"long",year:"numeric"}) : "Not specified";
     const issuedDate = cert.created_at ? new Date(cert.created_at).toLocaleDateString("en-IN", {day:"2-digit",month:"long",year:"numeric"}) : completedDate;
-    const skills = Array.isArray(job.skills_required) ? job.skills_required.filter(Boolean).slice(0,8) : [];
+    const skills = Array.isArray(cert.skills) && cert.skills.length ? cert.skills.filter(Boolean).slice(0,8) : (Array.isArray(job.skills_required) ? job.skills_required.filter(Boolean).slice(0,8) : []);
     const skillMarkup = skills.length ? '<div class="skills"><span class="small-label">KEY SKILLS / AREAS</span><p>' + skills.map(s => '<span class="skill">' + safe(s) + '</span>').join("") + '</p></div>' : "";
     const verificationUrl = "https://madhusinghnewgmailcom2026.github.io/CampusConnect/verify-certificate.html?code=" + encodeURIComponent(cert.certificate_code);
-    const category = job.category ? '<p class="category">' + safe(job.category) + (job.work_mode ? ' · ' + safe(job.work_mode) : '') + '</p>' : "";
+    const category = cert.description ? '<p class="category">' + safe(cert.description) + '</p>' : (job.category ? '<p class="category">' + safe(job.category) + (job.work_mode ? ' · ' + safe(job.work_mode) : '') + '</p>' : "");
+    if(cert.status==="revoked"){toast("This certificate has been revoked and is not valid.",true);return;}
     const w = window.open("", "_blank");
     if (!w) { toast("Allow pop-ups to view or print the certificate.", true); return; }
     w.document.write('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + safe(certificateTitle) + '</title><style>' +
@@ -483,65 +488,91 @@
     host.prepend(wrap);
   }
 
+  const certificateTypes = {
+    internship: "Internship Completion",
+    work_experience: "Work Experience",
+    project_completion: "Project Completion",
+    training_completion: "Training Completion",
+    achievement: "Achievement",
+    participation: "Participation"
+  };
+  function certificateTypeLabel(type) { return certificateTypes[type] || "Professional Certificate"; }
+
   async function loadEmployerCertificates() {
     const host = $("employercertificatesContent");
     if (!host || profile?.role !== "employer" || !currentUser?.id) return;
-    host.innerHTML = msg("Loading your issued certificates…");
-    const { data, error } = await db.from("employment_certificates")
-      .select("*,employment_assignments(job_id,employment_jobs(title,job_type,category,work_mode))")
-      .eq("employer_id", currentUser.id)
-      .order("completed_at", { ascending: false })
-      .limit(500);
-    if (error) {
-      host.innerHTML = panel("<h3>Unable to load certificates</h3>" + msg(error.message));
-      return;
-    }
-    const certificates = data || [];
-    const thisYear = new Date().getFullYear();
-    const yearStart = new Date(thisYear, 0, 1).toISOString();
-    const [{ count: totalIssued, error: totalCountError }, { count: issuedThisYearCount, error: yearCountError }] = await Promise.all([
-      db.from("employment_certificates").select("id", { count: "exact", head: true }).eq("employer_id", currentUser.id),
-      db.from("employment_certificates").select("id", { count: "exact", head: true }).eq("employer_id", currentUser.id).gte("completed_at", yearStart)
+    host.innerHTML = msg("Loading certificate centre…");
+    const [{data: certificates,error}, {data: links,error: linksError}] = await Promise.all([
+      db.from("employment_certificates").select("*").eq("employer_id",currentUser.id).order("created_at",{ascending:false}).limit(500),
+      db.from("employment_assignments").select("student_id").eq("employer_id",currentUser.id)
     ]);
-    if (totalCountError || yearCountError) {
-      host.innerHTML = panel(msg((totalCountError || yearCountError).message));
-      return;
+    if(error || linksError){host.innerHTML=panel(msg((error||linksError).message));return;}
+    const studentIds=[...new Set((links||[]).map(x=>x.student_id).filter(Boolean))];
+    let students=[];
+    if(studentIds.length){
+      const result=await db.from("profiles").select("id,full_name").in("id",studentIds);
+      if(result.error){host.innerHTML=panel(msg(result.error.message));return;}
+      students=result.data||[];
     }
-    const count = totalIssued || 0;
-    const issuedThisYear = issuedThisYearCount || 0;
-    const typeLabels = {internship:"Internship",part_time:"Work Experience",remote_task:"Project Completion",project:"Work Completion"};
-    const typeCounts = {};
-    certificates.forEach(cert => {
-      const jobType = cert.employment_assignments?.employment_jobs?.job_type || "other";
-      const label = typeLabels[jobType] || "Other";
-      typeCounts[label] = (typeCounts[label] || 0) + 1;
-    });
-    const typeOptions = Object.keys(typeCounts).sort().map(label => '<option value="' + safe(label) + '">' + safe(label) + ' (' + typeCounts[label] + ')</option>').join("");
-    const typeSummary = Object.entries(typeCounts).sort((a,b) => b[1]-a[1]).map(([label,total]) => '<article class="stat-card"><span>' + safe(label) + '</span><strong>' + total + '</strong><small class="muted">Issued</small></article>').join("");
-    const rows = certificates.map(cert => {
-      const job = cert.employment_assignments?.employment_jobs || {};
-      const type = typeLabels[job.job_type] || "Work Certificate";
-      return '<article class="cc-row cc-employer-certificate-row" data-certificate-search="' +
-        safe([cert.student_name,cert.certificate_code,cert.work_title,job.title,type].join(" ").toLowerCase()) +
-        '"><div style="min-width:0;flex:1"><span class="cc-muted">' + safe(type.toUpperCase()) + '</span><h3>' +
-        safe(cert.work_title || job.title || "Completed Work") + '</h3><p>Student: <b>' + safe(cert.student_name || "Student") +
-        '</b></p><p>Certificate ID: <b>' + safe(cert.certificate_code) + '</b></p><p class="cc-muted">Completed / Issued: ' +
-        safe(certificateDateLabel(cert.completed_at || cert.created_at)) + '</p><p class="cc-muted">Issuing organisation: ' +
-        safe(cert.employer_name || employerProfile?.business_name || "Your organisation") + '</p><div class="cc-actions">' +
-        '<button class="btn btn-primary btn-small" type="button" data-cc-certificate="' + cert.id + '">Preview / Print</button>' +
-        '<a class="btn btn-quiet btn-small" href="' + safe(certificateVerificationUrl(cert.certificate_code)) +
-        '" target="_blank" rel="noopener noreferrer">Verify Online</a></div></div></article>';
+    const studentOptions=students.map(st=>'<option value="'+safe(st.id)+'">'+safe(st.full_name||"Student")+'</option>').join("");
+    const rows=(certificates||[]).map(cert=>{
+      const type=certificateTypeLabel(cert.certificate_type);
+      return '<article class="cc-row cc-employer-certificate-row" data-certificate-search="'+safe([cert.student_name,cert.certificate_code,cert.work_title,type].join(" ").toLowerCase())+'"><div style="min-width:0;flex:1"><span class="cc-muted">'+safe(type.toUpperCase())+' · '+safe((cert.status||"active").toUpperCase())+'</span><h3>'+safe(cert.work_title)+'</h3><p>Student: <b>'+safe(cert.student_name)+'</b></p><p>Certificate ID: <b>'+safe(cert.certificate_code)+'</b></p><p class="cc-muted">Issued: '+safe(certificateDateLabel(cert.created_at))+'</p><div class="cc-actions"><button class="btn btn-primary btn-small" type="button" data-cc-certificate="'+cert.id+'">Preview / Print</button><a class="btn btn-quiet btn-small" href="'+safe(certificateVerificationUrl(cert.certificate_code))+'" target="_blank" rel="noopener noreferrer">Verify Online</a>'+(cert.status!=="revoked"?'<button class="btn btn-quiet btn-small" type="button" data-cc-revoke-certificate="'+cert.id+'">Revoke</button>':'')+'</div></div></article>';
     }).join("");
-    host.innerHTML = panel('<div class="cc-certificate-management-head"><div><h3>Certificate Issuance History</h3><p class="cc-muted">A read-only record of certificates issued for work completed through your organisation.</p></div><strong>' +
-      count + ' total · ' + issuedThisYear + ' this year</strong></div>' +
-      '<div class="stats-grid"><article class="stat-card"><span>Total issued</span><strong>' + count + '</strong><small class="muted">All-time records</small></article><article class="stat-card"><span>Issued in ' + thisYear + '</span><strong>' + issuedThisYear + '</strong><small class="muted">Based on completion date</small></article>' + typeSummary + '</div><p class="cc-muted">Type breakdown below is based on the latest ' + certificates.length + ' history records.</p>' +
-      '<label for="ccEmployerCertificateSearch">Search certificates</label><input id="ccEmployerCertificateSearch" type="search" placeholder="Search student, Certificate ID or work title" autocomplete="off">' +
-      '<label for="ccEmployerCertificateType">Filter by certificate type</label><select id="ccEmployerCertificateType"><option value="">All certificate types</option>' + typeOptions + '</select>' +
-      '<div id="ccEmployerCertificateRows">' + (rows || msg("No certificates have been issued by your organisation yet. Certificates appear here automatically after completed work is approved.")) +
-      '</div><p id="ccEmployerCertificateEmpty" class="cc-muted" hidden>No matching certificates found.</p>');
+    host.innerHTML=panel('<h3>Issue a Professional Certificate</h3><p class="cc-muted">Issue a certificate only for a student who has worked with your verified organisation. The certificate is issued by your organisation; CampusConnect provides its online verification record.</p>'+
+      (students.length?'<form id="ccIssueCertificateForm" class="cc-form"><label for="ccCertStudent">Student</label><select id="ccCertStudent" required><option value="">Select a student</option>'+studentOptions+'</select><label for="ccCertType">Certificate type</label><select id="ccCertType" required>'+Object.entries(certificateTypes).map(([k,v])=>'<option value="'+k+'">'+safe(v)+'</option>').join("")+'</select><label for="ccCertTitle">Programme / work / achievement title</label><input id="ccCertTitle" required minlength="3" maxlength="160" placeholder="e.g. Frontend Development Training"><label for="ccCertDescription">Certificate description</label><textarea id="ccCertDescription" maxlength="1500" rows="3" placeholder="Describe the work, training, achievement or participation"></textarea><label for="ccCertSkills">Skills / areas covered (comma separated)</label><input id="ccCertSkills" maxlength="500" placeholder="HTML, CSS, JavaScript"><div class="cc-form-grid"><div><label for="ccCertStart">Start date (optional)</label><input id="ccCertStart" type="date"></div><div><label for="ccCertEnd">Completion date</label><input id="ccCertEnd" type="date" required></div></div><button class="btn btn-primary" type="submit">Issue Certificate</button></form>':'<p class="cc-muted">No students are linked to your organisation yet. Accept an applicant and create a work assignment first.</p>')+
+      '<h3>Certificate Issuance History</h3><div class="cc-certificate-management-head"><strong>'+(certificates||[]).length+' certificates issued</strong><span class="cc-muted">Unique IDs · online verification</span></div>'+
+      '<label for="ccEmployerCertificateSearch">Search certificates</label><input id="ccEmployerCertificateSearch" type="search" placeholder="Search student, Certificate ID or title" autocomplete="off"><div id="ccEmployerCertificateRows">'+(rows||msg("No certificates issued yet."))+'</div><p id="ccEmployerCertificateEmpty" class="cc-muted" hidden>No matching certificates found.</p>');
+    $("ccIssueCertificateForm")?.addEventListener("submit",issueProfessionalCertificate);
   }
 
-  async function loadEmployerBilling() {
+  async function issueProfessionalCertificate(event){
+    event.preventDefault();
+    if(profile?.role!=="employer"||!currentUser?.id){toast("Employer login required.",true);return;}
+    if(!employerProfile||employerProfile.verification_status!=="verified"){toast("Only verified employers can issue certificates.",true);return;}
+    const studentId=$("ccCertStudent")?.value, type=$("ccCertType")?.value, title=$("ccCertTitle")?.value.trim();
+    const endDate=$("ccCertEnd")?.value, startDate=$("ccCertStart")?.value||null;
+    if(!studentId||!certificateTypes[type]||!title||!endDate){toast("Complete all required certificate fields.",true);return;}
+    if(startDate&&endDate<startDate){toast("Completion date cannot be earlier than start date.",true);return;}
+    const {data:student,error:studentError}=await db.from("profiles").select("id,full_name").eq("id",studentId).single();
+    if(studentError||!student){toast(studentError?.message||"Student record not found.",true);return;}
+    const {data:issuer,error:issuerError}=await db.from("employer_profiles").select("business_name,signatory_name,signatory_designation").eq("user_id",currentUser.id).single();
+    if(issuerError||!issuer){toast(issuerError?.message||"Employer profile not found.",true);return;}
+    const bytes=new Uint8Array(6);crypto.getRandomValues(bytes);
+    const code="CCW-"+Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("").toUpperCase();
+    const row={assignment_id:null,certificate_code:code,student_id:student.id,employer_id:currentUser.id,
+      student_name:student.full_name||"Student",employer_name:issuer.business_name||"Employer",work_title:title,
+      completed_at:new Date(endDate+"T12:00:00").toISOString(),certificate_type:type,
+      description:$("ccCertDescription")?.value.trim()||null,
+      skills:($("ccCertSkills")?.value||"").split(",").map(x=>x.trim()).filter(Boolean).slice(0,12),
+      start_date:startDate,end_date:endDate,status:"active",issued_by:currentUser.id,
+      signatory_name:issuer.signatory_name||null,signatory_designation:issuer.signatory_designation||null};
+    const {error}=await db.from("employment_certificates").insert(row);
+    if(error){toast("Certificate could not be issued: "+error.message,true);return;}
+    toast("Professional certificate issued successfully.");loadEmployerCertificates();
+  }
+
+  async function revokeEmploymentCertificate(id){
+    if(!["employer","admin"].includes(profile?.role))return;
+    const reason=prompt("Enter a short reason for revoking this certificate:");
+    if(reason===null)return;
+    if(!reason.trim()){toast("A revocation reason is required.",true);return;}
+    const {error}=await db.from("employment_certificates").update({status:"revoked",revoked_at:new Date().toISOString(),revocation_reason:reason.trim().slice(0,500)}).eq("id",id);
+    if(error){toast("Could not revoke certificate: "+error.message,true);return;}
+    toast("Certificate revoked. Online verification will show its revoked status.");
+    if(profile.role==="admin")loadAdminCertificates();else loadEmployerCertificates();
+  }
+
+  async function loadAdminCertificates(){
+    const host=$("certificatesadminContent");if(!host||profile?.role!=="admin")return;
+    host.innerHTML=msg("Loading certificate records…");
+    const {data,error}=await db.from("employment_certificates").select("*").order("created_at",{ascending:false}).limit(1000);
+    if(error){host.innerHTML=panel(msg(error.message));return;}
+    const rows=(data||[]).map(c=>'<article class="cc-row"><div><span class="cc-muted">'+safe(certificateTypeLabel(c.certificate_type))+' · '+safe((c.status||"active").toUpperCase())+'</span><h3>'+safe(c.work_title)+'</h3><p>Student: <b>'+safe(c.student_name)+'</b> · Issuer: '+safe(c.employer_name)+'</p><p>Certificate ID: <b>'+safe(c.certificate_code)+'</b></p><div class="cc-actions"><a class="btn btn-quiet btn-small" href="'+safe(certificateVerificationUrl(c.certificate_code))+'" target="_blank" rel="noopener noreferrer">Verify</a>'+(c.status!=="revoked"?'<button class="btn btn-quiet btn-small" data-cc-revoke-certificate="'+c.id+'">Revoke</button>':'')+'</div></div></article>').join("");
+    host.innerHTML=panel('<h3>Certificate Oversight</h3><p class="cc-muted">Review certificates issued by employers. Revocation is recorded and visible on public verification.</p><div class="stats-grid"><article class="stat-card"><span>Total records</span><strong>'+(data||[]).length+'</strong></article><article class="stat-card"><span>Active</span><strong>'+(data||[]).filter(c=>c.status!=="revoked").length+'</strong></article><article class="stat-card"><span>Revoked</span><strong>'+(data||[]).filter(c=>c.status==="revoked").length+'</strong></article></div>'+(rows||msg("No certificate records yet.")));
+  }
+
+    async function loadEmployerBilling() {
     const host = $("employerbillingContent");
     host.innerHTML = msg("Loading invoice records…");
     const { data, error } = await db.from("employer_invoices").select("*").eq("employer_id", currentUser.id).order("issued_at", { ascending: false }).limit(100);
@@ -1386,6 +1417,8 @@
     if (activeView === "employerapplicants") loadEmployerApplicants();
     if (activeView === "employercertificates") loadEmployerCertificates();
     if (activeView === "marketplaceadmin") loadAdminReview();
+    if (activeView === "certificatesadmin") loadAdminCertificates();
+    if (activeView === "certificatesadmin") loadAdminCertificates();
   });
   function filterEmployerCertificateRows() {
     const query = ($("ccEmployerCertificateSearch")?.value || "").trim().toLowerCase();
@@ -1447,6 +1480,8 @@
     if (submit) { submitWork(submit.dataset.ccSubmitWork); return; }
     const certificate = event.target.closest("[data-cc-certificate]");
     if (certificate) { openEmploymentCertificate(certificate.dataset.ccCertificate); return; }
+    const revokeCertificate = event.target.closest("[data-cc-revoke-certificate]");
+    if (revokeCertificate) { revokeEmploymentCertificate(revokeCertificate.dataset.ccRevokeCertificate); return; }
     const refreshCertificate = event.target.closest("[data-cc-refresh-cert]");
     if (refreshCertificate) {
       if (refreshCertificate.dataset.ccRefreshCert === "student") loadMyWork();
