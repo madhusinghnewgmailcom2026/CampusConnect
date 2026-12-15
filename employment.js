@@ -22,13 +22,25 @@
     employercertificates: ["employer", "Certificate Management"],
     marketplaceadmin: ["admin", "Marketplace Review"],
     recruitmentadmin: ["admin", "Manage Recruitment"],
-    portalresourcesadmin: ["admin", "Manage Jobseeker Resources"],
+    portalresourcesadmin: ["admin", "PDF Forms & Resource Manager"],
     certificatesadmin: ["admin", "Certificate Oversight"]
   };
   let activeView = "marketplace";
   let employerProfile = null;
 
   const safe = (value) => typeof esc === "function" ? esc(value ?? "") : String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const PORTAL_PDF_BUCKET = "campusconnect-uploads";
+  const PORTAL_PDF_PREFIX = "storage:";
+  async function resourceDocumentHref(value) {
+    if (!value) return "";
+    const raw = String(value);
+    if (raw.startsWith(PORTAL_PDF_PREFIX)) {
+      const {data,error} = await db.storage.from(PORTAL_PDF_BUCKET).createSignedUrl(raw.slice(PORTAL_PDF_PREFIX.length),3600);
+      if (error) { console.warn("Portal PDF link could not be created:",error.message); return ""; }
+      return data?.signedUrl || "";
+    }
+    return safeExternalUrl(raw) || "";
+  }
   const hindiMode = () => window.CampusConnectLanguage?.get?.() === "hi";
   const localized = (notice, field) => hindiMode() && notice[field + "_hi"] ? notice[field + "_hi"] : (notice[field] || "");
   const money = (value) => "₹" + Number(value || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 });
@@ -993,7 +1005,7 @@
       '<article class="stat-card"><span>Expired</span><strong>'+counts.expired+'</strong></article></div><div class="cc-resource-category-summary">' +
       categoryCounts.map(c=>'<span class="cc-resource-category-count"><b>'+safe(c.count)+'</b> '+safe(c.label)+'</span>').join("") +
       '</div></div>' +
-      '<div class="cc-panel"><h3>Publish a student update</h3><p class="cc-muted">Add verified information and link directly to the official organisation website. Save as draft until it is checked.</p><form id="ccResourceForm" class="cc-resource-form"><input type="hidden" id="ccResourceId"><label>Category<select id="ccResourceCategory" required>'+Object.entries(resourceCategories).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join("")+'</select></label><label>Title<input id="ccResourceTitle" maxlength="220" required placeholder="Official notice title"></label><label>Organisation<input id="ccResourceOrg" maxlength="180" placeholder="Department / University / Board"></label><label>Short summary<textarea id="ccResourceSummary" maxlength="1200" rows="2" placeholder="Brief student-friendly summary"></textarea></label><label>Full details<textarea id="ccResourceDetails" maxlength="8000" rows="4" placeholder="Important details, instructions and steps"></textarea></label><label>Eligibility<input id="ccResourceEligibility" maxlength="1200" placeholder="Eligibility / qualification"></label><div class="cc-resource-date-row"><label>Start date<input id="ccResourceStart" type="date"></label><label>Last date<input id="ccResourceLast" type="date"></label></div><label>Official website URL<input id="ccResourceOfficial" type="url" placeholder="https://..."></label><label>Document / PDF URL<input id="ccResourceDocument" type="url" placeholder="https://..."></label><label>Language<select id="ccResourceLanguage"><option value="both">Hindi + English</option><option value="hindi">Hindi</option><option value="english">English</option></select></label><label>Publish status<select id="ccResourceStatus"><option value="draft">Save as draft</option><option value="published">Publish now</option><option value="closed">Closed</option></select></label><div class="cc-resource-actions"><button class="btn btn-primary" type="submit">Save update</button><button class="btn btn-light" type="button" data-resource-reset>Clear form</button></div></form></div>' +
+      '<div class="cc-panel"><h3>Publish a student update</h3><p class="cc-muted">Add verified information and link directly to the official organisation website. Save as draft until it is checked.</p><form id="ccResourceForm" class="cc-resource-form"><input type="hidden" id="ccResourceId"><label>Category<select id="ccResourceCategory" required>'+Object.entries(resourceCategories).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join("")+'</select></label><label>Title<input id="ccResourceTitle" maxlength="220" required placeholder="Official notice title"></label><label>Organisation<input id="ccResourceOrg" maxlength="180" placeholder="Department / University / Board"></label><label>Short summary<textarea id="ccResourceSummary" maxlength="1200" rows="2" placeholder="Brief student-friendly summary"></textarea></label><label>Full details<textarea id="ccResourceDetails" maxlength="8000" rows="4" placeholder="Important details, instructions and steps"></textarea></label><label>Eligibility<input id="ccResourceEligibility" maxlength="1200" placeholder="Eligibility / qualification"></label><div class="cc-resource-date-row"><label>Start date<input id="ccResourceStart" type="date"></label><label>Last date<input id="ccResourceLast" type="date"></label></div><label>Official website URL<input id="ccResourceOfficial" type="url" placeholder="https://..."></label><label>Upload PDF file<input id="ccResourcePdfFile" type="file" accept="application/pdf,.pdf"><small class="cc-muted">PDF only · Maximum 50 MB.</small><span id="ccResourcePdfStatus" class="cc-muted" aria-live="polite">No PDF selected.</span></label><label>External PDF URL (optional)<input id="ccResourceDocument" type="url" placeholder="https://..."></label><label>Language<select id="ccResourceLanguage"><option value="both">Hindi + English</option><option value="hindi">Hindi</option><option value="english">English</option></select></label><label>Publish status<select id="ccResourceStatus"><option value="draft">Save as draft</option><option value="published">Publish now</option><option value="closed">Closed</option></select></label><div class="cc-resource-actions"><button class="btn btn-primary" type="submit">Save update</button><button class="btn btn-light" type="button" data-resource-reset>Clear form</button></div></form></div>' +
       '<div class="cc-panel"><h3>Manage published and saved updates</h3><div class="cc-resource-admin-filters"><input id="ccResourceAdminSearch" type="search" placeholder="Search title, organisation or details"><select id="ccResourceAdminCategory"><option value="">All categories</option>'+Object.entries(resourceCategories).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join("")+'</select><select id="ccResourceAdminStatus"><option value="">All statuses</option><option value="published">Published & active</option><option value="draft">Draft</option><option value="closed">Closed</option><option value="expired">Expired</option></select></div><p class="cc-muted" id="ccResourceAdminCount" aria-live="polite"></p><div id="ccResourceAdminRows">'+(rows.map(r=>'<div class="cc-resource-admin-row" data-resource-admin-row data-category="'+safe(r.category)+'" data-status="'+safe(r.status)+'" data-expired="'+(expired(r)?"yes":"no")+'" data-search="'+safe([r.title,r.organization,r.summary,r.details,r.eligibility].join(" "))+'"><div><b>'+safe(r.title)+'</b><p class="cc-muted">'+safe(resourceCategories[r.category]||r.category)+' · '+safe(r.organization||"")+' · '+statusLabel(r)+'</p><p class="cc-muted">Start: '+safe(resourceDate(r.start_date))+' · Last date: '+safe(resourceDate(r.last_date))+' · Language: '+safe(r.language||"both")+'</p></div><div class="cc-resource-actions"><button class="btn btn-light btn-small" type="button" data-resource-edit="'+r.id+'">Edit</button>'+(r.status!=="published"?'<button class="btn btn-primary btn-small" type="button" data-resource-status="published" data-resource-id="'+r.id+'">Publish</button>':'<button class="btn btn-light btn-small" type="button" data-resource-status="draft" data-resource-id="'+r.id+'">Unpublish</button>')+(r.status!=="closed"?'<button class="btn btn-light btn-small" type="button" data-resource-status="closed" data-resource-id="'+r.id+'">Close</button>':'')+'<button class="btn btn-light btn-small" type="button" data-resource-delete="'+r.id+'">Delete</button></div></div>').join("")||msg("No student resources have been added yet."))+'</div></div>';
     window.__ccPortalResourceRows = rows;
     const filterRows = () => {
@@ -1016,6 +1028,7 @@
 
   function resetPortalResourceForm() {
     $("ccResourceForm")?.reset();
+    if ($("ccResourcePdfStatus")) $("ccResourcePdfStatus").textContent = "No PDF selected.";
     if ($("ccResourceId")) $("ccResourceId").value = "";
     if ($("ccResourceStatus")) $("ccResourceStatus").value = "draft";
   }
@@ -1026,7 +1039,12 @@
     const id = $("ccResourceId").value;
     const officialUrl = $("ccResourceOfficial").value.trim();
     const documentUrl = $("ccResourceDocument").value.trim();
+    const selectedFile = $("ccResourcePdfFile")?.files?.[0] || null;
     if ((officialUrl && !safeExternalUrl(officialUrl)) || (documentUrl && !safeExternalUrl(documentUrl))) { toast("Use a valid http or https URL for official links.",true); return; }
+    if (selectedFile) {
+      if (selectedFile.size > 50 * 1024 * 1024 || !/\.pdf$/i.test(selectedFile.name)) { toast("Choose a PDF file no larger than 50 MB.",true); return; }
+      if (await selectedFile.slice(0,5).text() !== "%PDF-") { toast("The selected file is not a valid PDF.",true); return; }
+    }
     const status = $("ccResourceStatus").value;
     const startDate = $("ccResourceStart").value;
     const lastDate = $("ccResourceLast").value;
@@ -1037,11 +1055,27 @@
       organization:$("ccResourceOrg").value.trim(), summary:$("ccResourceSummary").value.trim(),
       details:$("ccResourceDetails").value.trim(), eligibility:$("ccResourceEligibility").value.trim(),
       start_date:$("ccResourceStart").value||null, last_date:$("ccResourceLast").value||null,
-      official_url:officialUrl||null, document_url:documentUrl||null,
+      official_url:officialUrl||null,
       language:$("ccResourceLanguage").value, status, updated_at:new Date().toISOString()
     };
+    const previous = (window.__ccPortalResourceRows||[]).find(row=>row.id===id);
+    let uploadedPath = null;
+    if (selectedFile) {
+      const cleanName = selectedFile.name.replace(/[^A-Za-z0-9._-]+/g,"-").slice(-100) || "document.pdf";
+      uploadedPath = "portal-pdfs/" + crypto.randomUUID() + "-" + cleanName;
+      const {error:uploadError} = await db.storage.from(PORTAL_PDF_BUCKET).upload(uploadedPath,selectedFile,{contentType:"application/pdf",cacheControl:"3600",upsert:false});
+      if (uploadError) { toast("PDF upload failed: "+uploadError.message,true); return; }
+      payload.document_url = PORTAL_PDF_PREFIX + uploadedPath;
+    } else {
+      payload.document_url = documentUrl || previous?.document_url || null;
+    }
     const result = id ? await db.from("student_portal_resources").update(payload).eq("id",id) : await db.from("student_portal_resources").insert(payload);
-    if (result.error) { toast(result.error.message,true); return; }
+    if (result.error) {
+      if (uploadedPath) await db.storage.from(PORTAL_PDF_BUCKET).remove([uploadedPath]);
+      toast(result.error.message,true); return;
+    }
+    const previousPath = previous?.document_url?.startsWith(PORTAL_PDF_PREFIX) ? previous.document_url.slice(PORTAL_PDF_PREFIX.length) : null;
+    if (uploadedPath && previousPath) await db.storage.from(PORTAL_PDF_BUCKET).remove([previousPath]);
     toast(id?"Jobseeker update saved.":"Jobseeker update added.");
     resetPortalResourceForm();
     loadPortalResourcesAdmin();
@@ -1056,8 +1090,10 @@
 
   async function deletePortalResource(id) {
     if (!confirm("Delete this student resource permanently?")) return;
+    const previous = (window.__ccPortalResourceRows||[]).find(row=>row.id===id);
     const {error} = await db.from("student_portal_resources").delete().eq("id",id);
     if (error) { toast(error.message,true); return; }
+    if (previous?.document_url?.startsWith(PORTAL_PDF_PREFIX)) await db.storage.from(PORTAL_PDF_BUCKET).remove([previous.document_url.slice(PORTAL_PDF_PREFIX.length)]);
     toast("Jobseeker resource deleted.");
     loadPortalResourcesAdmin();
   }
@@ -1069,7 +1105,10 @@
     $("ccResourceOrg").value=r.organization||""; $("ccResourceSummary").value=r.summary||"";
     $("ccResourceDetails").value=r.details||""; $("ccResourceEligibility").value=r.eligibility||"";
     $("ccResourceStart").value=r.start_date||""; $("ccResourceLast").value=r.last_date||"";
-    $("ccResourceOfficial").value=r.official_url||""; $("ccResourceDocument").value=r.document_url||"";
+    $("ccResourceOfficial").value=r.official_url||"";
+    $("ccResourceDocument").value=r.document_url?.startsWith(PORTAL_PDF_PREFIX) ? "" : (r.document_url||"");
+    if ($("ccResourcePdfFile")) $("ccResourcePdfFile").value="";
+    if ($("ccResourcePdfStatus")) $("ccResourcePdfStatus").textContent = r.document_url?.startsWith(PORTAL_PDF_PREFIX) ? "Current PDF is attached. Select another PDF to replace it." : (r.document_url ? "External PDF link saved." : "No PDF attached.");
     $("ccResourceLanguage").value=r.language||"both"; $("ccResourceStatus").value=r.status||"draft";
     $("ccResourceForm").scrollIntoView({behavior:"smooth",block:"start"});
   }
@@ -1524,6 +1563,12 @@
     if (event.target.matches("[data-recruit-select]")) updateRecruitSelectionSummary();
   });
   document.addEventListener("submit", (event) => { if (event.target.id === "ccResourceForm") savePortalResource(event); });
+  document.addEventListener("change", event => {
+    if (event.target.id === "ccResourcePdfFile") {
+      const file=event.target.files?.[0], status=$("ccResourcePdfStatus");
+      if(status) status.textContent=file ? file.name+" · "+(file.size/1024/1024).toFixed(2)+" MB selected." : "No PDF selected.";
+    }
+  });
   document.addEventListener("click", (event) => {
     if (event.target.id === "ccRecruitSelectAll") {
       document.querySelectorAll("[data-recruit-row]:not([hidden]) [data-recruit-select]").forEach(el => { el.checked = event.target.checked; });
