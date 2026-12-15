@@ -720,12 +720,18 @@
   const safeExternalUrl = value => { try { const u = new URL(String(value||"")); return ["https:","http:"].includes(u.protocol) ? u.href : ""; } catch { return ""; } };
 
   async function loadStudentPortalHome() {
+    // Prevent duplicate public-ready/workspace-ready calls from starting the same
+    // three large Supabase reads more than once. Reuse the rendered home briefly.
+    if (window.__ccPortalHomeLoading) return window.__ccPortalHomeLoading;
+    if (window.__ccPortalHomeLoadedAt && Date.now() - window.__ccPortalHomeLoadedAt < 45000 &&
+        $("ccPortalLatest")?.dataset.ccLoaded === "1") return;
+    window.__ccPortalHomeLoading = (async () => {
     const ids = ["ccPortalRecommended","ccPortalLatest","ccPortalStudentWork","ccPortalJobs","ccPortalEducation","ccPortalSchemes","ccPortalAdmitCards","ccPortalResults","ccPortalUpcoming","ccPortalForms","ccPortalCertificates","ccPortalQuickLinks","ccPortalLatestSchemes","ccPortalLatestJobs"];
     ids.forEach(id => { const el = $(id); if (el) el.innerHTML = '<p class="cc-portal-empty">Loading…</p>'; });
     const [jobsResult, resourcesResult, recruitmentResult] = await Promise.all([
-      db.from("employment_jobs").select("id,title,description,job_type,category,skills_required,work_mode,city,hours_per_week,compensation_amount,compensation_type,currency,application_deadline,status,created_at,updated_at").eq("status","published").order("created_at",{ascending:false}).limit(100),
-      db.from("student_portal_resources").select("id,category,title,organization,summary,details,eligibility,start_date,last_date,official_url,document_url,status,language,created_at,updated_at").eq("status","published").order("created_at",{ascending:false}).limit(200),
-      db.from("job_recruitment_notices").select("id,job_type,title,organization,description,eligibility,qualification,salary,vacancies,location,last_date,notification_url,apply_url,official_url,status,created_at,updated_at,application_mode,application_instructions,postal_address,title_hi,organization_hi,description_hi,eligibility_hi,qualification_hi,salary_hi,location_hi,application_instructions_hi,postal_address_hi").eq("status","published").order("created_at",{ascending:false}).limit(200)
+      db.from("employment_jobs").select("id,title,description,category,skills_required,work_mode,city,compensation_amount,compensation_type,currency,application_deadline,created_at").eq("status","published").order("created_at",{ascending:false}).limit(40),
+      db.from("student_portal_resources").select("id,category,title,organization,summary,eligibility,start_date,last_date,official_url,language,created_at,title_hi,organization_hi").eq("status","published").order("created_at",{ascending:false}).limit(80),
+      db.from("job_recruitment_notices").select("id,job_type,title,organization,description,eligibility,qualification,salary,vacancies,location,last_date,notification_url,apply_url,official_url,created_at,application_mode,application_instructions,postal_address,title_hi,organization_hi,description_hi,eligibility_hi,qualification_hi,salary_hi,location_hi,application_instructions_hi,postal_address_hi").eq("status","published").order("created_at",{ascending:false}).limit(60)
     ]);
     const jobs = jobsResult.error ? [] : (jobsResult.data || []);
     const resources = resourcesResult.error ? [] : (resourcesResult.data || []).filter(r => {
@@ -803,6 +809,15 @@
       const errors=[jobsResult.error,resourcesResult.error,recruitmentResult.error].filter(Boolean).map(e=>e.message);
       const latest=$( "ccPortalLatest");
       if(latest) latest.insertAdjacentHTML("afterbegin",'<p class="cc-portal-warning">Some sections could not be loaded: '+safe(errors.join(" · "))+'</p>');
+    }
+    const latestHost = $("ccPortalLatest");
+    if (latestHost) latestHost.dataset.ccLoaded = "1";
+    })();
+    try {
+      await window.__ccPortalHomeLoading;
+      window.__ccPortalHomeLoadedAt = Date.now();
+    } finally {
+      window.__ccPortalHomeLoading = null;
     }
   }
 
