@@ -122,7 +122,7 @@
     if (error) { host.innerHTML = panel("<h3>Employment database setup required</h3>" + msg(error.message)); return; }
     employerProfile = data;
     if (!data) {
-      host.innerHTML = panel('<h3>Create your business profile</h3><p class="cc-muted">Employer access is available only after Admin approval. Business details are reviewed before jobs can be posted.</p><form id="ccEmployerProfileForm" class="cc-form"><input id="ccBusinessName" required maxlength="160" placeholder="Business / organisation name"><input id="ccBusinessType" maxlength="100" placeholder="Business type"><input id="ccContactName" maxlength="100" placeholder="Contact person"><input id="ccContactPhone" maxlength="30" placeholder="Contact phone"><input id="ccBusinessWebsite" type="url" placeholder="Website (optional)"><input id="ccBusinessCity" maxlength="100" value="Bhopal" placeholder="City"><textarea id="ccBusinessDescription" maxlength="2000" placeholder="Brief business description"></textarea><button class="btn btn-primary">Submit for verification</button></form>');
+      host.innerHTML = panel('<h3>Create your business profile</h3><p class="cc-muted">Employer access is available only after Admin approval. Business details are reviewed before jobs can be posted.</p><form id="ccEmployerProfileForm" class="cc-form"><input id="ccBusinessName" required maxlength="160" placeholder="Business / organisation name"><input id="ccBusinessType" maxlength="100" placeholder="Business type"><input id="ccContactName" maxlength="100" placeholder="Contact person"><input id="ccContactPhone" maxlength="30" placeholder="Contact phone"><input id="ccBusinessWebsite" type="url" placeholder="Website (optional)"><input id="ccBusinessCity" maxlength="100" required placeholder="City"><textarea id="ccBusinessDescription" maxlength="2000" placeholder="Brief business description"></textarea><button class="btn btn-primary">Submit for verification</button></form>');
       $("ccEmployerProfileForm").addEventListener("submit", createEmployerProfile);
     } else if (data.verification_status !== "verified") {
       host.innerHTML = panel('<h3>' + safe(data.business_name) + '</h3><p>Verification status: <b>' + safe(data.verification_status) + '</b></p>' + msg("You can publish jobs after CampusConnect verifies your business profile."));
@@ -140,7 +140,7 @@
       contact_name: $("ccContactName").value.trim() || null,
       contact_phone: $("ccContactPhone").value.trim() || null,
       website: $("ccBusinessWebsite").value.trim() || null,
-      city: $("ccBusinessCity").value.trim() || "Bhopal",
+      city: $("ccBusinessCity").value.trim(),
       description: $("ccBusinessDescription").value.trim() || null,
       verification_status: "pending"
     };
@@ -205,11 +205,14 @@
       if (result.error) { host.innerHTML = panel(msg(result.error.message)); return; }
       submissions = result.data || [];
     }
+    const { data: students, error: studentError } = await db.rpc("employer_student_names");
+    if (studentError) { host.innerHTML = panel(msg(studentError.message)); return; }
+    const studentNames = Object.fromEntries((students || []).map(s => [s.student_id, s.full_name]));
     host.innerHTML = panel('<h3>Applications</h3>' + ((apps || []).map(a => {
       const job = jobs.find(j => j.id === a.job_id);
-      return '<div class="cc-row"><div><b>' + safe(job?.title || "Job") + '</b><p>Student: ' + safe(a.student_id.slice(0, 8)) + ' · ' + safe(a.status) + '</p><p>' + safe(a.cover_note || "No cover note") + '</p></div><div class="cc-actions"><button class="btn btn-quiet btn-small" data-cc-app-status="shortlisted" data-app="' + a.id + '">Shortlist</button><button class="btn btn-primary btn-small" data-cc-app-status="accepted" data-app="' + a.id + '">Accept</button><button class="btn btn-quiet btn-small" data-cc-app-status="declined" data-app="' + a.id + '">Decline</button></div></div>';
+      return '<div class="cc-row"><div><b>' + safe(job?.title || "Job") + '</b><p>Student: ' + safe(studentNames[a.student_id] || "Campus student") + ' · ' + safe(a.status) + '</p><p>' + safe(a.cover_note || "No cover note") + '</p></div><div class="cc-actions"><button class="btn btn-quiet btn-small" data-cc-app-status="shortlisted" data-app="' + a.id + '">Shortlist</button><button class="btn btn-primary btn-small" data-cc-app-status="accepted" data-app="' + a.id + '">Accept</button><button class="btn btn-quiet btn-small" data-cc-app-status="declined" data-app="' + a.id + '">Decline</button></div></div>';
     }).join("") || msg("No applications yet."))) +
-      panel('<h3>Work submitted for review</h3>' + (submissions.map(sub => '<div class="cc-row"><div><b>Submission ' + safe(sub.id.slice(0, 8)) + '</b><p>Student: ' + safe(sub.student_id.slice(0, 8)) + ' · ' + safe(sub.status) + '</p><p>' + safe(sub.message || "") + '</p><p>' + safe(sub.employer_feedback || "") + '</p></div><div class="cc-actions"><button class="btn btn-primary btn-small" data-cc-submission-review="approved" data-submission="' + sub.id + '" data-assignment="' + sub.assignment_id + '">Approve</button><button class="btn btn-quiet btn-small" data-cc-submission-review="revision_requested" data-submission="' + sub.id + '" data-assignment="' + sub.assignment_id + '">Request revision</button></div></div>').join("") || msg("No work submissions yet.")));
+      panel('<h3>Work submitted for review</h3>' + (submissions.map(sub => '<div class="cc-row"><div><b>Submission ' + safe(sub.id.slice(0, 8)) + '</b><p>Student: ' + safe(studentNames[sub.student_id] || "Campus student") + ' · ' + safe(sub.status) + '</p><p>' + safe(sub.message || "") + '</p><p>' + safe(sub.employer_feedback || "") + '</p></div><div class="cc-actions"><button class="btn btn-primary btn-small" data-cc-submission-review="approved" data-submission="' + sub.id + '" data-assignment="' + sub.assignment_id + '">Approve</button><button class="btn btn-quiet btn-small" data-cc-submission-review="revision_requested" data-submission="' + sub.id + '" data-assignment="' + sub.assignment_id + '">Request revision</button></div></div>').join("") || msg("No work submissions yet.")));
   }
 
   async function decideApplication(appId, status) {
