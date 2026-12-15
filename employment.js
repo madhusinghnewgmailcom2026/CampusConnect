@@ -371,7 +371,7 @@
     const { data: cert, error } = await db.from("employment_certificates").select("*").eq("id", id).single();
     if (error || !cert) { toast(error?.message || "Certificate not found.", true); return; }
     const [{ data: assignment }, { data: issuerProfile }] = await Promise.all([
-      db.from("employment_assignments").select("job_id,created_at,employment_jobs(title,job_type,category,work_mode,skills_required)").eq("id", cert.assignment_id).maybeSingle(),
+      cert.assignment_id ? db.from("employment_assignments").select("job_id,created_at,employment_jobs(title,job_type,category,work_mode,skills_required)").eq("id", cert.assignment_id).maybeSingle() : Promise.resolve({data:null,error:null}),
       db.from("employer_profiles").select("business_name,logo_url,signatory_name,signatory_designation").eq("user_id", cert.employer_id).maybeSingle()
     ]);
     const job = assignment?.employment_jobs || {};
@@ -529,15 +529,15 @@
   async function issueProfessionalCertificate(event){
     event.preventDefault();
     if(profile?.role!=="employer"||!currentUser?.id){toast("Employer login required.",true);return;}
-    if(!employerProfile||employerProfile.verification_status!=="verified"){toast("Only verified employers can issue certificates.",true);return;}
     const studentId=$("ccCertStudent")?.value, type=$("ccCertType")?.value, title=$("ccCertTitle")?.value.trim();
     const endDate=$("ccCertEnd")?.value, startDate=$("ccCertStart")?.value||null;
     if(!studentId||!certificateTypes[type]||!title||!endDate){toast("Complete all required certificate fields.",true);return;}
     if(startDate&&endDate<startDate){toast("Completion date cannot be earlier than start date.",true);return;}
     const {data:student,error:studentError}=await db.from("profiles").select("id,full_name").eq("id",studentId).single();
     if(studentError||!student){toast(studentError?.message||"Student record not found.",true);return;}
-    const {data:issuer,error:issuerError}=await db.from("employer_profiles").select("business_name,signatory_name,signatory_designation").eq("user_id",currentUser.id).single();
+    const {data:issuer,error:issuerError}=await db.from("employer_profiles").select("business_name,signatory_name,signatory_designation,verification_status").eq("user_id",currentUser.id).single();
     if(issuerError||!issuer){toast(issuerError?.message||"Employer profile not found.",true);return;}
+    if(issuer.verification_status!=="verified"){toast("Only verified employers can issue certificates.",true);return;}
     const bytes=new Uint8Array(6);crypto.getRandomValues(bytes);
     const code="CCW-"+Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("").toUpperCase();
     const row={assignment_id:null,certificate_code:code,student_id:student.id,employer_id:currentUser.id,
