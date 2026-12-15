@@ -61,9 +61,9 @@
   };
 
   function readStudentPreferences() {
-    try { return JSON.parse(localStorage.getItem("cc_student_preferences_"+(profile?.id||"guest"))||"{}")||{}; } catch { return {}; }
+    try { const stored=JSON.parse(localStorage.getItem("cc_student_preferences_"+(profile?.id||"guest"))||"null"); if(stored)return stored; } catch {} return {qualification:profile?.qualification||"",course:profile?.course||"",state:profile?.state||"",interests:(profile?.interests||"").split(",").map(x=>x.trim()).filter(Boolean)};
   }
-  function saveStudentPreferences(event) {
+  async function saveStudentPreferences(event) {
     event.preventDefault();
     const preferences={
       qualification:$("ccStudentQualification")?.value||"",
@@ -73,6 +73,11 @@
     };
     try { localStorage.setItem("cc_student_preferences_"+(profile?.id||"guest"),JSON.stringify(preferences)); }
     catch { toast("Could not save preferences in this browser.",true); return; }
+    if(currentUser?.id&&profile?.role==="student"){
+      const {error}=await db.from("profiles").update({qualification:preferences.qualification,course:preferences.course,state:preferences.state,interests:preferences.interests.join(", ")}).eq("id",currentUser.id);
+      if(error){toast("Device preferences saved, but account profile sync failed: "+error.message,true);return;}
+      profile={...profile,qualification:preferences.qualification,course:preferences.course,state:preferences.state,interests:preferences.interests.join(", ")};
+    }
     const summary=$("ccStudentPreferenceSummary");
     if(summary) summary.textContent=[preferences.qualification,preferences.course,preferences.state,...preferences.interests].filter(Boolean).join(" · ")||"All opportunities will be shown.";
     const panel=$("ccStudentPreferences"); if(panel) panel.open=false;
@@ -215,14 +220,12 @@
   async function loadJobs() {
     const host = $("marketplaceContent");
     if (!host) return;
-    if (!currentUser?.id || profile?.role !== "student") {
-      host.innerHTML = panel(msg("Sign in with a Student account to apply for opportunities."));
-      return;
-    }
+    const signedInStudent=!!currentUser?.id&&profile?.role==="student";
+    if(currentUser?.id&&!signedInStudent){host.innerHTML=panel(msg("Student accounts can apply for these opportunities."));return;}
     host.innerHTML = msg("Loading available work…");
     const [jobsResult, applicationsResult] = await Promise.all([
-      db.from("employment_jobs").select("*").eq("status", "published").order("created_at", { ascending: false }).limit(100),
-      db.from("employment_applications").select("job_id,status").eq("student_id", currentUser.id)
+      db.from("employment_jobs").select("id,title,description,job_type,category,skills_required,work_mode,city,hours_per_week,compensation_amount,compensation_type,currency,application_deadline,status,created_at,updated_at").eq("status", "published").order("created_at", { ascending: false }).limit(100),
+      signedInStudent?db.from("employment_applications").select("job_id,status").eq("student_id", currentUser.id):Promise.resolve({data:[],error:null})
     ]);
     if (jobsResult.error) {
       host.innerHTML = panel("<h3>Unable to load opportunities</h3>" + msg(jobsResult.error.message));
@@ -240,9 +243,9 @@
         const now = new Date();
         const todayLocal = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
         const deadlinePassed = j.application_deadline && j.application_deadline < todayLocal;
-        const buttonText = alreadyApplied ? "Application submitted" : deadlinePassed ? "Applications closed" : "Apply Now";
+        const buttonText = alreadyApplied ? "Application submitted" : deadlinePassed ? "Applications closed" : signedInStudent ? "Apply Now" : "Create profile to apply";
         const disabled = alreadyApplied || deadlinePassed ? " disabled" : "";
-        return '<article class="cc-row"><div><b>' + safe(j.title) + '</b><p>' + safe(j.category) + ' · ' + safe(j.job_type) + ' · ' + safe(j.work_mode) + '</p><p>' + money(j.compensation_amount) + ' · ' + safe(j.compensation_type) + (j.hours_per_week ? ' · ' + j.hours_per_week + ' hrs/week' : '') + '</p><p>' + safe(j.description) + '</p>' + (j.application_deadline ? '<p class="cc-muted">Last date: ' + safe(j.application_deadline) + '</p>' : '') + '</div><div class="cc-saved-actions"><button type="button" class="cc-save-opportunity" data-cc-save-job="' + j.id + '">☆ Save</button><button class="btn btn-primary btn-small" data-cc-apply="' + j.id + '"' + disabled + '>' + buttonText + '</button></div></article>';
+        return '<article class="cc-row"><div><b>' + safe(j.title) + '</b><p>' + safe(j.category) + ' · ' + safe(j.job_type) + ' · ' + safe(j.work_mode) + '</p><p>' + money(j.compensation_amount) + ' · ' + safe(j.compensation_type) + (j.hours_per_week ? ' · ' + j.hours_per_week + ' hrs/week' : '') + '</p><p>' + safe(j.description) + '</p>' + (j.application_deadline ? '<p class="cc-muted">Last date: ' + safe(j.application_deadline) + '</p>' : '') + '</div><div class="cc-saved-actions">' + (signedInStudent?'<button type="button" class="cc-save-opportunity" data-cc-save-job="' + j.id + '">☆ Save</button><button class="btn btn-primary btn-small" data-cc-apply="' + j.id + '"' + disabled + '>' + buttonText + '</button>':'<button class="btn btn-primary btn-small" data-public-signup>Create profile to apply</button>') + '</div></article>';
       }).join("") : msg("No published jobs yet. Check again soon.")) +
       '<p class="cc-muted">You can submit one application per opportunity. Track submitted applications under My Work.</p></div>');
   }
@@ -713,9 +716,9 @@
     const ids = ["ccPortalRecommended","ccPortalLatest","ccPortalStudentWork","ccPortalJobs","ccPortalEducation","ccPortalSchemes","ccPortalAdmitCards","ccPortalResults","ccPortalUpcoming","ccPortalForms","ccPortalCertificates","ccPortalQuickLinks","ccPortalLatestSchemes","ccPortalLatestJobs"];
     ids.forEach(id => { const el = $(id); if (el) el.innerHTML = '<p class="cc-portal-empty">Loading…</p>'; });
     const [jobsResult, resourcesResult, recruitmentResult] = await Promise.all([
-      db.from("employment_jobs").select("*").eq("status","published").order("created_at",{ascending:false}).limit(100),
-      db.from("student_portal_resources").select("*").eq("status","published").order("created_at",{ascending:false}).limit(200),
-      db.from("job_recruitment_notices").select("*").eq("status","published").order("created_at",{ascending:false}).limit(200)
+      db.from("employment_jobs").select("id,title,description,job_type,category,skills_required,work_mode,city,hours_per_week,compensation_amount,compensation_type,currency,application_deadline,status,created_at,updated_at").eq("status","published").order("created_at",{ascending:false}).limit(100),
+      db.from("student_portal_resources").select("id,category,title,organization,summary,details,eligibility,start_date,last_date,official_url,document_url,status,language,created_at,updated_at").eq("status","published").order("created_at",{ascending:false}).limit(200),
+      db.from("job_recruitment_notices").select("id,job_type,title,organization,description,eligibility,qualification,salary,vacancies,location,last_date,notification_url,apply_url,official_url,status,created_at,updated_at,application_mode,application_instructions,postal_address,title_hi,organization_hi,description_hi,eligibility_hi,qualification_hi,salary_hi,location_hi,application_instructions_hi,postal_address_hi").eq("status","published").order("created_at",{ascending:false}).limit(200)
     ]);
     const jobs = jobsResult.error ? [] : (jobsResult.data || []);
     const resources = resourcesResult.error ? [] : (resourcesResult.data || []).filter(r => {
@@ -803,9 +806,9 @@
     if (!term) { host.innerHTML = panel(msg("Enter a keyword to search the student portal.")); return; }
     host.innerHTML = msg("Searching jobs, scholarships, schemes and education updates…");
     const [jobsResult, resourcesResult, recruitmentResult] = await Promise.all([
-      db.from("employment_jobs").select("*").eq("status","published").order("created_at",{ascending:false}).limit(200),
-      db.from("student_portal_resources").select("*").eq("status","published").order("created_at",{ascending:false}).limit(300),
-      db.from("job_recruitment_notices").select("*").eq("status","published").order("created_at",{ascending:false}).limit(300)
+      db.from("employment_jobs").select("id,title,description,job_type,category,skills_required,work_mode,city,hours_per_week,compensation_amount,compensation_type,currency,application_deadline,status,created_at,updated_at").eq("status","published").order("created_at",{ascending:false}).limit(200),
+      db.from("student_portal_resources").select("id,category,title,organization,summary,details,eligibility,start_date,last_date,official_url,document_url,status,language,created_at,updated_at").eq("status","published").order("created_at",{ascending:false}).limit(300),
+      db.from("job_recruitment_notices").select("id,job_type,title,organization,description,eligibility,qualification,salary,vacancies,location,last_date,notification_url,apply_url,official_url,status,created_at,updated_at,application_mode,application_instructions,postal_address,title_hi,organization_hi,description_hi,eligibility_hi,qualification_hi,salary_hi,location_hi,application_instructions_hi,postal_address_hi").eq("status","published").order("created_at",{ascending:false}).limit(300)
     ]);
     const errors = [jobsResult.error,resourcesResult.error,recruitmentResult.error].filter(Boolean);
     if (errors.length) { host.innerHTML = panel(msg("Some search sources could not be loaded: "+errors.map(x=>x.message).join(" · "))); return; }
@@ -829,7 +832,7 @@
     const host = $("portalresourcesContent");
     if (!host) return;
     host.innerHTML = msg("Loading student resources…");
-    let query = db.from("student_portal_resources").select("*").eq("status","published").order("last_date",{ascending:true}).limit(200);
+    let query = db.from("student_portal_resources").select("id,category,title,organization,summary,details,eligibility,start_date,last_date,official_url,document_url,status,language,created_at,updated_at").eq("status","published").order("last_date",{ascending:true}).limit(200);
     if (selectedResourceCategory !== "all") query = query.eq("category",selectedResourceCategory);
     const {data,error} = await query;
     if (error) { host.innerHTML = panel(msg("Student resources could not load: " + error.message)); return; }
@@ -965,7 +968,7 @@
     if (!host) return;
     host.innerHTML = msg("Loading verified recruitment notices…");
     const kind = view === "governmentjobs" ? "government" : "private";
-    const {data,error} = await db.from("job_recruitment_notices").select("*").eq("status","published").eq("job_type",kind).order("last_date",{ascending:true}).limit(200);
+    const {data,error} = await db.from("job_recruitment_notices").select("id,job_type,title,organization,description,eligibility,qualification,salary,vacancies,location,last_date,notification_url,apply_url,official_url,status,created_at,updated_at,application_mode,application_instructions,postal_address,title_hi,organization_hi,description_hi,eligibility_hi,qualification_hi,salary_hi,location_hi,application_instructions_hi,postal_address_hi").eq("status","published").eq("job_type",kind).order("last_date",{ascending:true}).limit(200);
     if (error) { host.innerHTML = panel("<h3>Recruitment notices could not load</h3>" + msg(error.message)); return; }
     const today = new Date().toISOString().slice(0,10);
     const rows = (data || []).filter(n => !n.last_date || n.last_date >= today);
@@ -983,7 +986,7 @@
     const host = $(view + "Content");
     if (!host) return;
     host.innerHTML = msg("Loading published student updates…");
-    let query = db.from("student_portal_resources").select("*").eq("status","published").eq("category",category).order("created_at",{ascending:false}).limit(200);
+    let query = db.from("student_portal_resources").select("id,category,title,organization,summary,details,eligibility,start_date,last_date,official_url,document_url,status,language,created_at,updated_at").eq("status","published").eq("category",category).order("created_at",{ascending:false}).limit(200);
     const {data,error} = await query;
     if (error) { host.innerHTML = panel("<h3>Updates could not load</h3>" + msg(error.message)); return; }
     const rows = (data || []).filter(r => {
@@ -1005,7 +1008,7 @@
     const host = $("upcomingContent");
     if (!host) return;
     host.innerHTML = msg("Loading upcoming dates…");
-    const {data,error} = await db.from("student_portal_resources").select("*").eq("status","published").order("start_date",{ascending:true}).limit(300);
+    const {data,error} = await db.from("student_portal_resources").select("id,category,title,organization,summary,details,eligibility,start_date,last_date,official_url,document_url,status,language,created_at,updated_at").eq("status","published").order("start_date",{ascending:true}).limit(300);
     if (error) { host.innerHTML = panel(msg("Upcoming updates could not load: " + error.message)); return; }
     const today = new Date().toISOString().slice(0,10);
     const rows = (data || []).filter(r => (r.start_date && r.start_date >= today) || (r.last_date && r.last_date >= today)).filter(r => {
@@ -1019,7 +1022,7 @@
   async function loadRecruitment() {
     const host = $("recruitmentContent");
     host.innerHTML = msg("Loading current recruitment notices…");
-    const { data, error } = await db.from("job_recruitment_notices").select("*").eq("status", "published").order("last_date", { ascending: true }).limit(200);
+    const { data, error } = await db.from("job_recruitment_notices").select("id,job_type,title,organization,description,eligibility,qualification,salary,vacancies,location,last_date,notification_url,apply_url,official_url,status,created_at,updated_at,application_mode,application_instructions,postal_address,title_hi,organization_hi,description_hi,eligibility_hi,qualification_hi,salary_hi,location_hi,application_instructions_hi,postal_address_hi").eq("status", "published").order("last_date", { ascending: true }).limit(200);
     if (error) { host.innerHTML = panel(msg("Recruitment service could not load: " + error.message)); return; }
     const notices = (data || []).filter(n => !n.last_date || n.last_date >= new Date().toISOString().slice(0, 10));
     const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
@@ -1330,6 +1333,7 @@
     document.dispatchEvent(new CustomEvent("campusconnect:student-search", {detail:{query}}));
   });
   document.addEventListener("campusconnect:workspace-ready", install);
+  document.addEventListener("campusconnect:public-ready", () => { if(typeof db!=="undefined"&&db&&typeof loadStudentPortalHome==="function") loadStudentPortalHome(); });
   document.addEventListener("campusconnect:student-search", event => loadStudentPortalSearch(event.detail?.query || ""));
   document.addEventListener("campusconnect:employment-view", (event) => {
     activeView = event.detail?.view || activeView;
