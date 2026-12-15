@@ -1148,16 +1148,17 @@
       const language = r.language || "both";
       return language === "both" || (hindiMode() ? language === "hindi" : language === "english");
     });
-    const cards = await Promise.all(rows.map(async r => {
+    const card = async r => {
       const pdfHref = await resourceDocumentHref(r.document_url);
       return '<article class="cc-portal-detail-card" data-resource-open="' + safe(r.id) + '" tabindex="0"><div class="cc-portal-detail-meta"><span>' + safe(resourceCategories[r.category] || r.category) + '</span><span>' + (r.last_date ? "Last date: " + safe(resourceDate(r.last_date)) : "No deadline listed") + '</span></div><h2>' + safe(localized(r,"title") || r.title) + '</h2><p class="cc-portal-org">' + safe(localized(r,"organization") || r.organization || "Official update") + '</p>' + (r.start_date ? '<p class="cc-muted">Opening date: ' + safe(resourceDate(r.start_date)) + '</p>' : '') + '<p>' + safe(localized(r,"summary") || r.summary || "Open the official link for complete information.") + '</p>' + (r.eligibility ? '<p><b>Eligibility:</b> ' + safe(r.eligibility) + '</p>' : '') + (r.details ? '<details class="cc-resource-details"><summary>Read complete details</summary><div>' + safe(r.details).replace(/\n/g,"<br>") + '</div></details>' : '') + '<div class="cc-actions">' + (safeExternalUrl(r.official_url) ? '<a class="btn btn-primary btn-small" href="' + safe(safeExternalUrl(r.official_url)) + '" target="_blank" rel="noopener noreferrer">Official Website ↗</a>' : '') + (pdfHref ? '<a class="btn btn-quiet btn-small" href="' + safe(pdfHref) + '" target="_blank" rel="noopener noreferrer">View PDF / Document ↗</a>' : '') + '</div></article>';
-    }));
+    };
+    const cards = await Promise.all(rows.map(card));
     host.innerHTML = '<div class="cc-portal-listing-intro"><p>Information published by CampusConnect Admin. Confirm the latest instructions on the official organisation website.</p><input id="' + view + 'Search" type="search" placeholder="Search title, department or eligibility" aria-label="Search updates"></div><div id="' + view + 'Results" class="cc-portal-detail-list">' + (cards.length ? cards.join("") : '<p class="cc-portal-empty">No published updates in this section yet.</p>') + '</div>';
     const search = $(view + "Search"), results = $(view + "Results");
-    search?.addEventListener("input", () => {
+    search?.addEventListener("input", async () => {
       const q = search.value.trim().toLowerCase();
       const filtered = rows.filter(r => [r.title,r.title_hi,r.organization,r.organization_hi,r.summary,r.details,r.eligibility].some(v => String(v || "").toLowerCase().includes(q)));
-      results.innerHTML = filtered.length ? filtered.map(card).join("") : '<p class="cc-portal-empty">No matching updates. Try another keyword.</p>';
+      results.innerHTML = filtered.length ? (await Promise.all(filtered.map(card))).join("") : '<p class="cc-portal-empty">No matching updates. Try another keyword.</p>';
     });
   }
 
