@@ -27,7 +27,10 @@
     const el = document.createElement("section");
     el.id = id + "Page";
     el.className = "page hidden";
-    el.innerHTML = '<div class="toolbar"><div><h3>' + title + '</h3><p class="muted">' + subtitle + '</p></div></div><div id="' + id + 'Content"></div>';
+    const studentHeader = profile?.role === "student"
+      ? '<div class="cc-inner-page-head"><div class="cc-inner-breadcrumb"><button type="button" data-view="overview">Home</button><span>›</span><span>Student Portal</span></div><div class="cc-inner-title-row"><div><div class="cc-inner-eyebrow">CAMPUSCONNECT INFORMATION DESK</div><h1>' + safe(title) + '</h1><p>' + safe(subtitle) + '</p></div><span class="cc-inner-tag">STUDENT SERVICES</span></div></div>'
+      : '<div class="toolbar"><div><h3>' + title + '</h3><p class="muted">' + subtitle + '</p></div></div>';
+    el.innerHTML = studentHeader + '<div id="' + id + 'Content"></div>';
     document.querySelector(".content")?.appendChild(el);
   };
   const nav = (id, label) => {
