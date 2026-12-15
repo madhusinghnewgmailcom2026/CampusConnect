@@ -16,6 +16,8 @@
   let employerProfile = null;
 
   const safe = (value) => typeof esc === "function" ? esc(value ?? "") : String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const hindiMode = () => window.CampusConnectLanguage?.get?.() === "hi";
+  const localized = (notice, field) => hindiMode() && notice[field + "_hi"] ? notice[field + "_hi"] : (notice[field] || "");
   const money = (value) => "₹" + Number(value || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 });
   const page = (id, title, subtitle) => {
     if ($(id + "Page")) return;
