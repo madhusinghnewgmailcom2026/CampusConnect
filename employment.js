@@ -324,13 +324,16 @@
     const renderFiltered = () => {
       const term = ($("recruitmentSearch")?.value || "").trim().toLowerCase();
       const qualification = $("recruitmentQualification")?.value || "";
-      const location = $("recruitmentLocation")?.value || "";\n      const myQualification = $("recruitmentMyQualification")?.value || "";
+      const location = $("recruitmentLocation")?.value || "";
+      const myQualification = $("recruitmentMyQualification")?.value || "";
       const filtered = notices.filter(n => (selectedType === "all" || n.job_type === selectedType) &&
         (!qualification || String(n.qualification || "").trim() === qualification) &&
-        (!location || String(n.location || "").trim() === location) &&\n        (!myQualification || qualificationMatch(n, myQualification)) &&
+        (!location || String(n.location || "").trim() === location) &&
+        (!myQualification || qualificationMatch(n, myQualification)) &&
         [n.title,n.organization,n.location,n.qualification,n.eligibility,n.description].some(v => String(v || "").toLowerCase().includes(term)));
       $("recruitmentList").innerHTML = filtered.map(card).join("") || msg("No matching active vacancies. Try clearing one or more filters.");
-      $("recruitmentResultCount").textContent = "Showing " + filtered.length + " of " + notices.length + " active vacancies";\n      $("recruitmentRecommendation").textContent = myQualification ? (filtered.length ? filtered.length + " possible match(es) based on the qualification selected. Confirm every eligibility condition in the official notification." : "No obvious match found for this education level. Try another option; eligibility may vary by post.") : "Select your education level to see possible matches. This is a keyword-based guide, not an eligibility decision.";
+      $("recruitmentResultCount").textContent = "Showing " + filtered.length + " of " + notices.length + " active vacancies";
+      $("recruitmentRecommendation").textContent = myQualification ? (filtered.length ? filtered.length + " possible match(es) based on the qualification selected. Confirm every eligibility condition in the official notification." : "No obvious match found for this education level. Try another option; eligibility may vary by post.") : "Select your education level to see possible matches. This is a keyword-based guide, not an eligibility decision.";
     };
     host.querySelectorAll("[data-recruit-filter]").forEach(b => b.addEventListener("click", () => {
       selectedType = b.dataset.recruitFilter;
@@ -340,7 +343,8 @@
     $("recruitmentClearFilters")?.addEventListener("click", () => {
       $("recruitmentSearch").value = "";
       $("recruitmentQualification").value = "";
-      $("recruitmentLocation").value = "";\n      $("recruitmentMyQualification").value = "";
+      $("recruitmentLocation").value = "";
+      $("recruitmentMyQualification").value = "";
       selectedType = "all";
       renderFiltered();
     });
