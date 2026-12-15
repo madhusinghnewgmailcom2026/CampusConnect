@@ -81,8 +81,9 @@
   document.addEventListener("click", e => {
     const clickedLink=e.target.closest("a");
     if (clickedLink && !clickedLink.classList.contains("cc-portal-item-link")) return;
-    if (e.target.closest("button,input,select,textarea,summary")) return;
     const card=e.target.closest("[data-job-listing],.cc-portal-detail-card,.cc-row,.cc-portal-item,.cc-saved-row,.cc-job-card,.job-card,.opportunity-card");
+    const control=e.target.closest("button,input,select,textarea,summary");
+    if (control && !(control.matches("button.cc-portal-item-link") && card?.dataset.jobListing !== undefined)) return;
     if (!card) return;
     const heading=card.querySelector("h2,h3,b");
     if (!heading) return;
