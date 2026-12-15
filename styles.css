@@ -864,3 +864,15 @@ body.public-visitor .student-nav{position:sticky;top:64px;z-index:75}
 .cc-resource-detail-actions{display:flex;flex-wrap:wrap;gap:8px;padding:16px 0}
 .cc-portal-detail-card[data-resource-open]{cursor:pointer}
 @media(max-width:600px){.cc-resource-detail-dialog{width:100%;height:100dvh;max-height:100dvh;border-radius:0}.cc-resource-detail-shell{max-height:100dvh;padding:14px}}
+
+
+/* Deadline search and listing controls. */
+.cc-deadline-filters{display:flex;align-items:flex-end;flex-wrap:wrap;gap:10px;padding:12px 14px;margin:0 0 13px;background:#fff;border:1px solid #dfe4eb}
+.cc-deadline-filters label{display:grid;gap:5px;color:#526174;font-size:11px;font-weight:700}
+.cc-deadline-filters input{min-width:145px;padding:9px 10px;border:1px solid #d5dde7;border-radius:2px;background:#fff;color:#263548;font:12px Arial,sans-serif}
+.cc-deadline-filters .cc-actions{display:flex;flex-wrap:wrap;gap:5px}
+.cc-deadline-row{cursor:pointer}
+.cc-deadline-row:hover,.cc-portal-detail-card[data-resource-open]:hover{border-left-color:#c05a1b;background:#fffefa}
+.cc-recruitment-list-row{cursor:pointer}
+.cc-recruitment-list-row:hover{border-left-color:#c05a1b;background:#fffefa}
+@media(max-width:600px){.cc-deadline-filters{align-items:stretch;flex-direction:column}.cc-deadline-filters label,.cc-deadline-filters input{width:100%}.cc-deadline-filters .cc-actions{width:100%}}
