@@ -336,8 +336,14 @@
 
   async function loadEmployerStats() {
     const host = $("employerhomeContent");
-    const { count: jobs, error: jobsError } = await db.from("employment_jobs").select("id", { count: "exact", head: true }).eq("employer_id", currentUser.id);
-    if (jobsError) return;
+    if (!host || !currentUser?.id) return;
+    const [jobsResult, assignmentResult, completedResult, certificateResult] = await Promise.all([
+      db.from("employment_jobs").select("id", { count: "exact", head: true }).eq("employer_id", currentUser.id),
+      db.from("employment_assignments").select("id", { count: "exact", head: true }).eq("employer_id", currentUser.id),
+      db.from("employment_assignments").select("id", { count: "exact", head: true }).eq("employer_id", currentUser.id).in("status", ["completed","approved"]),
+      db.from("employment_certificates").select("id", { count: "exact", head: true }).eq("employer_id", currentUser.id)
+    ]);
+    if (jobsResult.error || assignmentResult.error || completedResult.error) return;
     const { data: ownJobs, error: ownError } = await db.from("employment_jobs").select("id").eq("employer_id", currentUser.id);
     if (ownError) return;
     const ids = (ownJobs || []).map(x => x.id);
@@ -346,8 +352,10 @@
       const result = await db.from("employment_applications").select("id", { count: "exact", head: true }).in("job_id", ids);
       if (!result.error) applications = result.count || 0;
     }
-    const { count: assignments } = await db.from("employment_assignments").select("id", { count: "exact", head: true }).eq("employer_id", currentUser.id);
-    const stats = '<div class="stats-grid"><article class="stat-card"><span>Your opportunities</span><strong>' + (jobs || 0) + '</strong><small class="muted">All statuses</small></article><article class="stat-card"><span>Applications</span><strong>' + applications + '</strong><small class="muted">Received from students</small></article><article class="stat-card"><span>Assignments</span><strong>' + (assignments || 0) + '</strong><small class="muted">Accepted work</small></article></div>';
+    const assignments = assignmentResult.count || 0;
+    const completed = completedResult.count || 0;
+    const certificateCount = certificateResult.error ? "—" : (certificateResult.count || 0);
+    const stats = '<div class="stats-grid"><article class="stat-card"><span>Your opportunities</span><strong>' + (jobsResult.count || 0) + '</strong><small class="muted">All statuses</small></article><article class="stat-card"><span>Applications</span><strong>' + applications + '</strong><small class="muted">Received from students</small></article><article class="stat-card"><span>Assignments</span><strong>' + assignments + '</strong><small class="muted">Accepted work</small></article><article class="stat-card"><span>Completed work</span><strong>' + completed + '</strong><small class="muted">Approved by you</small></article><article class="stat-card"><span>Certificates issued</span><strong>' + certificateCount + '</strong><small class="muted">Employer-issued records</small></article></div>';
     const existing = host.querySelector("#employerStats");
     if (existing) existing.remove();
     const wrap = document.createElement("div");
@@ -370,10 +378,30 @@
       return;
     }
     const certificates = data || [];
-    const count = certificates.length;
+    const thisYear = new Date().getFullYear();
+    const yearStart = new Date(thisYear, 0, 1).toISOString();
+    const [{ count: totalIssued, error: totalCountError }, { count: issuedThisYearCount, error: yearCountError }] = await Promise.all([
+      db.from("employment_certificates").select("id", { count: "exact", head: true }).eq("employer_id", currentUser.id),
+      db.from("employment_certificates").select("id", { count: "exact", head: true }).eq("employer_id", currentUser.id).gte("completed_at", yearStart)
+    ]);
+    if (totalCountError || yearCountError) {
+      host.innerHTML = panel(msg((totalCountError || yearCountError).message));
+      return;
+    }
+    const count = totalIssued || 0;
+    const issuedThisYear = issuedThisYearCount || 0;
+    const typeLabels = {internship:"Internship",part_time:"Work Experience",remote_task:"Project Completion",project:"Work Completion"};
+    const typeCounts = {};
+    certificates.forEach(cert => {
+      const jobType = cert.employment_assignments?.employment_jobs?.job_type || "other";
+      const label = typeLabels[jobType] || "Other";
+      typeCounts[label] = (typeCounts[label] || 0) + 1;
+    });
+    const typeOptions = Object.keys(typeCounts).sort().map(label => '<option value="' + safe(label) + '">' + safe(label) + ' (' + typeCounts[label] + ')</option>').join("");
+    const typeSummary = Object.entries(typeCounts).sort((a,b) => b[1]-a[1]).map(([label,total]) => '<article class="stat-card"><span>' + safe(label) + '</span><strong>' + total + '</strong><small class="muted">Issued</small></article>').join("");
     const rows = certificates.map(cert => {
       const job = cert.employment_assignments?.employment_jobs || {};
-      const type = ({internship:"Internship",part_time:"Work Experience",remote_task:"Project Completion",project:"Work Completion"}[job.job_type] || "Work Certificate");
+      const type = typeLabels[job.job_type] || "Work Certificate";
       return '<article class="cc-row cc-employer-certificate-row" data-certificate-search="' +
         safe([cert.student_name,cert.certificate_code,cert.work_title,job.title,type].join(" ").toLowerCase()) +
         '"><div style="min-width:0;flex:1"><span class="cc-muted">' + safe(type.toUpperCase()) + '</span><h3>' +
@@ -385,9 +413,11 @@
         '<a class="btn btn-quiet btn-small" href="' + safe(certificateVerificationUrl(cert.certificate_code)) +
         '" target="_blank" rel="noopener noreferrer">Verify Online</a></div></div></article>';
     }).join("");
-    host.innerHTML = panel('<div class="cc-certificate-management-head"><div><h3>Issued Certificates</h3><p class="cc-muted">A read-only record of certificates issued for work completed through your organisation.</p></div><strong>' +
-      count + ' certificate' + (count === 1 ? '' : 's') + '</strong></div><label for="ccEmployerCertificateSearch">Search certificates</label>' +
-      '<input id="ccEmployerCertificateSearch" type="search" placeholder="Search student, Certificate ID or work title" autocomplete="off">' +
+    host.innerHTML = panel('<div class="cc-certificate-management-head"><div><h3>Certificate Issuance History</h3><p class="cc-muted">A read-only record of certificates issued for work completed through your organisation.</p></div><strong>' +
+      count + ' total · ' + issuedThisYear + ' this year</strong></div>' +
+      '<div class="stats-grid"><article class="stat-card"><span>Total issued</span><strong>' + count + '</strong><small class="muted">All-time records</small></article><article class="stat-card"><span>Issued in ' + thisYear + '</span><strong>' + issuedThisYear + '</strong><small class="muted">Based on completion date</small></article>' + typeSummary + '</div><p class="cc-muted">Type breakdown below is based on the latest ' + certificates.length + ' history records.</p>' +
+      '<label for="ccEmployerCertificateSearch">Search certificates</label><input id="ccEmployerCertificateSearch" type="search" placeholder="Search student, Certificate ID or work title" autocomplete="off">' +
+      '<label for="ccEmployerCertificateType">Filter by certificate type</label><select id="ccEmployerCertificateType"><option value="">All certificate types</option>' + typeOptions + '</select>' +
       '<div id="ccEmployerCertificateRows">' + (rows || msg("No certificates have been issued by your organisation yet. Certificates appear here automatically after completed work is approved.")) +
       '</div><p id="ccEmployerCertificateEmpty" class="cc-muted" hidden>No matching certificates found.</p>');
   }
@@ -1206,19 +1236,27 @@
     if (activeView === "employercertificates") loadEmployerCertificates();
     if (activeView === "marketplaceadmin") loadAdminReview();
   });
-  document.addEventListener("input", (event) => {
-    if (event.target.id !== "ccEmployerCertificateSearch") return;
-    const query = event.target.value.trim().toLowerCase();
+  function filterEmployerCertificateRows() {
+    const query = ($("ccEmployerCertificateSearch")?.value || "").trim().toLowerCase();
+    const type = $("ccEmployerCertificateType")?.value || "";
     let visible = 0;
     document.querySelectorAll("[data-certificate-search]").forEach(row => {
-      const match = !query || row.dataset.certificateSearch.includes(query);
+      const textMatch = !query || row.dataset.certificateSearch.includes(query);
+      const typeMatch = !type || row.querySelector(".cc-muted")?.textContent?.trim().toLowerCase() === type.toLowerCase();
+      const match = textMatch && typeMatch;
       row.hidden = !match;
       if (match) visible++;
     });
     const empty = $("ccEmployerCertificateEmpty");
     if (empty) empty.hidden = visible !== 0;
+  }
+  document.addEventListener("input", (event) => {
+    if (event.target.id === "ccEmployerCertificateSearch") filterEmployerCertificateRows();
   });
-  document.addEventListener("change", (event) => { if (event.target.matches("[data-recruit-select]")) updateRecruitSelectionSummary(); });
+  document.addEventListener("change", (event) => {
+    if (event.target.id === "ccEmployerCertificateType") filterEmployerCertificateRows();
+    if (event.target.matches("[data-recruit-select]")) updateRecruitSelectionSummary();
+  });
   document.addEventListener("submit", (event) => { if (event.target.id === "ccResourceForm") savePortalResource(event); });
   document.addEventListener("click", (event) => {
     if (event.target.id === "ccRecruitSelectAll") {
