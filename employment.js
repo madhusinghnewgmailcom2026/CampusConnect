@@ -312,7 +312,7 @@
 
   async function reviewEmployer(userId, status) {
     const { data, error } = await db.functions.invoke("employer-auth", { body: { action: "review_employer", user_id: userId, decision: status } });
-    if (error) { toast(error.message, true); return; }
+    if (error) { let message = error.message; try { const body = await error.context?.json(); if (body?.error) message = body.error; } catch {} toast(message, true); return; }
     if (data?.error) { toast(data.error, true); return; }
     toast(data?.message || ("Employer " + status + "."));
     loadAdminReview();
