@@ -486,3 +486,7 @@ body.student-portal-mode .cc-portal-student-work .cc-portal-item-link{font-size:
  .public-visitor #publicStudentSignup{padding:7px 9px;font-size:10px}
  .cc-staff-access{font-size:9px}
 }
+
+.public-visitor .student-nav nav button[data-view="mywork"],
+.public-visitor .student-nav nav button[data-view="profile"],
+.public-visitor .student-nav nav button[data-view="certificates"]{display:none!important}
