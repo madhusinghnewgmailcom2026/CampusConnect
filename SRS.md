@@ -1,65 +1,73 @@
 # Software Requirements Specification (SRS)
-## CampusConnect — Smart Campus Service Desk & Issue Management System
+## CampusConnect — Student Employment & Business Network
 
 ### 1. Introduction
-CampusConnect is a web-based application intended to centralize reporting and resolution of non-emergency campus service issues. It provides role-based workspaces for students, service staff and administrators.
+CampusConnect is a web-based platform connecting students with businesses that offer paid projects, part-time roles, internships and remote tasks. The platform provides role-based workflows for students, employers and administrators.
 
 ### 2. Problem statement
-Campus service requests may be communicated through disconnected channels, making ownership, progress tracking and performance measurement difficult. A centralized ticket workflow can improve traceability, accountability and visibility.
+Students often lack a centralized way to discover practical work opportunities and track applications or deliverables. Small businesses may also find it difficult to reach student talent and manage short-term work. CampusConnect provides a shared platform for opportunity discovery, application review and work delivery.
 
 ### 3. Objectives
-1. Provide a single digital channel for campus issue submission.
-2. Track each request through a defined lifecycle.
-3. Restrict records and operations according to user roles.
-4. Maintain an auditable history of ticket changes.
-5. Present operational summaries to authorized staff.
-6. Provide a searchable knowledge base for recurring issues.
+1. Provide free student registration and opportunity applications.
+2. Allow approved employers to create business profiles and publish opportunities after verification.
+3. Allow students to track applications and assigned work.
+4. Provide employer workflows for reviewing applicants and submissions.
+5. Provide administrator workflows for employer approval, business verification and opportunity moderation.
+6. Enforce account roles and record ownership at the database layer.
 
 ### 4. Stakeholders
-- Student/requester: creates and tracks own tickets.
-- Staff/department operator: reviews and updates tickets.
-- Administrator: manages departments and user roles.
-- Project supervisor/evaluator: reviews design, implementation, testing and learning evidence.
+- Student: discovers opportunities, applies and submits work.
+- Employer: creates business information, publishes opportunities and reviews student work.
+- Administrator: approves employer access, verifies businesses and moderates listings.
+- Project supervisor/evaluator: reviews requirements, design, implementation and test evidence.
 
 ### 5. Functional requirements
 | ID | Requirement |
 |---|---|
 | FR-01 | A user can register and sign in using email and password. |
-| FR-02 | New accounts receive the student role by default. |
-| FR-03 | A student can submit a ticket with title, category, description, urgency and location. |
-| FR-04 | A student can view only tickets created by their account. |
-| FR-05 | Staff and administrators can view the service-wide ticket queue. |
-| FR-06 | Authorized staff can update status, priority and department. |
-| FR-07 | The system generates a unique ticket reference. |
-| FR-08 | Ticket changes create audit records. |
-| FR-09 | Administrators can create departments and assign user roles. |
-| FR-10 | The dashboard displays ticket counts and status distribution. |
-| FR-11 | Users can search and filter tickets. |
-| FR-12 | Users can browse knowledge-base guidance. |
+| FR-02 | A new account receives the Student role by default. |
+| FR-03 | A user can request Employer access during registration. |
+| FR-04 | An administrator can approve or reject employer access requests. |
+| FR-05 | An approved Employer can submit a business profile for verification. |
+| FR-06 | An administrator can verify, reject or suspend a business profile. |
+| FR-07 | A verified Employer can create project, part-time, internship and remote-task listings. |
+| FR-08 | An administrator can review and publish or reject opportunity listings. |
+| FR-09 | A Student can browse published opportunities and apply. |
+| FR-10 | A Student can view their own applications and assignments. |
+| FR-11 | An Employer can review applications and accept or decline applicants. |
+| FR-12 | An assigned Student can submit completed work for review. |
+| FR-13 | An Employer can review submissions and provide feedback. |
+| FR-14 | The system restricts records and operations according to roles and ownership. |
 
 ### 6. Non-functional requirements
-- Security: authenticated access and database-enforced row-level authorization.
+- Security: Supabase authentication, database-enforced RLS and integrity triggers.
 - Usability: responsive layout for desktop and mobile browsers.
-- Maintainability: separated HTML, CSS, JavaScript and SQL.
-- Availability: dependent on selected hosting/backend service tiers.
-- Performance: indexed ticket fields support common queue queries.
-- Reliability: database constraints validate status, role and priority values.
+- Maintainability: separated HTML, CSS, JavaScript and database configuration.
+- Availability: dependent on GitHub Pages and Supabase service availability.
+- Performance: indexed relational queries support common opportunity and application views.
+- Reliability: database constraints validate roles, statuses, ownership and compensation values.
 
 ### 7. System architecture
-The browser renders the user interface and communicates with Supabase through its JavaScript client. Supabase Auth identifies the user. PostgreSQL stores profiles, departments, tickets, comments and audit records. Row Level Security enforces access at the database boundary.
+The browser renders the interface and communicates with Supabase through its JavaScript client. Supabase Auth identifies the user. PostgreSQL stores profiles, employer profiles, opportunities, applications, assignments, submissions and invoice-ledger records. Row Level Security and database triggers enforce access and integrity rules.
 
 ### 8. Core data entities
-- Profile: user identity, display name and role.
-- Department: organizational service unit.
-- Ticket: issue details, lifecycle state, priority, requester and assignment.
-- Ticket comment: discussion associated with a ticket.
-- Audit log: actor, action and before/after ticket data.
+- Profile: user identity, display name, account role and pending role request.
+- Employer profile: business details and verification status.
+- Employment job: opportunity details, compensation, work mode and publication status.
+- Employment application: student application and review status.
+- Employment assignment: accepted work, student, employer, agreed amount and due date.
+- Employment submission: student deliverable and employer review feedback.
+- Employer invoice: proposed platform-fee ledger entry.
 
-### 9. Ticket lifecycle
-Open → Assigned → In Progress → Resolved → Closed. Authorized staff may update status according to operational requirements. Reopening rules should be finalized with the supervising organization before institutional deployment.
+### 9. Main workflows
+**Employer onboarding:** Registration request → Admin role approval → Business profile submission → Admin business verification.
+
+**Opportunity workflow:** Verified Employer creates listing → Admin review → Published listing → Student applications → Employer decision.
+
+**Work delivery:** Application accepted → Assignment created → Student submits work → Employer reviews and provides feedback.
 
 ### 10. Scope limitations
-The current release does not include file attachments, email/SMS notifications, SLA escalation, advanced machine-learning classification or integration with university ERP systems. These are candidates for subsequent development after requirements validation.
+The current application does not include an integrated payment gateway, automated employer-fee collection, escrow, or automated student payouts. The invoice table is a ledger placeholder. These functions require a payment provider, server-side payment verification, reconciliation and operational policies before release.
 
 ### 11. Acceptance criteria
-The system is acceptable for demonstration when role-based registration/login works, a student can submit and track their own ticket, staff can update a ticket, unauthorized users cannot read other students' tickets, administrative operations are restricted, and the deployed URL is accessible.
+The platform is ready for production only after Student, Employer and Admin browser tests pass, role boundaries are verified, password recovery is tested, and the deployment is confirmed on the production URL. No test result should be claimed until it has been performed.

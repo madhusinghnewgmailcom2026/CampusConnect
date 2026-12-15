@@ -1,0 +1,57 @@
+name: Validate CampusConnect Frontend
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, feature/business-platform-replacement]
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Validate JavaScript syntax
+        run: |
+          node --check app.js
+          node --check employment.js
+      - name: Check application entry points and role views
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const html = fs.readFileSync('index.html', 'utf8');
+          const app = fs.readFileSync('app.js', 'utf8');
+          const employment = fs.readFileSync('employment.js', 'utf8');
+          const required = [
+            'authForm', 'appView', 'overviewPage', 'profilePage',
+            'recoveryForm', 'signOut', 'requestedRole'
+          ];
+          for (const id of required) {
+            if (!html.includes('id="' + id + '"')) {
+              throw new Error('Missing required HTML element: ' + id);
+            }
+          }
+          for (const view of [
+            'marketplace', 'mywork', 'employerhome',
+            'employerjobs', 'employerapplicants', 'marketplaceadmin'
+          ]) {
+            if (!employment.includes(view)) {
+              throw new Error('Missing employment role view: ' + view);
+            }
+          }
+          if (!app.includes('campusconnect:workspace-ready')) {
+            throw new Error('Workspace initialization event is missing');
+          }
+          if (!html.includes('employment.js')) {
+            throw new Error('Employment module is not loaded by index.html');
+          }
+          console.log('CampusConnect frontend structure checks passed.');
+          NODE
