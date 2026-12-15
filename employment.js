@@ -6,6 +6,11 @@
     privatejobs: ["student", "Private Jobs"],
     schemes: ["student", "Government Schemes & Scholarships"],
     education: ["student", "Education & Admissions"],
+    admitcards: ["student", "Admit Cards"],
+    results: ["student", "Results & Merit Lists"],
+    forms: ["student", "PDF Forms & Applications"],
+    certificates: ["student", "Certificates"],
+    upcoming: ["student", "Upcoming Dates & Events"],
     marketplace: ["student", "Find Work"],
     recruitment: ["student", "Govt & Private Jobs"],
     portalresources: ["student", "Student Resources"],
@@ -52,7 +57,7 @@
     if (typeof db === "undefined" || !profile) return;
     Object.entries(views).forEach(([id, info]) => {
       if (info[0] === profile.role) {
-        const alreadyInStudentPortal = profile.role === "student" && ["marketplace","recruitment","portalresources","studentsearch","mywork","governmentjobs","privatejobs","schemes","education"].includes(id);
+        const alreadyInStudentPortal = profile.role === "student" && ["marketplace","recruitment","portalresources","studentsearch","mywork","governmentjobs","privatejobs","schemes","education","admitcards","results","forms","certificates","upcoming"].includes(id);
         if (!alreadyInStudentPortal) nav(id, info[1]);
         page(id, info[1], "CampusConnect Student Employment Marketplace");
       }
@@ -731,6 +736,22 @@
     });
   }
 
+
+  async function loadDedicatedUpcoming() {
+    const host = $("upcomingContent");
+    if (!host) return;
+    host.innerHTML = msg("Loading upcoming dates…");
+    const {data,error} = await db.from("student_portal_resources").select("*").eq("status","published").order("start_date",{ascending:true}).limit(300);
+    if (error) { host.innerHTML = panel(msg("Upcoming updates could not load: " + error.message)); return; }
+    const today = new Date().toISOString().slice(0,10);
+    const rows = (data || []).filter(r => (r.start_date && r.start_date >= today) || (r.last_date && r.last_date >= today)).filter(r => {
+      const lang=r.language||"both"; return lang==="both" || (hindiMode()?lang==="hindi":lang==="english");
+    }).sort((a,b)=>(a.start_date||a.last_date||"9999").localeCompare(b.start_date||b.last_date||"9999"));
+    const card = r => '<article class="cc-portal-detail-card"><div class="cc-portal-detail-meta"><span>'+safe(resourceCategories[r.category]||r.category)+'</span><span>'+(r.last_date?'Last date: '+safe(resourceDate(r.last_date)):'Date to be announced')+'</span></div><h2>'+safe(localized(r,"title")||r.title)+'</h2><p class="cc-portal-org">'+safe(localized(r,"organization")||r.organization||"Official update")+'</p>'+(r.start_date?'<p><b>Opening / event date:</b> '+safe(resourceDate(r.start_date))+'</p>':'')+'<p>'+safe(localized(r,"summary")||r.summary||"Check the official notice for details.")+'</p><div class="cc-actions">'+(safeExternalUrl(r.official_url)?'<a class="btn btn-primary btn-small" href="'+safe(safeExternalUrl(r.official_url))+'" target="_blank" rel="noopener noreferrer">Official Website ↗</a>':'')+(safeExternalUrl(r.document_url)?'<a class="btn btn-quiet btn-small" href="'+safe(safeExternalUrl(r.document_url))+'" target="_blank" rel="noopener noreferrer">Notice / PDF ↗</a>':'')+'</div></article>';
+    host.innerHTML='<div class="cc-portal-listing-intro"><p>Upcoming dates are shown only when an Admin has published a verified date.</p><input id="upcomingSearch" type="search" placeholder="Search upcoming updates" aria-label="Search upcoming updates"></div><div id="upcomingResults" class="cc-portal-detail-list">'+(rows.length?rows.map(card).join(""):'<p class="cc-portal-empty">No upcoming dates have been published yet.</p>')+'</div>';
+    $("upcomingSearch")?.addEventListener("input",ev=>{const q=ev.target.value.toLowerCase();const filtered=rows.filter(r=>[r.title,r.organization,r.summary,r.details].some(v=>String(v||"").toLowerCase().includes(q)));$("upcomingResults").innerHTML=filtered.length?filtered.map(card).join(""):'<p class="cc-portal-empty">No matching upcoming updates.</p>';});
+  }
+
   async function loadRecruitment() {
     const host = $("recruitmentContent");
     host.innerHTML = msg("Loading current recruitment notices…");
@@ -1063,6 +1084,11 @@
     if (activeView === "governmentjobs" || activeView === "privatejobs") loadDedicatedRecruitment(activeView);
     if (activeView === "schemes") loadDedicatedResources("schemes","scheme");
     if (activeView === "education") loadDedicatedResources("education","education");
+    if (activeView === "admitcards") loadDedicatedResources("admitcards","admit_card");
+    if (activeView === "results") loadDedicatedResources("results","result");
+    if (activeView === "forms") loadDedicatedResources("forms","form");
+    if (activeView === "certificates") loadDedicatedResources("certificates","certificate");
+    if (activeView === "upcoming") loadDedicatedUpcoming();
     if (activeView === "marketplace") loadJobs();
     if (activeView === "recruitment") loadRecruitment();
     if (activeView === "portalresources") loadPortalResources();
