@@ -88,14 +88,57 @@
 
   async function loadMyWork() {
     const host = $("myworkContent");
-    host.innerHTML = msg("Loading your applications and assignments…");
-    const [{ data: apps, error: appError }, { data: assignments, error: assignError }] = await Promise.all([
+    host.innerHTML = msg("Loading your work history…");
+    const [{ data: apps, error: appError }, { data: assignments, error: assignError }, { data: certificates, error: certError }, { data: reviews, error: reviewError }] = await Promise.all([
       db.from("employment_applications").select("id,status,created_at,employment_jobs(title,compensation_amount,compensation_type)").eq("student_id", currentUser.id).order("created_at", { ascending: false }),
-      db.from("employment_assignments").select("*").eq("student_id", currentUser.id).order("created_at", { ascending: false })
+      db.from("employment_assignments").select("*,employment_jobs(title)").eq("student_id", currentUser.id).order("created_at", { ascending: false }),
+      db.from("employment_certificates").select("*").eq("student_id", currentUser.id).order("completed_at", { ascending: false }),
+      db.from("employment_reviews").select("assignment_id,reviewer_id").eq("reviewer_id", currentUser.id)
     ]);
-    if (appError || assignError) { host.innerHTML = panel(msg((appError || assignError).message)); return; }
+    if (appError || assignError || certError || reviewError) { host.innerHTML = panel(msg((appError || assignError || certError || reviewError).message)); return; }
+    const done = (assignments || []).filter(a => a.status === "completed");
+    const certificateByAssignment = Object.fromEntries((certificates || []).map(c => [c.assignment_id, c]));
+    const reviewed = new Set((reviews || []).map(r => r.assignment_id));
+    const workRows = (assignments || []).map(a => {
+      const title = a.employment_jobs?.title || "Work assignment";
+      if (a.status === "completed") {
+        const cert = certificateByAssignment[a.id];
+        return '<div class="cc-row"><div><b>' + safe(title) + '</b><p>Status: <strong>Completed</strong></p><p>' + (cert ? 'Certificate ID: ' + safe(cert.certificate_code) : 'Certificate is being prepared.') + '</p><div class="cc-actions">' +
+          (cert ? '<button class="btn btn-primary btn-small" data-cc-certificate="' + cert.id + '">View / Print Certificate</button>' : '') +
+          (!reviewed.has(a.id) ? '<button class="btn btn-quiet btn-small" data-cc-rate="' + a.id + '" data-review-role="student">Rate Employer</button>' : '<span class="cc-muted">Feedback submitted</span>') +
+          '</div></div></div>';
+      }
+      return '<div class="cc-row"><div><b>' + safe(title) + '</b><p>' + money(a.agreed_amount) + ' · ' + safe(a.status) + '</p>' +
+        (a.status === "in_progress" || a.status === "revision_requested" ? '<button class="btn btn-primary btn-small" data-cc-submit-work="' + a.id + '">Submit work</button>' : '<span class="cc-muted">Awaiting employer review</span>') + '</div></div>';
+    }).join("");
     host.innerHTML = panel('<h3>My Applications</h3>' + ((apps || []).map(a => '<div class="cc-row"><div><b>' + safe(a.employment_jobs?.title || "Job") + '</b><p>Status: ' + safe(a.status) + ' · ' + money(a.employment_jobs?.compensation_amount) + '</p></div></div>').join("") || msg("You have not applied to any jobs yet."))) +
-      panel('<h3>My Active Work</h3>' + ((assignments || []).map(a => '<div class="cc-row"><div><b>Assignment ' + safe(a.id.slice(0, 8)) + '</b><p>' + money(a.agreed_amount) + ' · ' + safe(a.status) + '</p><p><button class="btn btn-primary btn-small" data-cc-submit-work="' + a.id + '">Submit work</button></p></div></div>').join("") || msg("No work has been assigned to you yet.")));
+      panel('<h3>My Work & Experience</h3>' + (workRows || msg("No work has been assigned to you yet.")) + '<p class="cc-muted">Completed work is saved in your experience history. Keep your certificate ID for your resume.</p>');
+  }
+
+  async function openCertificate(id) {
+    const { data: cert, error } = await db.from("employment_certificates").select("*").eq("id", id).single();
+    if (error || !cert) { toast(error?.message || "Certificate not found.", true); return; }
+    const w = window.open("", "_blank");
+    if (!w) { toast("Allow pop-ups to view your certificate.", true); return; }
+    const esc = value => safe(value);
+    w.document.write('<!doctype html><html><head><title>Work Completion Certificate</title><style>body{font-family:Georgia,serif;background:#f5f5f5;padding:32px;color:#182536}.certificate{max-width:850px;margin:30px auto;background:white;border:10px double #24476b;padding:55px;text-align:center}.muted{color:#596779}.id{font-family:monospace;font-size:14px;margin-top:30px}h1{letter-spacing:3px;color:#24476b}h2{font-size:30px;margin:28px}</style></head><body><main class="certificate"><p class="muted">CAMPUSCONNECT · STUDENT EMPLOYMENT</p><h1>WORK COMPLETION CERTIFICATE</h1><p>This certificate is proudly presented to</p><h2>' + esc(cert.student_name) + '</h2><p>for successfully completing the work assignment</p><h2>' + esc(cert.work_title) + '</h2><p>provided by <b>' + esc(cert.employer_name) + '</b></p><p>Completion Date: ' + new Date(cert.completed_at).toLocaleDateString() + '</p><p class="id">Certificate ID: ' + esc(cert.certificate_code) + '</p><p class="muted">Digitally issued by CampusConnect</p><button onclick="window.print()">Print / Save as PDF</button></main></body></html>');
+    w.document.close();
+  }
+
+  async function submitWorkReview(assignmentId, reviewerRole) {
+    const ratingText = prompt("Give a rating from 1 to 5:");
+    if (ratingText === null) return;
+    const rating = Number(ratingText);
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) { toast("Rating must be a whole number from 1 to 5.", true); return; }
+    const feedback = prompt("Optional feedback (maximum 1000 characters):") || "";
+    const { data: assignment, error } = await db.from("employment_assignments").select("student_id,employer_id,status").eq("id", assignmentId).single();
+    if (error || !assignment) { toast(error?.message || "Work record not found.", true); return; }
+    if (assignment.status !== "completed") { toast("Feedback is available after work completion.", true); return; }
+    const revieweeId = reviewerRole === "student" ? assignment.employer_id : assignment.student_id;
+    const result = await db.from("employment_reviews").insert({ assignment_id: assignmentId, reviewer_id: currentUser.id, reviewee_id: revieweeId, reviewer_role: reviewerRole, rating, feedback: feedback.trim() || null });
+    if (result.error) { toast(result.error.message, true); return; }
+    toast("Rating and feedback submitted.");
+    if (reviewerRole === "student") loadMyWork(); else loadEmployerApplicants();
   }
 
   async function submitWork(id) {
@@ -197,11 +240,26 @@
       if (result.error) { host.innerHTML = panel(msg(result.error.message)); return; }
       submissions = result.data || [];
     }
+    const [{ data: certificates, error: certError }, { data: reviews, error: reviewError }, { data: people, error: peopleError }] = await Promise.all([
+      db.from("employment_certificates").select("*").eq("employer_id", currentUser.id),
+      db.from("employment_reviews").select("assignment_id,reviewer_id").eq("reviewer_id", currentUser.id),
+      db.from("profiles").select("id,full_name").in("id", (assignments || []).map(a => a.student_id))
+    ]);
+    if (certError || reviewError || peopleError) { host.innerHTML = panel(msg((certError || reviewError || peopleError).message)); return; }
+    const certMap = Object.fromEntries((certificates || []).map(x => [x.assignment_id, x]));
+    const reviewed = new Set((reviews || []).map(x => x.assignment_id));
+    const nameMap = Object.fromEntries((people || []).map(x => [x.id, x.full_name]));
+    const completedRows = (assignments || []).filter(a => a.status === "completed").map(a => {
+      const cert = certMap[a.id];
+      return '<div class="cc-row"><div><b>' + safe(jobs.find(j => j.id === a.job_id)?.title || "Completed work") + '</b><p>Student: ' + safe(nameMap[a.student_id] || a.student_id.slice(0,8)) + ' · Completed</p><p>' + (cert ? 'Certificate ID: ' + safe(cert.certificate_code) : 'Certificate pending') + '</p><div class="cc-actions">' +
+        (!reviewed.has(a.id) ? '<button class="btn btn-quiet btn-small" data-cc-rate="' + a.id + '" data-review-role="employer">Rate Student</button>' : '<span class="cc-muted">Feedback submitted</span>') + '</div></div></div>';
+    }).join("");
     host.innerHTML = panel('<h3>Applications</h3>' + ((apps || []).map(a => {
       const job = jobs.find(j => j.id === a.job_id);
       return '<div class="cc-row"><div><b>' + safe(job?.title || "Job") + '</b><p>Student: ' + safe(a.student_id.slice(0, 8)) + ' · ' + safe(a.status) + '</p><p>' + safe(a.cover_note || "No cover note") + '</p></div><div class="cc-actions"><button class="btn btn-quiet btn-small" data-cc-app-status="shortlisted" data-app="' + a.id + '">Shortlist</button><button class="btn btn-primary btn-small" data-cc-app-status="accepted" data-app="' + a.id + '">Accept</button><button class="btn btn-quiet btn-small" data-cc-app-status="declined" data-app="' + a.id + '">Decline</button></div></div>';
     }).join("") || msg("No applications yet."))) +
-      panel('<h3>Work submitted for review</h3>' + (submissions.map(sub => '<div class="cc-row"><div><b>Submission ' + safe(sub.id.slice(0, 8)) + '</b><p>Student: ' + safe(sub.student_id.slice(0, 8)) + ' · ' + safe(sub.status) + '</p><p>' + safe(sub.message || "") + '</p><p>' + safe(sub.employer_feedback || "") + '</p></div><div class="cc-actions"><button class="btn btn-primary btn-small" data-cc-submission-review="approved" data-submission="' + sub.id + '" data-assignment="' + sub.assignment_id + '">Approve</button><button class="btn btn-quiet btn-small" data-cc-submission-review="revision_requested" data-submission="' + sub.id + '" data-assignment="' + sub.assignment_id + '">Request revision</button></div></div>').join("") || msg("No work submissions yet.")));
+      panel('<h3>Work submitted for review</h3>' + (submissions.filter(s => s.status === "submitted" || s.status === "revision_requested").map(sub => '<div class="cc-row"><div><b>Submission ' + safe(sub.id.slice(0, 8)) + '</b><p>Student: ' + safe(sub.student_id.slice(0, 8)) + ' · ' + safe(sub.status) + '</p><p>' + safe(sub.message || "") + '</p><p>' + safe(sub.employer_feedback || "") + '</p><div class="cc-actions"><button class="btn btn-primary btn-small" data-cc-submission-review="approved" data-submission="' + sub.id + '" data-assignment="' + sub.assignment_id + '">Accept & Complete</button><button class="btn btn-quiet btn-small" data-cc-submission-review="revision_requested" data-submission="' + sub.id + '" data-assignment="' + sub.assignment_id + '">Request revision</button></div></div></div>').join("") || msg("No work awaiting review."))) +
+      panel('<h3>Completed Work History</h3>' + (completedRows || msg("No completed assignments yet.")));
   }
 
   async function decideApplication(appId, status) {
@@ -237,13 +295,18 @@
   }
 
   async function reviewSubmission(submissionId, assignmentId, status) {
-    const feedback = prompt(status === "approved" ? "Optional feedback for the student:" : "Describe the required revision:") || "";
-    const { error } = await db.from("employment_submissions").update({ status, employer_feedback: feedback }).eq("id", submissionId);
-    if (error) { toast(error.message, true); return; }
-    const assignmentStatus = status === "approved" ? "approved" : "revision_requested";
-    const assignmentUpdate = await db.from("employment_assignments").update({ status: assignmentStatus }).eq("id", assignmentId);
-    if (assignmentUpdate.error) { toast(assignmentUpdate.error.message, true); return; }
-    toast(status === "approved" ? "Work approved." : "Revision requested.");
+    const feedback = prompt(status === "approved" ? "Optional completion feedback:" : "Describe the required revision:") || "";
+    if (status === "approved") {
+      const { error } = await db.rpc("employer_accept_work_submission", { target_submission_id: submissionId, feedback });
+      if (error) { toast(error.message, true); return; }
+      toast("Work marked Completed. Certificate issued and both users notified.");
+    } else {
+      const { error } = await db.from("employment_submissions").update({ status, employer_feedback: feedback }).eq("id", submissionId);
+      if (error) { toast(error.message, true); return; }
+      const assignmentUpdate = await db.from("employment_assignments").update({ status: "revision_requested" }).eq("id", assignmentId);
+      if (assignmentUpdate.error) { toast(assignmentUpdate.error.message, true); return; }
+      toast("Revision requested.");
+    }
     loadEmployerApplicants();
   }
 
@@ -277,6 +340,10 @@
     if (apply) { applyToJob(apply.dataset.ccApply); return; }
     const submit = event.target.closest("[data-cc-submit-work]");
     if (submit) { submitWork(submit.dataset.ccSubmitWork); return; }
+    const certificate = event.target.closest("[data-cc-certificate]");
+    if (certificate) { openCertificate(certificate.dataset.ccCertificate); return; }
+    const rate = event.target.closest("[data-cc-rate]");
+    if (rate) { submitWorkReview(rate.dataset.ccRate, rate.dataset.reviewRole); return; }
     const decision = event.target.closest("[data-cc-app-status]");
     if (decision) { decideApplication(decision.dataset.app, decision.dataset.ccAppStatus); return; }
     const submission = event.target.closest("[data-cc-submission-review]");
