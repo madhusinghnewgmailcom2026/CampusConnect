@@ -179,7 +179,7 @@ document.addEventListener("click",e=>{
 });
 $("signOut").addEventListener("click",signOut);
 document.addEventListener("click",e=>{if(e.target.closest("[data-public-signup]"))openStudentSignup()});
-document.addEventListener("click",e=>{const n=e.target.closest("[data-view]");if(n)goView(n.dataset.view);const cc=e.target.closest("[data-cc-view]");if(cc)goView(cc.dataset.ccView)});
+document.addEventListener("click",e=>{const n=e.target.closest("[data-view]");if(n){if(n.dataset.resourceCategory)document.dispatchEvent(new CustomEvent("campusconnect:resource-category",{detail:{category:n.dataset.resourceCategory}}));goView(n.dataset.view)}const cc=e.target.closest("[data-cc-view]");if(cc)goView(cc.dataset.ccView)});
 document.addEventListener("submit",async e=>{
   if(e.target.id==="recoveryForm"){
     e.preventDefault();const p=$("newPassword").value;
