@@ -707,3 +707,48 @@ body.public-visitor .cc-portal-disclaimer{border-radius:5px}
  body.public-visitor .cc-portal-categorybar button{font-size:11px;padding:8px}
  body.public-visitor .cc-portal-columns{grid-template-columns:1fr}
 }
+
+
+/* Portal-style trending strip and category-first homepage flow */
+body.public-visitor .cc-portal-trending{
+  display:flex;align-items:center;gap:13px;min-width:0;
+  margin:4px 0 10px;padding:10px 13px;
+  border:1px solid #e1e7ef;border-left:3px solid #174b8b;
+  border-radius:4px;background:#fff;
+}
+body.public-visitor .cc-portal-trending>strong{
+  flex:0 0 auto;display:flex;align-items:center;gap:6px;
+  color:#174b8b;font-size:10px;letter-spacing:.7px;
+}
+body.public-visitor .cc-portal-trending>strong span{
+  display:grid;place-items:center;width:21px;height:21px;
+  border-radius:50%;background:#eaf1f9;font-size:13px;
+}
+body.public-visitor .cc-portal-trending-track{
+  display:flex;align-items:center;gap:7px;min-width:0;
+  overflow-x:auto;scrollbar-width:none;white-space:nowrap;
+}
+body.public-visitor .cc-portal-trending-track::-webkit-scrollbar{display:none}
+body.public-visitor .cc-portal-trending-track button{
+  flex:0 0 auto;padding:6px 9px;border:1px solid #e3eaf2;
+  border-radius:3px;background:#f6f8fb;color:#3d5876;
+  font-size:11px;font-weight:700;cursor:pointer;
+}
+body.public-visitor .cc-portal-trending-track button:hover{
+  border-color:#174b8b;background:#edf4fc;color:#174b8b;
+}
+body.public-visitor .cc-portal-categorybar{margin:10px 0 14px}
+body.public-visitor .cc-student-start{margin:18px 0 22px}
+body.public-visitor .cc-student-start-head{padding-bottom:3px}
+body.public-visitor .cc-portal-adspace{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  min-height:54px;padding:12px 16px;border-style:solid;
+  border-color:#e1e7ef;background:#edf3f9;
+}
+body.public-visitor .cc-portal-adspace b{color:#234568;font-size:12px}
+body.public-visitor .cc-portal-adspace span{color:#687d94;font-size:11px}
+@media(max-width:600px){
+  body.public-visitor .cc-portal-trending{align-items:flex-start;flex-direction:column;gap:7px;padding:9px 10px}
+  body.public-visitor .cc-portal-trending-track{width:100%}
+  body.public-visitor .cc-portal-adspace{align-items:flex-start;flex-direction:column;gap:4px}
+}
