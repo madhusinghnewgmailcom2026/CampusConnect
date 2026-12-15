@@ -495,3 +495,88 @@ body.student-portal-mode .cc-portal-student-work .cc-portal-item-link{font-size:
 .public-visitor .student-nav nav button[data-view="mywork"],
 .public-visitor .student-nav nav button[data-view="profile"],
 .public-visitor .student-nav nav button[data-view="certificates"]{display:none!important}
+
+
+/* 2026-12-15: polished public login actions and portal navigation */
+.public-visitor .student-masthead{
+  grid-template-columns:minmax(205px,245px) minmax(180px,1fr) auto;
+  gap:20px;
+  padding:12px max(18px,calc((100vw - 1240px)/2));
+  border-bottom:1px solid #dce5ef;
+}
+.public-visitor .student-account{gap:10px;justify-content:flex-end}
+.public-visitor .cc-public-auth-actions{
+  display:flex;align-items:center;justify-content:flex-end;gap:7px;
+  padding:5px;background:#f3f6fa;border:1px solid #e3eaf2;border-radius:10px;
+}
+.public-visitor .cc-public-auth-actions .btn{
+  min-height:36px;padding:8px 12px;border-radius:7px;font-size:11px;
+  font-weight:800;letter-spacing:.05px;transition:background .18s,transform .18s;
+}
+.public-visitor #publicStudentLogin{background:#e8eef7;color:#23476f}
+.public-visitor #publicStudentSignup{background:#174b8b;color:#fff;box-shadow:0 2px 5px #174b8b24}
+.public-visitor #publicStaffLoginTop{background:#fff;color:#36516f;border:1px solid #d9e2ed}
+.public-visitor .cc-public-auth-actions .btn:hover{transform:translateY(-1px)}
+.public-visitor .student-nav{
+  position:sticky;top:0;z-index:55;min-height:48px;
+  padding:0 max(18px,calc((100vw - 1240px)/2));
+  background:#174b8b;box-shadow:0 3px 10px #102e5018;
+}
+.public-visitor .student-nav .workspace-label{display:none}
+.public-visitor .student-nav nav{
+  width:100%;gap:4px;overflow-x:auto;overflow-y:hidden;
+  scrollbar-width:none;scroll-behavior:smooth;overscroll-behavior-x:contain;
+}
+.public-visitor .student-nav nav::-webkit-scrollbar{display:none}
+.public-visitor .student-nav .nav-item{
+  flex:0 0 auto;padding:15px 13px 13px;border:0;border-bottom:3px solid transparent;
+  border-radius:0;background:transparent;color:#e7f0fb;
+  font-size:12px;font-weight:700;letter-spacing:.05px;
+}
+.public-visitor .student-nav .nav-item.active{
+  background:#0f3d73;color:#fff;border-bottom-color:#ffd36a;
+}
+.public-visitor .student-nav .nav-item:hover{background:#245b98;color:#fff;border-bottom-color:#9fc4f1}
+.public-visitor .student-nav .nav-item:focus-visible,
+.public-visitor .cc-public-auth-actions .btn:focus-visible{
+  outline:3px solid #ffd36a;outline-offset:2px;
+}
+.public-visitor .cc-portal-utilitybar{background:#f7f9fc;border-bottom:1px solid #e4eaf1;color:#65758a}
+.public-visitor .cc-portal-utility-inner{
+  max-width:1240px;margin:0 auto;padding:6px 18px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+}
+.public-visitor .cc-portal-utility-inner>span{font-size:10px;font-weight:800;letter-spacing:.35px}
+.public-visitor .cc-portal-utility-inner>div{display:flex;align-items:center;gap:3px}
+.public-visitor .cc-portal-utility-inner button{
+  border:0;border-right:1px solid #dbe3ec;background:transparent;
+  padding:3px 11px;color:#174b8b;font-size:10px;font-weight:800;white-space:nowrap;cursor:pointer;
+}
+.public-visitor .cc-portal-utility-inner button:last-child{border:0}
+.public-visitor .cc-portal-utility-inner button:hover{color:#a75b22;text-decoration:underline}
+@media(max-width:1050px){
+  .public-visitor .student-masthead{grid-template-columns:1fr auto;gap:10px;padding:10px 14px}
+  .public-visitor .student-global-search{grid-column:1/-1;grid-row:2;max-width:none}
+  .public-visitor .student-nav{top:0;padding:0 10px}
+}
+@media(max-width:700px){
+  .public-visitor .student-masthead{grid-template-columns:1fr;gap:9px;padding:10px 12px}
+  .public-visitor .student-brand{justify-content:center}
+  .public-visitor .student-account{width:100%;justify-content:center;flex-wrap:wrap;gap:6px}
+  .public-visitor .cc-public-auth-actions{width:100%;display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:5px;padding:4px}
+  .public-visitor .cc-public-auth-actions .btn{width:100%;min-height:38px;padding:7px 5px;font-size:10px;white-space:normal;line-height:1.2}
+  .public-visitor .student-global-search{height:40px}
+  .public-visitor .student-nav{min-height:44px;padding:0 5px}
+  .public-visitor .student-nav nav{gap:2px}
+  .public-visitor .student-nav .nav-item{padding:13px 11px 11px;font-size:11px}
+  .public-visitor .cc-portal-utility-inner{align-items:flex-start;flex-direction:column;gap:5px;padding:7px 12px}
+  .public-visitor .cc-portal-utility-inner>div{width:100%;overflow-x:auto;white-space:nowrap;scrollbar-width:none}
+  .public-visitor .cc-portal-utility-inner>div::-webkit-scrollbar{display:none}
+  .public-visitor .cc-portal-utility-inner button{padding:3px 9px}
+}
+@media(max-width:390px){
+  .public-visitor .student-brand b{font-size:14px}
+  .public-visitor .student-brand small{font-size:7px;letter-spacing:.7px}
+  .public-visitor .cc-public-auth-actions .btn{font-size:9px}
+  .public-visitor .student-nav .nav-item{padding-left:9px;padding-right:9px}
+}
