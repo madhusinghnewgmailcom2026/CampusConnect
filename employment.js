@@ -104,7 +104,9 @@
     host.innerHTML = panel('<h3>Available work</h3><p class="cc-muted">No student registration fee. Compensation shown is the employer-proposed amount.</p>' +
       (jobs.length ? jobs.map(j => {
         const alreadyApplied = appliedJobIds.has(j.id);
-        const deadlinePassed = j.application_deadline && j.application_deadline < new Date().toLocaleDateString("en-CA");
+        const now = new Date();
+        const todayLocal = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
+        const deadlinePassed = j.application_deadline && j.application_deadline < todayLocal;
         const buttonText = alreadyApplied ? "Application submitted" : deadlinePassed ? "Applications closed" : "Apply Now";
         const disabled = alreadyApplied || deadlinePassed ? " disabled" : "";
         return '<article class="cc-row"><div><b>' + safe(j.title) + '</b><p>' + safe(j.category) + ' · ' + safe(j.job_type) + ' · ' + safe(j.work_mode) + '</p><p>' + money(j.compensation_amount) + ' · ' + safe(j.compensation_type) + (j.hours_per_week ? ' · ' + j.hours_per_week + ' hrs/week' : '') + '</p><p>' + safe(j.description) + '</p>' + (j.application_deadline ? '<p class="cc-muted">Last date: ' + safe(j.application_deadline) + '</p>' : '') + '</div><button class="btn btn-primary btn-small" data-cc-apply="' + j.id + '"' + disabled + '>' + buttonText + '</button></article>';
