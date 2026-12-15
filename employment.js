@@ -215,14 +215,12 @@
   async function loadJobs() {
     const host = $("marketplaceContent");
     if (!host) return;
-    if (!currentUser?.id || profile?.role !== "student") {
-      host.innerHTML = panel(msg("Sign in with a Student account to apply for opportunities."));
-      return;
-    }
+    const signedInStudent=!!currentUser?.id&&profile?.role==="student";
+    if(currentUser?.id&&!signedInStudent){host.innerHTML=panel(msg("Student accounts can apply for these opportunities."));return;}
     host.innerHTML = msg("Loading available work…");
     const [jobsResult, applicationsResult] = await Promise.all([
       db.from("employment_jobs").select("*").eq("status", "published").order("created_at", { ascending: false }).limit(100),
-      db.from("employment_applications").select("job_id,status").eq("student_id", currentUser.id)
+      signedInStudent?db.from("employment_applications").select("job_id,status").eq("student_id", currentUser.id):Promise.resolve({data:[],error:null})
     ]);
     if (jobsResult.error) {
       host.innerHTML = panel("<h3>Unable to load opportunities</h3>" + msg(jobsResult.error.message));
@@ -240,9 +238,9 @@
         const now = new Date();
         const todayLocal = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
         const deadlinePassed = j.application_deadline && j.application_deadline < todayLocal;
-        const buttonText = alreadyApplied ? "Application submitted" : deadlinePassed ? "Applications closed" : "Apply Now";
+        const buttonText = alreadyApplied ? "Application submitted" : deadlinePassed ? "Applications closed" : signedInStudent ? "Apply Now" : "Create profile to apply";
         const disabled = alreadyApplied || deadlinePassed ? " disabled" : "";
-        return '<article class="cc-row"><div><b>' + safe(j.title) + '</b><p>' + safe(j.category) + ' · ' + safe(j.job_type) + ' · ' + safe(j.work_mode) + '</p><p>' + money(j.compensation_amount) + ' · ' + safe(j.compensation_type) + (j.hours_per_week ? ' · ' + j.hours_per_week + ' hrs/week' : '') + '</p><p>' + safe(j.description) + '</p>' + (j.application_deadline ? '<p class="cc-muted">Last date: ' + safe(j.application_deadline) + '</p>' : '') + '</div><div class="cc-saved-actions"><button type="button" class="cc-save-opportunity" data-cc-save-job="' + j.id + '">☆ Save</button><button class="btn btn-primary btn-small" data-cc-apply="' + j.id + '"' + disabled + '>' + buttonText + '</button></div></article>';
+        return '<article class="cc-row"><div><b>' + safe(j.title) + '</b><p>' + safe(j.category) + ' · ' + safe(j.job_type) + ' · ' + safe(j.work_mode) + '</p><p>' + money(j.compensation_amount) + ' · ' + safe(j.compensation_type) + (j.hours_per_week ? ' · ' + j.hours_per_week + ' hrs/week' : '') + '</p><p>' + safe(j.description) + '</p>' + (j.application_deadline ? '<p class="cc-muted">Last date: ' + safe(j.application_deadline) + '</p>' : '') + '</div><div class="cc-saved-actions">' + (signedInStudent?'<button type="button" class="cc-save-opportunity" data-cc-save-job="' + j.id + '">☆ Save</button><button class="btn btn-primary btn-small" data-cc-apply="' + j.id + '"' + disabled + '>' + buttonText + '</button>':'<button class="btn btn-primary btn-small" data-public-signup>Create profile to apply</button>') + '</div></article>';
       }).join("") : msg("No published jobs yet. Check again soon.")) +
       '<p class="cc-muted">You can submit one application per opportunity. Track submitted applications under My Work.</p></div>');
   }
@@ -1330,6 +1328,7 @@
     document.dispatchEvent(new CustomEvent("campusconnect:student-search", {detail:{query}}));
   });
   document.addEventListener("campusconnect:workspace-ready", install);
+  document.addEventListener("campusconnect:public-ready", () => { if(typeof loadStudentPortalHome==="function") loadStudentPortalHome(); });
   document.addEventListener("campusconnect:student-search", event => loadStudentPortalSearch(event.detail?.query || ""));
   document.addEventListener("campusconnect:employment-view", (event) => {
     activeView = event.detail?.view || activeView;
