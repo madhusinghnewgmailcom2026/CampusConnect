@@ -147,3 +147,77 @@ body.other-workspace-mode .student-nav{background:#101827}
 body.other-workspace-mode .student-nav .nav-item.active,body.other-workspace-mode .student-nav .nav-item:hover{background:#263753;border-bottom-color:#82a9ff}
 body.other-workspace-mode .student-nav .nav-item[hidden]{display:none!important}
 body.other-workspace-mode .student-topbar{background:#fff}
+
+
+/* Full-width information portal home: dense listing layout inspired by the reference portal. */
+body.student-portal-mode{background:#f1f3f6;color:#242b35}
+body.student-portal-mode .student-topbar{display:none}
+body.student-portal-mode .student-masthead{position:relative;grid-template-columns:245px minmax(250px,1fr) auto;max-width:none;padding:12px max(20px,calc((100vw - 1180px)/2));box-shadow:none;border-bottom:1px solid #e4e7eb}
+body.student-portal-mode .student-brand .brand-mark{border-radius:4px;background:#174b8b}
+body.student-portal-mode .student-brand b{font-family:Arial,sans-serif;font-size:22px;letter-spacing:-.5px;color:#174b8b}
+body.student-portal-mode .student-brand small{font-size:9px;letter-spacing:.8px}
+body.student-portal-mode .student-global-search{height:40px;border-radius:3px;background:#fff}
+body.student-portal-mode .student-global-search button{background:#174b8b;border-radius:0}
+body.student-portal-mode .student-nav{position:relative;top:auto;min-height:43px;padding:0 max(20px,calc((100vw - 1180px)/2));background:#174b8b;box-shadow:none}
+body.student-portal-mode .student-nav .workspace-label{display:none}
+body.student-portal-mode .student-nav nav{width:100%;gap:0;overflow-x:auto}
+body.student-portal-mode .student-nav .nav-item{padding:13px 14px;border:0;border-radius:0;font:700 12px Arial,sans-serif}
+body.student-portal-mode .student-nav .nav-item.active,body.student-portal-mode .student-nav .nav-item:hover{background:#0f3d73;border:0;color:#fff}
+body.student-portal-mode .student-content{max-width:1180px;padding:20px 18px 35px}
+body.student-portal-mode .cc-portal-home{min-height:0}
+.cc-portal-welcome{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:4px 0 13px;margin-bottom:12px;border-bottom:1px solid #d9dee5}
+.cc-portal-kicker{font-size:10px;font-weight:700;letter-spacing:1px;color:#6d7887}
+.cc-portal-welcome h1{font:700 24px Arial,sans-serif;color:#222b36;margin:6px 0}
+.cc-portal-welcome p{margin:0;font-size:13px;color:#697586}
+.cc-portal-date{font-size:10px;font-weight:700;color:#174b8b;background:#eaf1fa;padding:7px 10px;border:1px solid #d5e2f2;border-radius:3px;white-space:nowrap}
+.cc-portal-searchbar{background:#fff;border:1px solid #e0e4e9;padding:10px;margin:12px 0}
+.cc-portal-searchbar form{display:flex;max-width:760px;margin:auto;height:40px}
+.cc-portal-searchbar input{flex:1;min-width:0;border:1px solid #d4dae2;border-right:0;border-radius:3px 0 0 3px;padding:0 12px;font-size:13px}
+.cc-portal-searchbar button{border:0;border-radius:0 3px 3px 0;background:#174b8b;color:#fff;font-weight:700;padding:0 25px;cursor:pointer}
+.cc-portal-topgrid{display:grid;grid-template-columns:minmax(260px,.82fr) minmax(0,1.65fr);gap:13px;margin:12px 0}
+.cc-portal-box{min-width:0;background:#fff;border:1px solid #dfe3e8;border-radius:2px;padding:13px 15px;box-shadow:0 1px 2px #1a2d4208}
+.cc-portal-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:2px solid #174b8b;padding:0 0 8px;margin-bottom:8px}
+.cc-portal-heading h2{font:700 17px Arial,sans-serif;color:#202c3a;margin:0}
+.cc-portal-heading button{border:0;background:none;color:#174b8b;font-size:11px;font-weight:700;white-space:nowrap;cursor:pointer}
+.cc-portal-linklist{display:grid;gap:0}
+.cc-portal-item{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:4px 10px;padding:9px 0;border-bottom:1px dashed #e0e4e9}
+.cc-portal-item:last-child{border-bottom:0}
+.cc-portal-item-link{grid-column:1/-1;justify-self:start;padding:0;border:0;background:none;text-align:left;color:#174b8b;font:600 13px/1.45 Arial,sans-serif;text-decoration:none;cursor:pointer}
+.cc-portal-item-link:hover{text-decoration:underline;color:#c05a1b}
+.cc-portal-item small{font-size:10px;color:#707c8c;line-height:1.4}
+.cc-portal-item time{font-size:10px;color:#a04427;white-space:nowrap}
+.cc-portal-empty{margin:8px 0;color:#7b8490;font-size:12px;line-height:1.5}
+.cc-portal-warning{margin:0 0 8px;padding:8px;background:#fff6e7;border:1px solid #f1d8a8;color:#855515;font-size:11px}
+.cc-portal-categorybar{display:flex;flex-wrap:wrap;gap:0;background:#fff;border:1px solid #dfe3e8;margin:13px 0}
+.cc-portal-categorybar button{flex:1 1 auto;min-width:105px;border:0;border-right:1px solid #e5e8ec;background:#fff;color:#174b8b;padding:12px 9px;font-size:11px;font-weight:700;cursor:pointer}
+.cc-portal-categorybar button:hover{background:#edf4fc}
+.cc-portal-adspace{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 16px;margin:13px 0;background:#fff;border:1px dashed #cbd4df;color:#4e5c6e;font-size:12px}
+.cc-portal-adspace b{color:#174b8b}
+.cc-portal-adspace span{font-size:11px}
+.cc-portal-columns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;align-items:start}
+.cc-portal-columns .cc-portal-box{min-height:225px}
+.cc-portal-bottomgrid{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-top:13px}
+.cc-portal-disclaimer{margin-top:15px;padding:11px 13px;background:#eaf0f7;border:1px solid #d9e2ec;color:#526276;font-size:11px;line-height:1.6}
+body.student-portal-mode .footer{max-width:1180px;margin:0 auto;border-top:1px solid #dfe3e8;color:#6e7885}
+body.student-portal-mode .student-account .avatar{background:#174b8b;border-radius:50%}
+body.student-portal-mode .student-signout{border-radius:3px}
+@media(max-width:900px){
+ body.student-portal-mode .student-masthead{grid-template-columns:1fr auto;padding:10px 14px}
+ body.student-portal-mode .student-global-search{grid-column:1/-1;grid-row:2;max-width:none}
+ body.student-portal-mode .student-nav{padding:0 8px}
+ .cc-portal-columns{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .cc-portal-topgrid{grid-template-columns:1fr 1.5fr}
+}
+@media(max-width:600px){
+ body.student-portal-mode .student-masthead{padding:9px 10px}
+ body.student-portal-mode .student-brand b{font-size:18px}
+ body.student-portal-mode .student-brand small{font-size:7px}
+ body.student-portal-mode .student-nav .nav-item{padding:12px 10px;font-size:11px}
+ body.student-portal-mode .student-content{padding:12px 9px 25px}
+ .cc-portal-welcome h1{font-size:20px}
+ .cc-portal-topgrid,.cc-portal-columns,.cc-portal-bottomgrid{grid-template-columns:1fr}
+ .cc-portal-box{padding:11px}
+ .cc-portal-categorybar button{min-width:50%;border-bottom:1px solid #e5e8ec}
+ .cc-portal-adspace{align-items:flex-start;flex-direction:column}
+ .cc-portal-item-link{font-size:12px}
+}
