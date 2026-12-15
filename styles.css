@@ -445,3 +445,22 @@ body.student-portal-mode .cc-portal-student-work .cc-portal-item-link{font-size:
 .cc-recruit-history-panel{margin-top:12px;padding:12px;border:1px solid var(--line);background:#fff}
 .cc-recruit-history-panel h3{margin:0 0 8px;font-size:14px}
 @media(max-width:650px){.cc-recruit-list-head,.cc-recruit-admin-card{align-items:stretch;flex-direction:column}.cc-recruit-list-head input{width:100%}.cc-recruit-admin-card .cc-actions{justify-content:flex-start}.cc-recruit-tabs button{padding:9px 10px;font-size:11px}}
+
+
+/* Keep language selection and logout in one predictable account toolbar. */
+.cc-language-switch{position:static!important;z-index:auto;display:inline-flex;align-items:center;gap:3px;flex:0 0 auto;padding:3px;border:1px solid #dbe3ed;border-radius:7px;background:#f7f9fc;box-shadow:none}
+.cc-language-switch button{border:0;border-radius:4px;padding:7px 9px;background:transparent;color:#36516f;font-size:11px;font-weight:700;line-height:1.2;white-space:nowrap;cursor:pointer}
+.cc-language-switch button[aria-pressed="true"],.cc-language-switch button.active{background:#e5edf8;color:#174b8b}
+.student-account{min-width:0;gap:8px}
+.student-signout{flex:0 0 auto;white-space:nowrap;min-height:34px}
+@media(max-width:560px){
+ .student-account{gap:5px}
+ .cc-language-switch{gap:1px;padding:2px}
+ .cc-language-switch button{padding:7px 6px;font-size:10px}
+ .student-signout{padding:7px 8px;font-size:10px;min-height:32px}
+}
+@media(max-width:380px){
+ .student-account .avatar{display:none}
+ .cc-language-switch button{padding:7px 5px;font-size:9px}
+ .student-signout{padding:7px 6px;font-size:9px}
+}
