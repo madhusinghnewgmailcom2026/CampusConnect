@@ -4,9 +4,10 @@
   const views = {
     marketplace: ["student", "Find Work"],
     mywork: ["student", "My Work"],
-    employerhome: ["employer", "Business Profile"],
+    employerhome: ["employer", "Employer Dashboard"],
     employerjobs: ["employer", "Post & Manage Jobs"],
     employerapplicants: ["employer", "Applicants & Work"],
+    employerbilling: ["employer", "Invoices & Fees"],
     marketplaceadmin: ["admin", "Marketplace Review"]
   };
   let activeView = "marketplace";
@@ -121,14 +122,17 @@
     const { data, error } = await db.from("employer_profiles").select("*").eq("user_id", currentUser.id).maybeSingle();
     if (error) { host.innerHTML = panel("<h3>Employment database setup required</h3>" + msg(error.message)); return; }
     employerProfile = data;
+    const form = (d = {}) => '<form id="ccEmployerProfileForm" class="cc-form"><input id="ccBusinessName" required maxlength="160" placeholder="Business / organisation name" value="' + safe(d.business_name || '') + '"><input id="ccBusinessType" maxlength="100" placeholder="Business type" value="' + safe(d.business_type || '') + '"><input id="ccContactName" maxlength="100" placeholder="Contact person" value="' + safe(d.contact_name || '') + '"><input id="ccContactPhone" maxlength="30" placeholder="Contact phone" value="' + safe(d.contact_phone || '') + '"><input id="ccBusinessWebsite" type="url" placeholder="Website (optional)" value="' + safe(d.website || '') + '"><input id="ccBusinessCity" maxlength="100" required placeholder="City" value="' + safe(d.city || '') + '"><textarea id="ccBusinessDescription" maxlength="2000" placeholder="Brief business description">' + safe(d.description || '') + '</textarea><button class="btn btn-primary">' + (d.user_id ? 'Update business details' : 'Submit for verification') + '</button></form>';
     if (!data) {
-      host.innerHTML = panel('<h3>Create your business profile</h3><p class="cc-muted">Employer access is available only after Admin approval. Business details are reviewed before jobs can be posted.</p><form id="ccEmployerProfileForm" class="cc-form"><input id="ccBusinessName" required maxlength="160" placeholder="Business / organisation name"><input id="ccBusinessType" maxlength="100" placeholder="Business type"><input id="ccContactName" maxlength="100" placeholder="Contact person"><input id="ccContactPhone" maxlength="30" placeholder="Contact phone"><input id="ccBusinessWebsite" type="url" placeholder="Website (optional)"><input id="ccBusinessCity" maxlength="100" required placeholder="City"><textarea id="ccBusinessDescription" maxlength="2000" placeholder="Brief business description"></textarea><button class="btn btn-primary">Submit for verification</button></form>');
+      host.innerHTML = panel('<h3>Create your business profile</h3><p class="cc-muted">Submit accurate business details. Admin verification is required before you can publish opportunities.</p>' + form());
       $("ccEmployerProfileForm").addEventListener("submit", createEmployerProfile);
     } else if (data.verification_status !== "verified") {
-      host.innerHTML = panel('<h3>' + safe(data.business_name) + '</h3><p>Verification status: <b>' + safe(data.verification_status) + '</b></p>' + msg("You can publish jobs after CampusConnect verifies your business profile."));
+      host.innerHTML = panel('<h3>' + safe(data.business_name) + '</h3><p>Verification status: <b>' + safe(data.verification_status) + '</b></p>' + msg("Your profile is awaiting review. You can correct your details while it is pending.") + form(data));
+      $("ccEmployerProfileForm").addEventListener("submit", createEmployerProfile);
     } else {
-      host.innerHTML = panel('<h3>' + safe(data.business_name) + '</h3><p>Verified Employer · ' + safe(data.city) + '</p><p class="cc-muted">You can now post paid tasks, part-time work and internships. The student compensation is separate from the CampusConnect employer fee.</p>');
+      host.innerHTML = panel('<h3>' + safe(data.business_name) + '</h3><p>Verified Employer · ' + safe(data.city) + '</p><p class="cc-muted">Your business is verified. You can post paid projects, part-time work and internships, and manage applicants here.</p><p>' + safe(data.description || '') + '</p><p>' + safe(data.website || '') + ' · ' + safe(data.contact_phone || '') + '</p>');
     }
+    loadEmployerStats();
   }
 
   async function createEmployerProfile(event) {
@@ -144,10 +148,43 @@
       description: $("ccBusinessDescription").value.trim() || null,
       verification_status: "pending"
     };
-    const { error } = await db.from("employer_profiles").insert(row);
-    if (error) { toast(error.message, true); return; }
-    toast("Business profile submitted for verification.");
+    const result = employerProfile
+      ? await db.from("employer_profiles").update(row).eq("user_id", currentUser.id)
+      : await db.from("employer_profiles").insert(row);
+    if (result.error) { toast(result.error.message, true); return; }
+    toast(employerProfile ? "Business details updated." : "Business profile submitted for verification.");
     loadEmployerProfile();
+  }
+
+  async function loadEmployerStats() {
+    const host = $("employerhomeContent");
+    const { count: jobs, error: jobsError } = await db.from("employment_jobs").select("id", { count: "exact", head: true }).eq("employer_id", currentUser.id);
+    if (jobsError) return;
+    const { data: ownJobs, error: ownError } = await db.from("employment_jobs").select("id").eq("employer_id", currentUser.id);
+    if (ownError) return;
+    const ids = (ownJobs || []).map(x => x.id);
+    let applications = 0;
+    if (ids.length) {
+      const result = await db.from("employment_applications").select("id", { count: "exact", head: true }).in("job_id", ids);
+      if (!result.error) applications = result.count || 0;
+    }
+    const { count: assignments } = await db.from("employment_assignments").select("id", { count: "exact", head: true }).eq("employer_id", currentUser.id);
+    const stats = '<div class="stats-grid"><article class="stat-card"><span>Your opportunities</span><strong>' + (jobs || 0) + '</strong><small class="muted">All statuses</small></article><article class="stat-card"><span>Applications</span><strong>' + applications + '</strong><small class="muted">Received from students</small></article><article class="stat-card"><span>Assignments</span><strong>' + (assignments || 0) + '</strong><small class="muted">Accepted work</small></article></div>';
+    const existing = host.querySelector("#employerStats");
+    if (existing) existing.remove();
+    const wrap = document.createElement("div");
+    wrap.id = "employerStats";
+    wrap.innerHTML = stats;
+    host.prepend(wrap);
+  }
+
+  async function loadEmployerBilling() {
+    const host = $("employerbillingContent");
+    host.innerHTML = msg("Loading invoice records…");
+    const { data, error } = await db.from("employer_invoices").select("*").eq("employer_id", currentUser.id).order("issued_at", { ascending: false }).limit(100);
+    if (error) { host.innerHTML = panel(msg(error.message)); return; }
+    host.innerHTML = panel('<h3>Invoice & platform-fee records</h3><p class="cc-muted">This page displays records created by CampusConnect Admin. It does not collect payments or transfer student earnings. Never treat an unpaid ledger entry as a completed payment.</p>' +
+      ((data || []).map(i => '<div class="cc-row"><div><b>' + money(i.fee_amount) + ' ' + safe(i.currency || 'INR') + '</b><p>' + safe(i.status) + ' · Issued ' + new Date(i.issued_at).toLocaleDateString('en-IN') + '</p><p>' + safe(i.payment_reference || 'No payment reference recorded') + '</p></div></div>').join("") || msg("No invoices have been issued to your business yet.")));
   }
 
   async function loadEmployerJobs() {
@@ -283,6 +320,7 @@
     if (activeView === "marketplace") loadJobs();
     if (activeView === "mywork") loadMyWork();
     if (activeView === "employerhome") loadEmployerProfile();
+    if (activeView === "employerbilling") loadEmployerBilling();
     if (activeView === "employerjobs") loadEmployerProfile().then(loadEmployerJobs);
     if (activeView === "employerapplicants") loadEmployerApplicants();
     if (activeView === "marketplaceadmin") loadAdminReview();
