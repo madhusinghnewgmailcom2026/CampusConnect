@@ -81,6 +81,8 @@
     const summary=$("ccStudentPreferenceSummary");
     if(summary) summary.textContent=[preferences.qualification,preferences.course,preferences.state,...preferences.interests].filter(Boolean).join(" · ")||"All opportunities will be shown.";
     const panel=$("ccStudentPreferences"); if(panel) panel.open=false;
+    // Preference changes must bypass the short home-feed cache.
+    window.__ccPortalHomeLoadedAt = 0;
     loadStudentPortalHome();
     toast("Your student preferences have been saved.");
   }
