@@ -8,7 +8,7 @@ function esc(v=""){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt
 function toast(message,error=false){const el=$("toast");if(!el)return;el.textContent=message;el.classList.toggle("error",error);el.classList.add("show");setTimeout(()=>el.classList.remove("show"),4500)}
 function showAuth(){$("authView")?.classList.remove("hidden");$("appView")?.classList.add("hidden")}
 function showApp(){$("authView")?.classList.add("hidden");$("appView")?.classList.remove("hidden")}
-function setAuthMode(mode){authMode=mode;const signup=mode==="signup";$("authTitle").textContent=signup?"Create your account":"Sign in to your account";$("authSubtitle").textContent=signup?"Join as a student or request employer access.":"Access your work and business dashboard.";$("nameField").classList.toggle("hidden",!signup);$("accountTypeField").classList.toggle("hidden",!signup);$("fullName").required=signup;$("requestedRole").required=signup;$("password").autocomplete=signup?"new-password":"current-password";$("authSubmit").textContent=signup?"Create account →":"Sign in →";$("switchText").textContent=signup?"Already registered?":"New to CampusConnect?";$("switchAuth").textContent=signup?"Sign in":"Create account"}
+function setAuthMode(mode){authMode=mode;const signup=mode==="signup";$("authTitle").textContent=signup?"Create your account":"Sign in to your account";$("authSubtitle").textContent=signup?"Register as a student or submit a complete employer verification request.":"Use your email, or your approved employer username, to sign in.";$("nameField").classList.toggle("hidden",!signup);$("accountTypeField").classList.toggle("hidden",!signup);$("usernameField").classList.add("hidden");$("confirmPasswordField").classList.add("hidden");$("employerFields").classList.add("hidden");$("fullName").required=signup;$("requestedRole").required=signup;$("password").autocomplete=signup?"new-password":"current-password";$("password").minLength=signup?8:6;$("emailLabel").textContent=signup?"Email address":"Email address or username";$("email").placeholder=signup?"you@example.com":"Email address or employer username";$("email").type=signup?"email":"text";$("email").autocomplete=signup?"email":"username";$("authSubmit").textContent=signup?"Create account →":"Sign in →";$("switchText").textContent=signup?"Already registered?":"New to CampusConnect?";$("switchAuth").textContent=signup?"Sign in":"Create account";$("forgotPasswordLink").classList.toggle("hidden",signup);if(signup)updateRegistrationFields()}function updateRegistrationFields(){const employer=$("requestedRole").value==="employer";$("usernameField").classList.toggle("hidden",!employer);$("confirmPasswordField").classList.toggle("hidden",!employer);$("employerFields").classList.toggle("hidden",!employer);$("username").required=employer;$("confirmPassword").required=employer;["businessName","businessType","contactPhone","businessAddress","businessCity","businessState","businessPincode","businessDescription"].forEach(id=>$(id).required=employer)}
 async function loadProfile(user){const {data,error}=await db.from("profiles").select("*").eq("id",user.id).maybeSingle();if(error)throw error;if(!data)throw new Error("Your login succeeded, but your CampusConnect profile is missing. Please contact Admin; your account is still signed in.");profile=data;return data}
 async function enterWorkspace(user=currentUser){
   if(!user)return;
@@ -45,21 +45,42 @@ async function handleAuth(e){
   if(!db){toast("CampusConnect connection could not start. Refresh the page and try again.",true);return}
   const btn=$("authSubmit");btn.disabled=true;
   try{
-    const email=$("email").value.trim(),password=$("password").value;
-    if(!email||!password)throw new Error("Enter your email and password.");
+    const identity=$("email").value.trim(),password=$("password").value;
+    if(!identity||!password)throw new Error("Enter your login details.");
     if(authMode==="signup"){
       const full_name=$("fullName").value.trim(),requested_role=$("requestedRole").value;
       if(!full_name)throw new Error("Enter your full name.");
-      const {data,error}=await db.auth.signUp({email,password,options:{data:{full_name,requested_role},emailRedirectTo:location.origin+location.pathname}});
+      if(requested_role==="employer"){
+        if(password.length<8)throw new Error("Employer password must contain at least 8 characters.");
+        if(password!==$("confirmPassword").value)throw new Error("Passwords do not match.");
+        const payload={action:"register_employer",username:$("username").value.trim(),email:identity,password,full_name,business_name:$("businessName").value.trim(),business_type:$("businessType").value.trim(),contact_phone:$("contactPhone").value.trim(),registration_number:$("registrationNumber").value.trim(),gstin:$("gstin").value.trim(),website:$("businessWebsite").value.trim(),business_address:$("businessAddress").value.trim(),city:$("businessCity").value.trim(),state:$("businessState").value.trim(),pincode:$("businessPincode").value.trim(),description:$("businessDescription").value.trim()};
+        const {data,error}=await db.functions.invoke("employer-auth",{body:payload});
+        if(error)throw error;
+        if(data?.error)throw new Error(data.error);
+        $("authForm").reset();setAuthMode("signin");toast("Employer request submitted. Admin will verify your business details. Use your username after approval.");
+      }else{
+        const {data,error}=await db.auth.signUp({email:identity,password,options:{data:{full_name,requested_role},emailRedirectTo:location.origin+location.pathname}});
+        if(error)throw error;
+        if(data.session&&data.user){currentUser=data.user;await enterWorkspace(data.user);toast("Student account created successfully.")}
+        else toast("Student registration received. Check your email to confirm your account.");
+      }
+    }else if(!identity.includes("@")){
+      const {data,error}=await db.functions.invoke("employer-auth",{body:{action:"username_login",username:identity,password}});
       if(error)throw error;
-      if(data.session&&data.user){currentUser=data.user;await enterWorkspace(data.user);toast(requested_role==="employer"?"Account created. Employer access is pending Admin approval.":"Student account created successfully.")}
-      else toast("Account request received. Check your email to confirm registration, then sign in.");
+      if(data?.error)throw new Error(data.error);
+      if(!data?.session)throw new Error("Login could not be completed.");
+      const {data:sessionData,error:setError}=await db.auth.setSession({access_token:data.session.access_token,refresh_token:data.session.refresh_token});
+      if(setError)throw setError;
+      currentUser=sessionData.user;await enterWorkspace(sessionData.user);
     }else{
-      const {data,error}=await db.auth.signInWithPassword({email,password});
+      const {data,error}=await db.auth.signInWithPassword({email:identity,password});
       if(error)throw error;
       if(!data.user)throw new Error("Supabase did not return a user session. Please try again.");
-      currentUser=data.user;
-      await enterWorkspace(data.user);
+      const {data:account}=await db.from("profiles").select("role,requested_role").eq("id",data.user.id).maybeSingle();
+      if(account?.requested_role==="employer"&&account.role!=="employer"){
+        await db.auth.signOut();throw new Error("Your employer request is awaiting Admin verification. Use your username after approval.");
+      }
+      currentUser=data.user;await enterWorkspace(data.user);
     }
   }catch(error){toast(error.message||"Authentication failed. Please try again.",true)}
   finally{btn.disabled=false}
@@ -67,6 +88,7 @@ async function handleAuth(e){
 async function signOut(){const {error}=await db.auth.signOut();if(error){toast(error.message,true);return}currentUser=null;profile=null;window.location.reload()}
 $("authForm").addEventListener("submit",handleAuth);
 $("switchAuth").addEventListener("click",()=>setAuthMode(authMode==="signin"?"signup":"signin"));
+$("requestedRole").addEventListener("change",updateRegistrationFields);
 $("signOut").addEventListener("click",signOut);
 document.addEventListener("click",e=>{const n=e.target.closest("[data-view]");if(n)goView(n.dataset.view);const cc=e.target.closest("[data-cc-view]");if(cc)goView(cc.dataset.ccView)});
 document.addEventListener("submit",async e=>{
