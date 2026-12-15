@@ -364,3 +364,19 @@ body.student-portal-mode .cc-portal-student-work .cc-portal-item-link{font-size:
 .cc-student-personal-shortcuts button{border:0;border-radius:8px;background:#f3f6fa;color:#40546d;padding:10px 12px;font-size:12px;font-weight:700;cursor:pointer}
 @media(max-width:720px){.cc-student-start{padding:15px}.cc-student-service-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cc-student-service-grid button{min-height:98px;padding:11px}.cc-student-start-head{align-items:flex-start}.cc-student-start-head h2{font-size:18px}.cc-student-all-services{font-size:11px;padding:8px}.cc-student-popular{gap:6px}}
 @media(max-width:390px){.cc-student-start-head{flex-direction:column}.cc-student-all-services{width:100%}}
+
+/* Student preference matching */
+.cc-student-preferences{margin:12px 0 20px;border:1px solid #dbe5f0;border-radius:12px;background:#f7faff;overflow:hidden}
+.cc-student-preferences>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 17px;cursor:pointer;list-style:none}
+.cc-student-preferences>summary::-webkit-details-marker{display:none}
+.cc-student-preferences>summary span:first-child{display:flex;flex-direction:column;gap:3px}
+.cc-student-preferences>summary b{font-size:14px;color:#183f6c}
+.cc-student-preferences>summary small,.cc-student-pref-note{font-size:11px;color:#66788d}
+.cc-student-pref-toggle{font-size:11px;font-weight:800;color:#245b96;white-space:nowrap}
+.cc-student-pref-form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:0 16px 14px}
+.cc-student-pref-form label{display:flex;flex-direction:column;gap:5px;font-size:11px;font-weight:700;color:#40546d}
+.cc-student-pref-form input,.cc-student-pref-form select{width:100%;min-width:0;border:1px solid #d7e0eb;border-radius:7px;padding:10px;background:#fff;color:#253b54;font:inherit;font-size:12px}
+.cc-student-pref-form button{grid-column:1/-1;border:0;border-radius:8px;background:#1e5792;color:white;padding:11px;font-weight:800;cursor:pointer}
+.cc-student-pref-note{margin:0;padding:0 16px 13px}
+@media(max-width:760px){.cc-student-pref-form{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.cc-student-pref-form{grid-template-columns:1fr}.cc-student-preferences>summary{align-items:flex-start}.cc-student-pref-toggle{font-size:10px}}
