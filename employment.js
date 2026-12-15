@@ -268,16 +268,27 @@
   async function loadAdminReview() {
     const host = $("marketplaceadminContent");
     host.innerHTML = msg("Loading pending employer and job reviews…");
-    const [{ data: requests, error: requestError }, { data: employers, error: employerError }, { data: jobs, error: jobError }, { data: invoices, error: invoiceError }] = await Promise.all([
-      db.from("profiles").select("id,full_name,email,requested_role").eq("role", "student").eq("requested_role", "employer"),
-      db.from("employer_profiles").select("*").eq("verification_status", "pending"),
+    const [{ data: employers, error: employerError }, { data: jobs, error: jobError }, { data: invoices, error: invoiceError }] = await Promise.all([
+      db.from("employer_profiles").select("*").eq("verification_status", "pending").order("created_at", { ascending: false }),
       db.from("employment_jobs").select("*").eq("status", "pending_review"),
       db.from("employer_invoices").select("*").order("issued_at", { ascending: false }).limit(100)
     ]);
-    if (requestError || employerError || jobError || invoiceError) { host.innerHTML = panel(msg((requestError || employerError || jobError || invoiceError).message)); return; }
-    host.innerHTML = panel('<h3>Employer access requests</h3>' + ((requests || []).map(r => '<div class="cc-row"><div><b>' + safe(r.full_name || "New employer") + '</b><p>' + safe(r.email || "") + '</p></div><button class="btn btn-primary btn-small" data-cc-role-approve="' + safe(r.email || "") + '">Approve employer access</button></div>').join("") || msg("No pending employer access requests."))) + panel('<h3>Employer verification</h3>' + ((employers || []).map(e => '<div class="cc-row"><div><b>' + safe(e.business_name) + '</b><p>' + safe(e.business_type) + ' · ' + safe(e.city) + ' · ' + safe(e.contact_phone) + '</p></div><div class="cc-actions"><button class="btn btn-primary btn-small" data-cc-employer-review="verified" data-user="' + e.user_id + '">Verify</button><button class="btn btn-quiet btn-small" data-cc-employer-review="rejected" data-user="' + e.user_id + '">Reject</button></div></div>').join("") || msg("No pending employer profiles."))) +
+    if (employerError || jobError || invoiceError) { host.innerHTML = panel(msg((employerError || jobError || invoiceError).message)); return; }
+    const ids = (employers || []).map(x => x.user_id);
+    let profiles = [];
+    if (ids.length) {
+      const result = await db.from("profiles").select("id,full_name,email,username").in("id", ids);
+      if (result.error) { host.innerHTML = panel(msg(result.error.message)); return; }
+      profiles = result.data || [];
+    }
+    const profileById = Object.fromEntries(profiles.map(p => [p.id, p]));
+    host.innerHTML = panel('<h3>Complete Employer Registration Requests</h3><p class="cc-muted">Review the account, contact and business details together. Approval activates the employer role and username login.</p>' +
+      ((employers || []).map(e => {
+        const p = profileById[e.user_id] || {};
+        return '<div class="cc-row"><div><b>' + safe(e.business_name) + '</b><p>Contact: ' + safe(e.contact_name || p.full_name || '') + ' · Username: ' + safe(p.username || 'Not set') + '</p><p>Email: ' + safe(p.email || '') + ' · Mobile: ' + safe(e.contact_phone || '') + '</p><p>Type: ' + safe(e.business_type || '') + ' · Registration: ' + safe(e.registration_number || 'Not provided') + ' · GSTIN: ' + safe(e.gstin || 'Not provided') + '</p><p>Address: ' + safe(e.business_address || '') + ', ' + safe(e.city || '') + ', ' + safe(e.state || '') + ' - ' + safe(e.pincode || '') + '</p><p>Website: ' + safe(e.website || 'Not provided') + '</p><p>' + safe(e.description || '') + '</p></div><div class="cc-actions"><button class="btn btn-primary btn-small" data-cc-employer-review="verified" data-user="' + e.user_id + '">Verify & Approve</button><button class="btn btn-quiet btn-small" data-cc-employer-review="rejected" data-user="' + e.user_id + '">Reject</button></div></div>';
+      }).join("") || msg("No pending employer registration requests."))) +
       panel('<h3>Jobs awaiting moderation</h3>' + ((jobs || []).map(j => '<div class="cc-row"><div><b>' + safe(j.title) + '</b><p>' + safe(j.category) + ' · ' + money(j.compensation_amount) + '</p><p>' + safe(j.description) + '</p></div><div class="cc-actions"><button class="btn btn-primary btn-small" data-cc-job-review="published" data-job="' + j.id + '">Publish</button><button class="btn btn-quiet btn-small" data-cc-job-review="rejected" data-job="' + j.id + '">Reject</button></div></div>').join("") || msg("No jobs awaiting review."))) +
-      panel('<h3>Employer invoices</h3>' + ((invoices || []).map(i => '<div class="cc-row"><div><b>' + money(i.fee_amount) + '</b><p>' + safe(i.status) + ' · Employer ' + safe(i.employer_id.slice(0, 8)) + '</p></div></div>').join("") || msg("No invoices yet. Invoice creation and reconciliation will be added in the next finance stage.")));
+      panel('<h3>Employer invoices</h3>' + ((invoices || []).map(i => '<div class="cc-row"><div><b>' + money(i.fee_amount) + '</b><p>' + safe(i.status) + ' · Employer ' + safe(i.employer_id.slice(0, 8)) + '</p></div></div>').join("") || msg("No invoices yet.")));
   }
 
   async function reviewSubmission(submissionId, assignmentId, status) {
@@ -300,10 +311,10 @@
   }
 
   async function reviewEmployer(userId, status) {
-    const patch = { verification_status: status, verified_at: status === "verified" ? new Date().toISOString() : null };
-    const { error } = await db.from("employer_profiles").update(patch).eq("user_id", userId);
+    const { data, error } = await db.functions.invoke("employer-auth", { body: { action: "review_employer", user_id: userId, decision: status } });
     if (error) { toast(error.message, true); return; }
-    toast("Employer profile " + status + ".");
+    if (data?.error) { toast(data.error, true); return; }
+    toast(data?.message || ("Employer " + status + "."));
     loadAdminReview();
   }
 
