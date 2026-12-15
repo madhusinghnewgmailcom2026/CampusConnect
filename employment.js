@@ -501,10 +501,19 @@
     if (selectedResourceCategory !== "all") query = query.eq("category",selectedResourceCategory);
     const {data,error} = await query;
     if (error) { host.innerHTML = panel(msg("Student resources could not load: " + error.message)); return; }
-    const rows = data || [];
+    const rows = (data || []).filter(r => {
+      const language = r.language || "both";
+      return language === "both" || (hindiMode() ? language === "hindi" : language === "english");
+    });
+    const now = new Date();
+    const today = [now.getFullYear(),String(now.getMonth()+1).padStart(2,"0"),String(now.getDate()).padStart(2,"0")].join("-");
     const tabs = '<div class="cc-resource-tabs"><button type="button" data-resource-filter="all" class="' + (selectedResourceCategory==="all"?"active":"") + '">All</button>' +
       Object.entries(resourceCategories).map(([key,label])=>'<button type="button" data-resource-filter="'+key+'" class="'+(selectedResourceCategory===key?"active":"")+'">'+label+'</button>').join("") + '</div>';
-    const cards = rows.map(r => '<article class="cc-resource-card"><div class="cc-resource-meta"><span>'+safe(resourceCategories[r.category]||r.category)+'</span><span>'+(r.last_date?'Last date: '+safe(resourceDate(r.last_date)):'No deadline listed')+'</span></div><h3>'+safe(r.title)+'</h3><p class="cc-resource-org">'+safe(r.organization||"Official update")+'</p><p>'+safe(r.summary||r.details||"Open the official link for complete information.")+'</p>'+(r.eligibility?'<p><b>Eligibility:</b> '+safe(r.eligibility)+'</p>':'')+'<div class="cc-resource-actions">'+(safeExternalUrl(r.official_url)?'<a class="btn btn-primary btn-small" href="'+safe(safeExternalUrl(r.official_url))+'" target="_blank" rel="noopener noreferrer">Official website ↗</a>':'')+(safeExternalUrl(r.document_url)?'<a class="btn btn-light btn-small" href="'+safe(safeExternalUrl(r.document_url))+'" target="_blank" rel="noopener noreferrer">View document</a>':'')+'</div></article>').join("");
+    const cards = rows.map(r => {
+      const expired = r.last_date && r.last_date < today;
+      const details = r.details ? '<details class="cc-resource-details"><summary>Read full details</summary><div>'+safe(r.details).replace(/\\n/g,"<br>")+'</div></details>' : '';
+      return '<article class="cc-resource-card"><div class="cc-resource-meta"><span>'+safe(resourceCategories[r.category]||r.category)+'</span><span>'+(expired?'<b>Deadline passed</b>':(r.last_date?'Last date: '+safe(resourceDate(r.last_date)):'No deadline listed'))+'</span></div><h3>'+safe(r.title)+'</h3><p class="cc-resource-org">'+safe(r.organization||"Official update")+'</p>'+(r.start_date?'<p class="cc-muted">Opens: '+safe(resourceDate(r.start_date))+'</p>':'')+'<p>'+safe(r.summary||"Open the official link for complete information.")+'</p>'+details+(r.eligibility?'<p><b>Eligibility:</b> '+safe(r.eligibility)+'</p>':'')+'<div class="cc-resource-actions">'+(safeExternalUrl(r.official_url)?'<a class="btn btn-primary btn-small" href="'+safe(safeExternalUrl(r.official_url))+'" target="_blank" rel="noopener noreferrer">Official website ↗</a>':'')+(safeExternalUrl(r.document_url)?'<a class="btn btn-light btn-small" href="'+safe(safeExternalUrl(r.document_url))+'" target="_blank" rel="noopener noreferrer">View document</a>':'')+'</div></article>';
+    }).join("");
     host.innerHTML = tabs + (rows.length ? '<div class="cc-resource-grid">'+cards+'</div>' : panel(msg("No published updates in this category yet. Please check again later.")));
   }
 
@@ -532,13 +541,18 @@
     const officialUrl = $("ccResourceOfficial").value.trim();
     const documentUrl = $("ccResourceDocument").value.trim();
     if ((officialUrl && !safeExternalUrl(officialUrl)) || (documentUrl && !safeExternalUrl(documentUrl))) { toast("Use a valid http or https URL for official links.",true); return; }
+    const status = $("ccResourceStatus").value;
+    const startDate = $("ccResourceStart").value;
+    const lastDate = $("ccResourceLast").value;
+    if (status === "published" && !officialUrl) { toast("Add the official organisation website before publishing.",true); return; }
+    if (startDate && lastDate && lastDate < startDate) { toast("Last date cannot be earlier than the start date.",true); return; }
     const payload = {
       category:$("ccResourceCategory").value, title:$("ccResourceTitle").value.trim(),
       organization:$("ccResourceOrg").value.trim(), summary:$("ccResourceSummary").value.trim(),
       details:$("ccResourceDetails").value.trim(), eligibility:$("ccResourceEligibility").value.trim(),
       start_date:$("ccResourceStart").value||null, last_date:$("ccResourceLast").value||null,
       official_url:officialUrl||null, document_url:documentUrl||null,
-      language:$("ccResourceLanguage").value, status:$("ccResourceStatus").value, updated_at:new Date().toISOString()
+      language:$("ccResourceLanguage").value, status, updated_at:new Date().toISOString()
     };
     const result = id ? await db.from("student_portal_resources").update(payload).eq("id",id) : await db.from("student_portal_resources").insert(payload);
     if (result.error) { toast(result.error.message,true); return; }
