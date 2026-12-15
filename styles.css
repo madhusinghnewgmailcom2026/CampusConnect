@@ -406,3 +406,16 @@ body.student-portal-mode .cc-portal-student-work .cc-portal-item-link{font-size:
 .cc-student-progress>button{margin-top:8px;width:100%}
 @media(max-width:760px){.cc-student-alerts-grid{grid-template-columns:1fr}.cc-student-alerts-head{flex-direction:column}.cc-student-alerts-head>button{width:100%}}
 @media(max-width:480px){.cc-student-alerts{padding:12px}.cc-student-alert-row{grid-template-columns:minmax(0,1fr) auto}.cc-student-alert-row button{grid-column:1/-1;justify-self:start;padding:2px 0}}
+
+/* Student saved jobs shortlist */
+.cc-student-saved{margin:16px 0 22px;padding:17px;border:1px solid #dce5ef;background:#fff}
+.cc-student-saved-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.cc-student-saved-head h2{font:700 19px Arial,sans-serif;color:#1d3552;margin:4px 0}
+.cc-student-saved-head p{font-size:11px;color:#6c7785;margin:4px 0}
+.cc-student-saved-head>span{font-size:11px;font-weight:800;color:#174b8b;background:#eef4fb;padding:7px 10px}
+.cc-save-opportunity,.cc-save-remove{border:1px solid #d5e0ec;background:#f6f9fc;color:#174b8b;padding:6px 9px;font-size:10px;font-weight:700;cursor:pointer}
+.cc-saved-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid #e9eef3}
+.cc-saved-row>div:first-child{display:flex;flex-direction:column;gap:4px;min-width:0}
+.cc-saved-row b{font-size:12px;color:#26384d}.cc-saved-row small{font-size:10px;color:#718096}
+.cc-saved-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+@media(max-width:560px){.cc-student-saved{padding:12px}.cc-student-saved-head{align-items:flex-start;flex-direction:column}.cc-saved-row{align-items:flex-start;flex-direction:column}.cc-saved-actions{width:100%}}
