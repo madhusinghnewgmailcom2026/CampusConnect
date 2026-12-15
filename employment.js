@@ -19,6 +19,7 @@
     employerhome: ["employer", "Employer Dashboard"],
     employerjobs: ["employer", "Post & Manage Jobs"],
     employerapplicants: ["employer", "Applicants & Work"],
+    employercertificates: ["employer", "Certificate Management"],
     employerbilling: ["employer", "Invoices & Fees"],
     marketplaceadmin: ["admin", "Marketplace Review"],
     recruitmentadmin: ["admin", "Manage Recruitment"],
@@ -353,6 +354,42 @@
     wrap.id = "employerStats";
     wrap.innerHTML = stats;
     host.prepend(wrap);
+  }
+
+  async function loadEmployerCertificates() {
+    const host = $("employercertificatesContent");
+    if (!host || profile?.role !== "employer" || !currentUser?.id) return;
+    host.innerHTML = msg("Loading your issued certificates…");
+    const { data, error } = await db.from("employment_certificates")
+      .select("*,employment_assignments(job_id,employment_jobs(title,job_type,category,work_mode))")
+      .eq("employer_id", currentUser.id)
+      .order("completed_at", { ascending: false })
+      .limit(500);
+    if (error) {
+      host.innerHTML = panel("<h3>Unable to load certificates</h3>" + msg(error.message));
+      return;
+    }
+    const certificates = data || [];
+    const count = certificates.length;
+    const rows = certificates.map(cert => {
+      const job = cert.employment_assignments?.employment_jobs || {};
+      const type = ({internship:"Internship",part_time:"Work Experience",remote_task:"Project Completion",project:"Work Completion"}[job.job_type] || "Work Certificate");
+      return '<article class="cc-row cc-employer-certificate-row" data-certificate-search="' +
+        safe([cert.student_name,cert.certificate_code,cert.work_title,job.title,type].join(" ").toLowerCase()) +
+        '"><div style="min-width:0;flex:1"><span class="cc-muted">' + safe(type.toUpperCase()) + '</span><h3>' +
+        safe(cert.work_title || job.title || "Completed Work") + '</h3><p>Student: <b>' + safe(cert.student_name || "Student") +
+        '</b></p><p>Certificate ID: <b>' + safe(cert.certificate_code) + '</b></p><p class="cc-muted">Completed / Issued: ' +
+        safe(certificateDateLabel(cert.completed_at || cert.created_at)) + '</p><p class="cc-muted">Issuing organisation: ' +
+        safe(cert.employer_name || employerProfile?.business_name || "Your organisation") + '</p><div class="cc-actions">' +
+        '<button class="btn btn-primary btn-small" type="button" data-cc-certificate="' + cert.id + '">Preview / Print</button>' +
+        '<a class="btn btn-quiet btn-small" href="' + safe(certificateVerificationUrl(cert.certificate_code)) +
+        '" target="_blank" rel="noopener noreferrer">Verify Online</a></div></div></article>';
+    }).join("");
+    host.innerHTML = panel('<div class="cc-certificate-management-head"><div><h3>Issued Certificates</h3><p class="cc-muted">A read-only record of certificates issued for work completed through your organisation.</p></div><strong>' +
+      count + ' certificate' + (count === 1 ? '' : 's') + '</strong></div><label for="ccEmployerCertificateSearch">Search certificates</label>' +
+      '<input id="ccEmployerCertificateSearch" type="search" placeholder="Search student, Certificate ID or work title" autocomplete="off">' +
+      '<div id="ccEmployerCertificateRows">' + (rows || msg("No certificates have been issued by your organisation yet. Certificates appear here automatically after completed work is approved.")) +
+      '</div><p id="ccEmployerCertificateEmpty" class="cc-muted" hidden>No matching certificates found.</p>');
   }
 
   async function loadEmployerBilling() {
@@ -1166,7 +1203,20 @@
     if (activeView === "employerbilling") loadEmployerBilling();
     if (activeView === "employerjobs") loadEmployerProfile().then(loadEmployerJobs);
     if (activeView === "employerapplicants") loadEmployerApplicants();
+    if (activeView === "employercertificates") loadEmployerCertificates();
     if (activeView === "marketplaceadmin") loadAdminReview();
+  });
+  document.addEventListener("input", (event) => {
+    if (event.target.id !== "ccEmployerCertificateSearch") return;
+    const query = event.target.value.trim().toLowerCase();
+    let visible = 0;
+    document.querySelectorAll("[data-certificate-search]").forEach(row => {
+      const match = !query || row.dataset.certificateSearch.includes(query);
+      row.hidden = !match;
+      if (match) visible++;
+    });
+    const empty = $("ccEmployerCertificateEmpty");
+    if (empty) empty.hidden = visible !== 0;
   });
   document.addEventListener("change", (event) => { if (event.target.matches("[data-recruit-select]")) updateRecruitSelectionSummary(); });
   document.addEventListener("submit", (event) => { if (event.target.id === "ccResourceForm") savePortalResource(event); });
