@@ -183,7 +183,7 @@ document.addEventListener("submit",async e=>{
   if(!full_name){toast("Enter your full name.",true);return}
   const {data,error}=await db.from("profiles").update({full_name,qualification:$("profileQualification").value.trim(),course:$("profileCourse").value.trim(),state:$("profileState").value.trim(),interests:$("profileInterests").value.trim()}).eq("id",currentUser.id).select().single();
   if(error){toast(error.message,true);return}
-  profile=data;$("sideName").textContent=full_name;$("welcomeTitle").textContent="Welcome, "+full_name.split(" ")[0];toast("Student profile updated.")
+  profile=data;$("sideName").textContent=full_name;$("welcomeTitle").textContent="Welcome, "+full_name.split(" ")[0];try{localStorage.setItem("cc_student_preferences_"+currentUser.id,JSON.stringify({qualification:data.qualification||"",course:data.course||"",state:data.state||"",interests:(data.interests||"").split(",").map(x=>x.trim()).filter(Boolean)}));}catch{}toast("Student profile updated.")
 });
 $("forgotPasswordLink").addEventListener("click",async()=>{
   const email=$("email").value.trim();
@@ -197,7 +197,7 @@ $("forgotPasswordLink").addEventListener("click",async()=>{
   finally{btn.disabled=false}
 });
 setAuthMode("signin");
-if(!db){showAuth();toast("CampusConnect could not connect to Supabase. Check your internet connection.",true)}
+if(!db){showPublicPortal();toast("CampusConnect could not connect to Supabase. Public information may not load until the connection returns.",true)}
 else{
   db.auth.getSession().then(({data,error})=>{
     if(error){showPublicPortal();toast(error.message,true);return}
