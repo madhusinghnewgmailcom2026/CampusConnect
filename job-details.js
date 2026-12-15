@@ -70,7 +70,8 @@
     if (node.nodeType === 1) { makeListingsAccessible(node); makeListingsAccessible(node.parentElement || document); }
   }))).observe(document.documentElement,{childList:true,subtree:true});
   document.addEventListener("click", e => {
-    const clickedLink=e.target.closest("a");\n    if (clickedLink && !clickedLink.classList.contains("cc-portal-item-link")) return;\n    if (e.target.closest("button,input,select,textarea,summary")) return;
+    const clickedLink=e.target.closest("a");
+    if (clickedLink && !clickedLink.classList.contains("cc-portal-item-link")) return;\n    if (e.target.closest("button,input,select,textarea,summary")) return;
     const card=e.target.closest("[data-job-listing],.cc-portal-detail-card,.cc-row,.cc-portal-item,.cc-saved-row,.cc-job-card,.job-card,.opportunity-card");
     if (!card) return;
     const heading=card.querySelector("h2,h3,b");
