@@ -892,6 +892,7 @@
   document.addEventListener("campusconnect:workspace-ready", install);
   document.addEventListener("campusconnect:employment-view", (event) => {
     activeView = event.detail?.view || activeView;
+    if (views[activeView]?.[1] && $("pageTitle")) $("pageTitle").textContent = views[activeView][1];
     if (activeView === "marketplace") loadJobs();
     if (activeView === "recruitment") loadRecruitment();
     if (activeView === "portalresources") loadPortalResources();
