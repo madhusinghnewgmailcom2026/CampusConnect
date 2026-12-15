@@ -382,8 +382,10 @@
     const noticeCounts = { published: (data || []).filter(n => n.status === "published").length, draft: (data || []).filter(n => n.status === "draft").length, closed: (data || []).filter(n => n.status === "closed").length };
     host.innerHTML = panel('<h3>Recruitment overview</h3><div class="stats-grid"><article class="stat-card"><span>Published</span><strong>' + noticeCounts.published + '</strong></article><article class="stat-card"><span>Drafts</span><strong>' + noticeCounts.draft + '</strong></article><article class="stat-card"><span>Closed</span><strong>' + noticeCounts.closed + '</strong></article></div>' + (expired.length ? '<p class="cc-notice-banner">' + expired.length + ' published notice(s) have passed their last date. Review and close them.</p><button class="btn btn-primary btn-small" data-recruit-close-expired>Close expired notices (' + expired.length + ')</button>' : '<p class="cc-muted">No published notices have passed their recorded last date.</p>')) +
       panel('<h3>Publish a recruitment notification</h3><form id="ccRecruitmentForm" class="cc-form"><input id="ccRecruitId" type="hidden"><select id="ccRecruitType"><option value="government">Government Job</option><option value="private">Private Job</option></select><input id="ccRecruitTitle" required maxlength="180" placeholder="Job / vacancy title"><input id="ccRecruitOrg" required maxlength="180" placeholder="Department / organisation name"><textarea id="ccRecruitDesc" required maxlength="5000" placeholder="Vacancy details and important information"></textarea><input id="ccRecruitEligibility" maxlength="1000" placeholder="Eligibility / age limit"><input id="ccRecruitQualification" maxlength="500" placeholder="Required qualification"><input id="ccRecruitSalary" maxlength="200" placeholder="Salary / pay scale"><input id="ccRecruitVacancies" maxlength="100" placeholder="Number of vacancies"><input id="ccRecruitLocation" maxlength="180" placeholder="Job location"><label>Last date to apply</label><input id="ccRecruitLastDate" type="date"><input id="ccRecruitPDF" type="url" placeholder="Official notification PDF URL (optional)"><input id="ccRecruitApply" type="url" placeholder="Official online application URL (required for Online/Both)"><input id="ccRecruitOfficial" type="url" placeholder="Official department / company website"><select id="ccRecruitMode"><option value="online">Online application</option><option value="offline">Offline / postal application</option><option value="both">Online and offline</option><option value="walk-in">Walk-in interview</option></select><input id="ccRecruitFormURL" type="url" placeholder="Official application form PDF URL (optional)"><textarea id="ccRecruitInstructions" maxlength="3000" placeholder="Application instructions / submission steps"></textarea><textarea id="ccRecruitAddress" maxlength="1000" placeholder="Postal address for offline applications"></textarea><select id="ccRecruitStatus"><option value="draft">Save as draft</option><option value="published">Publish to students</option></select><button class="btn btn-primary" id="ccRecruitSave">Save recruitment notice</button><button class="btn btn-quiet" id="ccRecruitCancel" type="button">Clear form</button></form>') +
-      panel('<h3>Published & saved notices</h3>' + ((data || []).map(n => '<div class="cc-row"><div><b>' + safe(n.title) + '</b><p>' + safe(n.organization) + ' · ' + safe(n.job_type) + ' · ' + safe(n.application_mode || "online") + ' · ' + safe(n.status) + '</p><p>Last date: ' + safe(n.last_date || "Not set") + '</p></div><div class="cc-actions"><button class="btn btn-quiet btn-small" data-recruit-edit="' + n.id + '">Edit</button><button class="btn btn-quiet btn-small" data-recruit-status="published" data-recruit-id="' + n.id + '">Publish</button><button class="btn btn-quiet btn-small" data-recruit-status="draft" data-recruit-id="' + n.id + '">Move to draft</button><button class="btn btn-quiet btn-small" data-recruit-status="closed" data-recruit-id="' + n.id + '">Close</button></div></div>').join("") || msg("No notices have been added yet.")));
+      panel('<h3>Published & saved notices</h3>' + ((data || []).map(n => '<div class="cc-row"><div><b>' + safe(n.title) + '</b><p>' + safe(n.organization) + ' · ' + safe(n.job_type) + ' · ' + safe(n.application_mode || "online") + ' · ' + safe(n.status) + '</p><p>Last date: ' + safe(n.last_date || "Not set") + '</p></div><div class="cc-actions"><button class="btn btn-quiet btn-small" data-recruit-history="' + n.id + '">History</button><button class="btn btn-quiet btn-small" data-recruit-edit="' + n.id + '">Edit</button><button class="btn btn-quiet btn-small" data-recruit-status="published" data-recruit-id="' + n.id + '">Publish</button><button class="btn btn-quiet btn-small" data-recruit-status="draft" data-recruit-id="' + n.id + '">Move to draft</button><button class="btn btn-quiet btn-small" data-recruit-status="closed" data-recruit-id="' + n.id + '">Close</button></div></div>').join("") || msg("No notices have been added yet."))); +
+      panel('<h3>Notice change history</h3><div id="ccRecruitHistory">' + msg("Select History on any notice to view its changes.") + '</div>')
     $("ccRecruitmentForm").addEventListener("submit", createRecruitmentNotice);
+    host.querySelectorAll("[data-recruit-history]").forEach(b => b.addEventListener("click", () => loadRecruitmentHistory(b.dataset.recruitHistory)));
     $("ccRecruitCancel").addEventListener("click", () => { $("ccRecruitmentForm").reset(); $("ccRecruitId").value = ""; $("ccRecruitSave").textContent = "Save recruitment notice"; });
     host.querySelectorAll("[data-recruit-edit]").forEach(b => b.addEventListener("click", () => {
       const n = (data || []).find(x => x.id === b.dataset.recruitEdit);
@@ -430,12 +432,39 @@
       }
     }
     const noticeId = $("ccRecruitId").value;
+    let duplicateQuery = db.from("job_recruitment_notices").select("id,title,organization,status").ilike("title", row.title).ilike("organization", row.organization);
+    if (noticeId) duplicateQuery = duplicateQuery.neq("id", noticeId);
+    const { data: duplicates, error: duplicateError } = await duplicateQuery.limit(5);
+    if (duplicateError) { toast("Could not check duplicate notices: " + duplicateError.message, true); return; }
+    if (duplicates?.length) {
+      const existing = duplicates.map(d => d.title + " (" + d.organization + ", " + d.status + ")").join("\\n");
+      if (!confirm("A notice with the same title and organisation already exists:\\n" + existing + "\\n\\nSave this as a separate notice anyway?")) return;
+    }
     const result = noticeId
       ? await db.from("job_recruitment_notices").update({...row, created_by: undefined, updated_at: new Date().toISOString()}).eq("id", noticeId)
       : await db.from("job_recruitment_notices").insert(row);
     if (result.error) { toast(result.error.message, true); return; }
     toast(noticeId ? "Recruitment notice updated." : row.status === "published" ? "Recruitment notice published to students." : "Recruitment notice saved as draft.");
     loadRecruitmentAdmin();
+  }
+
+  async function loadRecruitmentHistory(noticeId) {
+    const host = $("ccRecruitHistory");
+    if (!host) return;
+    host.innerHTML = msg("Loading notice history…");
+    const { data, error } = await db.from("job_recruitment_notice_history").select("action,changed_at,changed_by,old_record,new_record").eq("notice_id", noticeId).order("changed_at", { ascending: false }).limit(30);
+    if (error) { host.innerHTML = msg("Could not load history: " + error.message); return; }
+    const fields = ["title","organization","status","last_date","application_mode","qualification","location"];
+    const rows = (data || []).map(h => {
+      const before = h.old_record || {};
+      const after = h.new_record || {};
+      const changes = h.action === "INSERT" ? fields.filter(k => after[k] != null).map(k => k + ": " + after[k]) :
+        h.action === "DELETE" ? ["Notice deleted"] :
+        fields.filter(k => String(before[k] ?? "") !== String(after[k] ?? "")).map(k => k + ": " + (before[k] ?? "—") + " → " + (after[k] ?? "—"));
+      return '<div class="cc-row"><div><b>' + safe(h.action) + '</b><p>' + safe(new Date(h.changed_at).toLocaleString()) + ' · Admin ID ' + safe(String(h.changed_by || "system").slice(0, 8)) + '</p><p class="cc-muted">' + safe(changes.join(" · ") || "No tracked field changes") + '</p></div></div>';
+    });
+    host.innerHTML = rows.join("") || msg("No changes have been recorded for this notice yet.");
+    host.scrollIntoView({behavior:"smooth",block:"nearest"});
   }
 
   async function closeExpiredRecruitmentNotices() {
