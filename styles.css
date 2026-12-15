@@ -303,3 +303,5 @@ body.student-portal-mode .cc-resource-card h3{font-size:15px}
  body.student-portal-mode .cc-portal-utility-inner>div{width:100%;overflow-x:auto;white-space:nowrap}
  body.student-portal-mode .cc-portal-utility-inner button{padding:0 9px}
 }
+
+body.other-workspace-mode .cc-portal-utilitybar{display:none!important}
