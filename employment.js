@@ -508,7 +508,7 @@
     const { data, error } = await db.from("job_recruitment_notices").select("job_type,title,organization,description,eligibility,qualification,salary,vacancies,location,last_date,application_mode,application_instructions,postal_address,notification_url,application_form_url,apply_url,official_url,status,created_at,updated_at").order("created_at", { ascending: false }).limit(1000);
     if (error) { toast("Could not export recruitment notices: " + error.message, true); return; }
     const columns = ["job_type","title","organization","description","eligibility","qualification","salary","vacancies","location","last_date","application_mode","application_instructions","postal_address","notification_url","application_form_url","apply_url","official_url","status","created_at","updated_at"];
-    const csvCell = (value) => { let cell = String(value ?? ""); if (/^[\\s]*[=+\\-@]/.test(cell)) cell = "'" + cell; return '"' + cell.replace(/"/g, '""') + '"'; };
+    const csvCell = (value) => { let cell = String(value ?? ""); if (/^\s*[=+\-@]/.test(cell)) cell = "'" + cell; return '"' + cell.replace(/"/g, '""') + '"'; };
     const csv = "\uFEFF" + [columns.join(","), ...(data || []).map(row => columns.map(key => csvCell(row[key])).join(","))].join("\r\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
