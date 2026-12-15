@@ -39,6 +39,15 @@
       section("About this opportunity",j.description)+section("Required skills",j.skills_required)+section("Responsibilities",j.responsibilities)+section("Requirements",j.requirements)+section("Additional information",j.additional_information) +
       '<div class="cc-job-detail-actions"><span class="cc-muted">Sign in as a student to apply for this opportunity.</span></div>';
   }
+  async function openRecruitmentById(id, focus) {
+    if (!id || !window.db) return;
+    ensureDialog(); lastFocus=focus;
+    $("ccJobDetailBody").innerHTML='<p class="cc-job-detail-loading">Loading complete job details…</p>';
+    $("ccJobDetailDialog").showModal();
+    const {data,error}=await db.from("job_recruitment_notices").select("*").eq("id",id).eq("status","published").maybeSingle();
+    if(error||!data){$("ccJobDetailBody").innerHTML='<h2>Job details unavailable</h2><p>This notice may have been updated or unpublished. Refresh the list and try again.</p>';return;}
+    renderRecruitment(data);
+  }
   async function openByTitle(title, focus) {
     if (!title || !window.db) return;
     ensureDialog(); lastFocus=focus;
@@ -90,7 +99,7 @@
     const title=heading.textContent.trim();
     if (!title || /^(government job|private job|student opportunity)$/i.test(title)) return;
     if (card.dataset.jobListing !== undefined || card.closest("[id*=job i],[id*=recruit i],[id*=marketplace i],[id*=opportunit i],[id*=saved i],#ccPortalJobs,#ccPortalLatestJobs,#ccPortalStudentWork,#studentsearchContent")) {
-      e.preventDefault(); openByTitle(title,card);
+      e.preventDefault(); if(card.dataset.recruitmentId)openRecruitmentById(card.dataset.recruitmentId,card); else openByTitle(title,card);
     }
   });
   document.addEventListener("keydown", e => {
