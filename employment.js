@@ -490,6 +490,7 @@
     form:"Forms", education:"Education Updates"
   };
   const resourceDate = value => value ? new Date(value + "T00:00:00").toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"}) : "Not specified";
+  const safeExternalUrl = value => { try { const u = new URL(String(value||"")); return ["https:","http:"].includes(u.protocol) ? u.href : ""; } catch { return ""; } };
 
   async function loadPortalResources(category) {
     if (category) selectedResourceCategory = category;
@@ -503,7 +504,7 @@
     const rows = data || [];
     const tabs = '<div class="cc-resource-tabs"><button type="button" data-resource-filter="all" class="' + (selectedResourceCategory==="all"?"active":"") + '">All</button>' +
       Object.entries(resourceCategories).map(([key,label])=>'<button type="button" data-resource-filter="'+key+'" class="'+(selectedResourceCategory===key?"active":"")+'">'+label+'</button>').join("") + '</div>';
-    const cards = rows.map(r => '<article class="cc-resource-card"><div class="cc-resource-meta"><span>'+safe(resourceCategories[r.category]||r.category)+'</span><span>'+(r.last_date?'Last date: '+safe(resourceDate(r.last_date)):'No deadline listed')+'</span></div><h3>'+safe(r.title)+'</h3><p class="cc-resource-org">'+safe(r.organization||"Official update")+'</p><p>'+safe(r.summary||r.details||"Open the official link for complete information.")+'</p>'+(r.eligibility?'<p><b>Eligibility:</b> '+safe(r.eligibility)+'</p>':'')+'<div class="cc-resource-actions">'+(r.official_url?'<a class="btn btn-primary btn-small" href="'+safe(r.official_url)+'" target="_blank" rel="noopener noreferrer">Official website ↗</a>':'')+(r.document_url?'<a class="btn btn-light btn-small" href="'+safe(r.document_url)+'" target="_blank" rel="noopener noreferrer">View document</a>':'')+'</div></article>').join("");
+    const cards = rows.map(r => '<article class="cc-resource-card"><div class="cc-resource-meta"><span>'+safe(resourceCategories[r.category]||r.category)+'</span><span>'+(r.last_date?'Last date: '+safe(resourceDate(r.last_date)):'No deadline listed')+'</span></div><h3>'+safe(r.title)+'</h3><p class="cc-resource-org">'+safe(r.organization||"Official update")+'</p><p>'+safe(r.summary||r.details||"Open the official link for complete information.")+'</p>'+(r.eligibility?'<p><b>Eligibility:</b> '+safe(r.eligibility)+'</p>':'')+'<div class="cc-resource-actions">'+(safeExternalUrl(r.official_url)?'<a class="btn btn-primary btn-small" href="'+safe(safeExternalUrl(r.official_url))+'" target="_blank" rel="noopener noreferrer">Official website ↗</a>':'')+(safeExternalUrl(r.document_url)?'<a class="btn btn-light btn-small" href="'+safe(safeExternalUrl(r.document_url))+'" target="_blank" rel="noopener noreferrer">View document</a>':'')+'</div></article>').join("");
     host.innerHTML = tabs + (rows.length ? '<div class="cc-resource-grid">'+cards+'</div>' : panel(msg("No published updates in this category yet. Please check again later.")));
   }
 
@@ -528,12 +529,15 @@
     event.preventDefault();
     if (profile?.role !== "admin") { toast("Only Admin can publish student resources.",true); return; }
     const id = $("ccResourceId").value;
+    const officialUrl = $("ccResourceOfficial").value.trim();
+    const documentUrl = $("ccResourceDocument").value.trim();
+    if ((officialUrl && !safeExternalUrl(officialUrl)) || (documentUrl && !safeExternalUrl(documentUrl))) { toast("Use a valid http or https URL for official links.",true); return; }
     const payload = {
       category:$("ccResourceCategory").value, title:$("ccResourceTitle").value.trim(),
       organization:$("ccResourceOrg").value.trim(), summary:$("ccResourceSummary").value.trim(),
       details:$("ccResourceDetails").value.trim(), eligibility:$("ccResourceEligibility").value.trim(),
       start_date:$("ccResourceStart").value||null, last_date:$("ccResourceLast").value||null,
-      official_url:$("ccResourceOfficial").value.trim()||null, document_url:$("ccResourceDocument").value.trim()||null,
+      official_url:officialUrl||null, document_url:documentUrl||null,
       language:$("ccResourceLanguage").value, status:$("ccResourceStatus").value, updated_at:new Date().toISOString()
     };
     const result = id ? await db.from("student_portal_resources").update(payload).eq("id",id) : await db.from("student_portal_resources").insert(payload);
