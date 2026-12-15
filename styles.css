@@ -285,3 +285,21 @@ body.student-portal-mode .student-content .hidden{display:none!important}
  body.student-portal-mode .cc-resource-date-row{grid-template-columns:1fr}
  body.student-portal-mode .cc-actions .btn,body.student-portal-mode .cc-resource-actions .btn{max-width:100%}
 }
+
+
+/* Compact utility strip mirrors the reference portal's top navigation hierarchy. */
+body.student-portal-mode .cc-portal-utilitybar{background:#f5f6f8;border-bottom:1px solid #e1e5ea;color:#6c7683;font:10px Arial,sans-serif}
+body.student-portal-mode .cc-portal-utility-inner{max-width:1180px;margin:0 auto;padding:7px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+body.student-portal-mode .cc-portal-utility-inner>span{font-weight:700;letter-spacing:.35px}
+body.student-portal-mode .cc-portal-utility-inner>div{display:flex;align-items:center;gap:0}
+body.student-portal-mode .cc-portal-utility-inner button{border:0;border-right:1px solid #d9dee5;background:transparent;padding:0 11px;color:#174b8b;font:700 10px Arial,sans-serif;cursor:pointer}
+body.student-portal-mode .cc-portal-utility-inner button:last-child{border-right:0;padding-right:0}
+body.student-portal-mode .cc-portal-utility-inner button:hover{text-decoration:underline;color:#b45b20}
+body.student-portal-mode .cc-resource-grid{grid-template-columns:1fr}
+body.student-portal-mode .cc-resource-card{border-left:3px solid #d6e3f2;padding:13px 16px}
+body.student-portal-mode .cc-resource-card h3{font-size:15px}
+@media(max-width:600px){
+ body.student-portal-mode .cc-portal-utility-inner{align-items:flex-start;flex-direction:column;gap:6px;padding:7px 10px}
+ body.student-portal-mode .cc-portal-utility-inner>div{width:100%;overflow-x:auto;white-space:nowrap}
+ body.student-portal-mode .cc-portal-utility-inner button{padding:0 9px}
+}
