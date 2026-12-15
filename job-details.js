@@ -44,11 +44,20 @@
     ensureDialog(); lastFocus=focus;
     $("ccJobDetailBody").innerHTML='<p class="cc-job-detail-loading">Loading complete job details…</p>';
     $("ccJobDetailDialog").showModal();
+    const context = focus?.closest("[id*=governmentjobs i],[id*=privatejobs i],[id*=recruitment i],[id*=marketplace i]");
+    const contextId = context?.id || "";
+    const isEmployerListing = /marketplace/i.test(contextId);
+    let recruitQuery = db.from("job_recruitment_notices").select("*").eq("title",title).eq("status","published");
+    if (/governmentjobs/i.test(contextId)) recruitQuery = recruitQuery.eq("job_type","government");
+    if (/privatejobs/i.test(contextId)) recruitQuery = recruitQuery.eq("job_type","private");
     const [recruit, jobs] = await Promise.all([
-      db.from("job_recruitment_notices").select("*").eq("title",title).eq("status","published").limit(1),
+      recruitQuery.limit(1),
       db.from("employment_jobs").select("*").eq("title",title).eq("status","published").limit(1)
     ]);
-    if (recruit.data?.[0]) renderRecruitment(recruit.data[0]);
+    if (isEmployerListing && jobs.data?.[0]) {
+      const employer = jobs.data[0].employer_id ? await db.from("employer_profiles").select("business_name").eq("user_id",jobs.data[0].employer_id).maybeSingle() : {data:null};
+      renderEmployment(jobs.data[0],employer.data);
+    } else if (recruit.data?.[0]) renderRecruitment(recruit.data[0]);
     else if (jobs.data?.[0]) {
       const employer = jobs.data[0].employer_id ? await db.from("employer_profiles").select("business_name").eq("user_id",jobs.data[0].employer_id).maybeSingle() : {data:null};
       renderEmployment(jobs.data[0],employer.data);
