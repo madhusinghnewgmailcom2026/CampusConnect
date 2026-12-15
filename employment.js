@@ -201,7 +201,15 @@
     const rows=data||[],available=new Set(rows.map(x=>String(x.id)));
     try{localStorage.setItem(savedJobKey(),JSON.stringify(ids.filter(id=>available.has(id))));}catch{}
     if(count)count.textContent=rows.length+" Saved";
-    host.innerHTML=rows.length?rows.map(j=>'<article class="cc-saved-row"><div><b>'+safe(j.title)+'</b><small>'+safe(j.category||"Student opportunity")+' · '+safe(j.work_mode||"Flexible")+(j.application_deadline?" · Last date: "+safe(j.application_deadline):"")+'</small></div><div class="cc-saved-actions"><button type="button" class="btn btn-primary btn-small" data-cc-apply="'+safe(j.id)+'">One-Tap Apply</button><button type="button" class="cc-save-remove" data-cc-remove-job="'+safe(j.id)+'">Remove</button></div></article>').join(""):'<p class="cc-portal-empty">आपकी Saved jobs अब published नहीं हैं।</p>';
+    const applications=rows.length?await db.from("employment_applications").select("job_id").eq("student_id",currentUser.id).in("job_id",rows.map(x=>x.id)): {data:[],error:null};
+    if(applications.error){host.innerHTML=msg("Application status नहीं जाँचा जा सका: "+applications.error.message);return;}
+    const applied=new Set((applications.data||[]).map(x=>String(x.job_id)));
+    const now=new Date(),today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,"0"),String(now.getDate()).padStart(2,"0")].join("-");
+    host.innerHTML=rows.length?rows.map(j=>{
+      const closed=j.application_deadline&&j.application_deadline<today,done=applied.has(String(j.id));
+      const label=done?"Application submitted":closed?"Applications closed":"One-Tap Apply";
+      return '<article class="cc-saved-row"><div><b>'+safe(j.title)+'</b><small>'+safe(j.category||"Student opportunity")+' · '+safe(j.work_mode||"Flexible")+(j.application_deadline?" · Last date: "+safe(j.application_deadline):"")+'</small></div><div class="cc-saved-actions"><button type="button" class="btn btn-primary btn-small" data-cc-apply="'+safe(j.id)+'"'+(done||closed?" disabled":"")+'>'+label+'</button><button type="button" class="cc-save-remove" data-cc-remove-job="'+safe(j.id)+'">Remove</button></div></article>';
+    }).join(""):'<p class="cc-portal-empty">आपकी Saved jobs अब published नहीं हैं।</p>';
   }
 
   async function loadJobs() {
