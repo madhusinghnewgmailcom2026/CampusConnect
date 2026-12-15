@@ -472,6 +472,10 @@ body.student-portal-mode .cc-portal-student-work .cc-portal-item-link{font-size:
 .public-visitor .student-account #signOut{display:none!important}
 .public-visitor .student-account{gap:8px}
 .public-visitor #publicStudentSignup{display:inline-flex;white-space:nowrap}
+.cc-public-auth-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#publicStudentLogin,#publicStaffLoginTop{display:none}
+.public-visitor #publicStudentLogin,.public-visitor #publicStaffLoginTop{display:inline-flex;white-space:nowrap}
+.public-visitor #publicStudentLogin,.public-visitor #publicStaffLoginTop{background:#edf1f7;color:#30435e}
 #publicStudentSignup{display:none}
 .cc-staff-access{display:block;text-align:right;margin-top:8px;font-size:10px;opacity:.48}
 .cc-staff-access a{color:inherit;text-decoration:none}
@@ -483,7 +487,8 @@ body.student-portal-mode .cc-portal-student-work .cc-portal-item-link{font-size:
 .public-visitor .student-nav nav button[hidden]{display:none!important}
 @media(max-width:560px){
  .public-visitor .student-account{gap:5px}
- .public-visitor #publicStudentSignup{padding:7px 9px;font-size:10px}
+ .cc-public-auth-actions{gap:4px}
+ .cc-public-auth-actions .btn{padding:7px 8px;font-size:9px}
  .cc-staff-access{font-size:9px}
 }
 
