@@ -108,3 +108,15 @@ end;
 $$;
 revoke all on function public.employer_accept_work_submission(uuid,text) from public, anon;
 grant execute on function public.employer_accept_work_submission(uuid,text) to authenticated;
+
+
+-- Let an employer see only the student profiles attached to that employer's assignments.
+drop policy if exists employers_view_assigned_student_profiles on public.profiles;
+create policy employers_view_assigned_student_profiles on public.profiles
+for select to authenticated
+using (
+  exists (
+    select 1 from public.employment_assignments a
+    where a.student_id = profiles.id and a.employer_id = (select auth.uid())
+  )
+);
