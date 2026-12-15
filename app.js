@@ -27,6 +27,9 @@ function showPublicPortal(){
 function openStaffLogin(){
   studentSignupOnly=false;setAuthMode("signin");$("authTitle").textContent="Employer / Admin Login";$("authSubtitle").textContent="केवल अधिकृत Employer और Admin के लिए।";showAuth();
 }
+function openStudentLogin(){
+  studentSignupOnly=true;setAuthMode("signin");$("authTitle").textContent="Student Login";$("authSubtitle").textContent="अपने मौजूदा Student account से लॉगिन करें।";showAuth();
+}
 function openStudentSignup(){
   studentSignupOnly=true;setAuthMode("signup");$("requestedRole").value="student";$("accountTypeField").classList.add("hidden");$("requestedRole").required=false;
   $("authTitle").textContent="Create your optional Student Profile";
@@ -134,6 +137,8 @@ async function handleAuth(e){
 async function signOut(){const {error}=await db.auth.signOut();if(error){toast(error.message,true);return}currentUser=null;profile=null;window.location.reload()}
 $("authForm").addEventListener("submit",handleAuth);
 $("publicStudentSignup")?.addEventListener("click",openStudentSignup);
+$("publicStudentLogin")?.addEventListener("click",openStudentLogin);
+$("publicStaffLoginTop")?.addEventListener("click",openStaffLogin);
 $("publicStaffLogin")?.addEventListener("click",e=>{e.preventDefault();openStaffLogin()});
 $("backToPublic")?.addEventListener("click",showPublicPortal);
 $("switchAuth").addEventListener("click",()=>{studentSignupOnly=false;setAuthMode(authMode==="signin"?"signup":"signin")});
