@@ -11,21 +11,7 @@
   <div class="student-account"><div class="avatar" id="sideAvatar">U</div><div class="user-meta"><b id="sideName">User</b><small id="sideRole">JOBSEEKER</small></div><div class="cc-public-auth-actions"><button id="publicStudentLogin" class="btn btn-quiet btn-small" type="button" onclick="window.ccShowLogin('student')">Jobseeker Login</button><button id="publicStudentSignup" class="btn btn-primary btn-small" type="button">Create Jobseeker Profile</button><button id="publicEmployerAdminLoginTop" class="btn btn-quiet btn-small" type="button" onclick="window.ccShowLogin('employer')">Employer / Admin Login</button></div><div id="ccLanguageBar" class="cc-language-switch" role="group" aria-label="Choose language"><button type="button" data-cc-language="en">English</button><button type="button" data-cc-language="hi">हिंदी</button></div><button id="signOut" class="student-signout" type="button">Sign out ↗</button></div>
 </header>
 
-<section class="main-area student-main"><header class="topbar student-topbar"><div><div class="eyebrow">CAMPUSCONNECT • JOBSEEKER DESK</div><button id="ccBackButton" class="cc-page-back" type="button" aria-label="Go back" hidden>← Back</button><h2 id="pageTitle">Home</h2></div><div class="top-actions"><span class="live-dot"></span><span class="muted">Jobseeker portal</span></div></header><div class="content student-content"><section id="overviewPage" class="page cc-portal-home">
-<div class="cc-portal-welcome"><div><div class="cc-portal-kicker">CAMPUSCONNECT • JOBSEEKER INFORMATION PORTAL</div><h1 id="welcomeTitle">Welcome to CampusConnect</h1><p id="welcomeText">Latest jobs, education updates and jobseeker opportunities in one place.</p></div><div class="cc-portal-date" id="studentPortalDate">JOBSEEKER PORTAL</div></div>
-
-<details class="cc-student-preferences" id="ccStudentPreferences">
-  <summary><span><b>🎯 आपके लिए सही अवसर</b><small id="ccStudentPreferenceSummary">अपनी पढ़ाई और रुचि चुनें — उपयोगी अवसर पहले दिखेंगे।</small></span><span class="cc-student-pref-toggle">अपनी पसंद सेट करें⌄</span></summary>
-  <form id="ccStudentPreferenceForm" class="cc-student-pref-form">
-    <label>आपकी योग्यता<select id="ccStudentQualification"><option value="">कोई भी योग्यता</option><option>10th Pass</option><option>12th Pass</option><option>ITI</option><option>Diploma</option><option>Undergraduate</option><option>Graduate</option><option>Postgraduate</option></select></label>
-    <label>Course / Stream<input id="ccStudentCourse" maxlength="80" placeholder="जैसे B.Tech CSE, B.Com, BA"></label>
-    <label>State<select id="ccStudentState"><option value="">All India</option><option>Andhra Pradesh</option><option>Arunachal Pradesh</option><option>Assam</option><option>Bihar</option><option>Chhattisgarh</option><option>Goa</option><option>Gujarat</option><option>Haryana</option><option>Himachal Pradesh</option><option>Jharkhand</option><option>Karnataka</option><option>Kerala</option><option>Madhya Pradesh</option><option>Maharashtra</option><option>Manipur</option><option>Meghalaya</option><option>Mizoram</option><option>Nagaland</option><option>Odisha</option><option>Punjab</option><option>Rajasthan</option><option>Sikkim</option><option>Tamil Nadu</option><option>Telangana</option><option>Tripura</option><option>Uttar Pradesh</option><option>Uttarakhand</option><option>West Bengal</option><option>Delhi</option><option>Jammu and Kashmir</option><option>Ladakh</option></select></label>
-    <label>आपकी रुचियाँ<input id="ccStudentInterests" maxlength="180" placeholder="जैसे IT, Banking, Teaching, Internship"></label>
-    <button type="submit">Save & Show My Matches</button>
-  </form>
-  <p class="cc-student-pref-note">यह पसंद इसी डिवाइस और ब्राउज़र में सुरक्षित रहेगी। इसे बदलना कभी भी संभव है।</p>
-</details>
-<aside class="sidebar student-nav" id="sidebar"><div class="workspace-label">CAMPUSCONNECT MENU</div><nav>
+<section class="main-area student-main"><header class="topbar student-topbar"><div><div class="eyebrow">CAMPUSCONNECT • JOBSEEKER DESK</div><button id="ccBackButton" class="cc-page-back" type="button" aria-label="Go back" hidden>← Back</button><h2 id="pageTitle">Home</h2></div><div class="top-actions"><span class="live-dot"></span><span class="muted">Jobseeker portal</span></div></header><aside class="sidebar student-nav" id="sidebar"><div class="workspace-label">CAMPUSCONNECT MENU</div><nav>
 <button class="nav-item active" data-view="overview">Home</button>
 <button class="nav-item" data-view="governmentjobs">Government Jobs</button><button class="nav-item" data-view="privatejobs">Private Jobs</button>
 <button class="nav-item" data-view="schemes">Schemes</button>
@@ -41,7 +27,21 @@
 <button class="nav-item" data-view="marketplace">Jobseeker Work</button>
 <button class="nav-item" data-view="mywork">My Applications</button>
 <button class="nav-item" data-view="profile">My Profile</button>
-</nav></aside>
+</nav></aside><div class="content student-content"><section id="overviewPage" class="page cc-portal-home">
+<div class="cc-portal-welcome"><div><div class="cc-portal-kicker">CAMPUSCONNECT • JOBSEEKER INFORMATION PORTAL</div><h1 id="welcomeTitle">Welcome to CampusConnect</h1><p id="welcomeText">Latest jobs, education updates and jobseeker opportunities in one place.</p></div><div class="cc-portal-date" id="studentPortalDate">JOBSEEKER PORTAL</div></div>
+
+<details class="cc-student-preferences" id="ccStudentPreferences">
+  <summary><span><b>🎯 आपके लिए सही अवसर</b><small id="ccStudentPreferenceSummary">अपनी पढ़ाई और रुचि चुनें — उपयोगी अवसर पहले दिखेंगे।</small></span><span class="cc-student-pref-toggle">अपनी पसंद सेट करें⌄</span></summary>
+  <form id="ccStudentPreferenceForm" class="cc-student-pref-form">
+    <label>आपकी योग्यता<select id="ccStudentQualification"><option value="">कोई भी योग्यता</option><option>10th Pass</option><option>12th Pass</option><option>ITI</option><option>Diploma</option><option>Undergraduate</option><option>Graduate</option><option>Postgraduate</option></select></label>
+    <label>Course / Stream<input id="ccStudentCourse" maxlength="80" placeholder="जैसे B.Tech CSE, B.Com, BA"></label>
+    <label>State<select id="ccStudentState"><option value="">All India</option><option>Andhra Pradesh</option><option>Arunachal Pradesh</option><option>Assam</option><option>Bihar</option><option>Chhattisgarh</option><option>Goa</option><option>Gujarat</option><option>Haryana</option><option>Himachal Pradesh</option><option>Jharkhand</option><option>Karnataka</option><option>Kerala</option><option>Madhya Pradesh</option><option>Maharashtra</option><option>Manipur</option><option>Meghalaya</option><option>Mizoram</option><option>Nagaland</option><option>Odisha</option><option>Punjab</option><option>Rajasthan</option><option>Sikkim</option><option>Tamil Nadu</option><option>Telangana</option><option>Tripura</option><option>Uttar Pradesh</option><option>Uttarakhand</option><option>West Bengal</option><option>Delhi</option><option>Jammu and Kashmir</option><option>Ladakh</option></select></label>
+    <label>आपकी रुचियाँ<input id="ccStudentInterests" maxlength="180" placeholder="जैसे IT, Banking, Teaching, Internship"></label>
+    <button type="submit">Save & Show My Matches</button>
+  </form>
+  <p class="cc-student-pref-note">यह पसंद इसी डिवाइस और ब्राउज़र में सुरक्षित रहेगी। इसे बदलना कभी भी संभव है।</p>
+</details>
+
 
 <div class="cc-portal-categorybar" aria-label="Jobseeker categories">
 <button data-view="governmentjobs">🏛️ Government Jobs</button><button data-view="privatejobs">💼 Private Jobs</button><button data-view="schemes">🗂️ Schemes</button><button data-view="education">📚 Education</button><button data-view="certificates">📜 Certificate</button><button data-view="admitcards">🎟️ Admit Card</button><button data-view="results">📊 Results</button><button data-view="forms">📄 Forms</button><button data-view="portalresources" data-resource-category="admission">🎓 Admission</button><button data-view="portalresources" data-resource-category="scholarship">🏅 Scholarship</button><button data-view="marketplace">🧑‍💻 Jobseeker Work</button>
