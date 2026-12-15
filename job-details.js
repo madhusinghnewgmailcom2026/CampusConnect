@@ -58,17 +58,17 @@
   }
   document.addEventListener("click", e => {
     const clickedLink=e.target.closest("a");\n    if (clickedLink && !clickedLink.classList.contains("cc-portal-item-link")) return;\n    if (e.target.closest("button,input,select,textarea,summary")) return;
-    const card=e.target.closest(".cc-portal-detail-card,.cc-row,.cc-portal-item,.cc-saved-row");
+    const card=e.target.closest("[data-job-listing],.cc-portal-detail-card,.cc-row,.cc-portal-item,.cc-saved-row,.cc-job-card,.job-card,.opportunity-card");
     if (!card) return;
     const heading=card.querySelector("h2,h3,b");
     if (!heading) return;
     const title=heading.textContent.trim();
     if (!title || /^(government job|private job|student opportunity)$/i.test(title)) return;
-    if (card.closest("#governmentjobsContent,#privatejobsContent,#recruitmentContent,#marketplaceContent,#ccPortalJobs,#ccPortalLatestJobs,#ccPortalStudentWork,#studentsearchContent,#ccSavedOpportunityList")) {
+    if (card.dataset.jobListing !== undefined || card.closest("[id*=job i],[id*=recruit i],[id*=marketplace i],[id*=opportunit i],[id*=saved i],#ccPortalJobs,#ccPortalLatestJobs,#ccPortalStudentWork,#studentsearchContent")) {
       e.preventDefault(); openByTitle(title,card);
     }
   });
   document.addEventListener("keydown", e => {
-    if (e.key==="Enter" && e.target.matches(".cc-portal-detail-card,.cc-row,.cc-portal-item,.cc-saved-row")) e.target.click();
+    if (e.key==="Enter" && e.target.matches("[data-job-listing],.cc-portal-detail-card,.cc-row,.cc-portal-item,.cc-saved-row,.cc-job-card,.job-card,.opportunity-card")) e.target.click();
   });
 })();
