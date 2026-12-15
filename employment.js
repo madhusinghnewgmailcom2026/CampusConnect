@@ -2,6 +2,10 @@
 (function () {
   const $ = (id) => document.getElementById(id);
   const views = {
+    governmentjobs: ["student", "Government Jobs"],
+    privatejobs: ["student", "Private Jobs"],
+    schemes: ["student", "Government Schemes & Scholarships"],
+    education: ["student", "Education & Admissions"],
     marketplace: ["student", "Find Work"],
     recruitment: ["student", "Govt & Private Jobs"],
     portalresources: ["student", "Student Resources"],
@@ -34,7 +38,7 @@
     document.querySelector(".content")?.appendChild(el);
   };
   const nav = (id, label) => {
-    if (document.querySelector('[data-cc-view="' + id + '"]')) return;
+    if (document.querySelector('[data-cc-view="' + id + '"], [data-view="' + id + '"]')) return;
     const el = document.createElement("button");
     el.className = "nav-item";
     el.dataset.ccView = id;
@@ -48,7 +52,7 @@
     if (typeof db === "undefined" || !profile) return;
     Object.entries(views).forEach(([id, info]) => {
       if (info[0] === profile.role) {
-        const alreadyInStudentPortal = profile.role === "student" && ["marketplace","recruitment","portalresources","studentsearch","mywork"].includes(id);
+        const alreadyInStudentPortal = profile.role === "student" && ["marketplace","recruitment","portalresources","studentsearch","mywork","governmentjobs","privatejobs","schemes","education"].includes(id);
         if (!alreadyInStudentPortal) nav(id, info[1]);
         page(id, info[1], "CampusConnect Student Employment Marketplace");
       }
@@ -686,6 +690,47 @@
     $("ccResourceForm").scrollIntoView({behavior:"smooth",block:"start"});
   }
 
+
+  async function loadDedicatedRecruitment(view) {
+    const host = $(view + "Content");
+    if (!host) return;
+    host.innerHTML = msg("Loading verified recruitment notices…");
+    const kind = view === "governmentjobs" ? "government" : "private";
+    const {data,error} = await db.from("job_recruitment_notices").select("*").eq("status","published").eq("job_type",kind).order("last_date",{ascending:true}).limit(200);
+    if (error) { host.innerHTML = panel("<h3>Recruitment notices could not load</h3>" + msg(error.message)); return; }
+    const today = new Date().toISOString().slice(0,10);
+    const rows = (data || []).filter(n => !n.last_date || n.last_date >= today);
+    const card = n => '<article class="cc-portal-detail-card"><div class="cc-portal-detail-meta"><span>' + (kind === "government" ? "GOVERNMENT RECRUITMENT" : "PRIVATE VACANCY") + '</span><span>' + (n.last_date ? "Last date: " + safe(n.last_date) : "Deadline not specified") + '</span></div><h2>' + safe(localized(n,"title")) + '</h2><p class="cc-portal-org">' + safe(localized(n,"organization") || "Organisation not specified") + '</p><p>' + safe(localized(n,"description") || "Please read the official notification for complete details.") + '</p><div class="cc-portal-facts"><span><b>Location</b>' + safe(localized(n,"location") || "Not specified") + '</span><span><b>Qualification</b>' + safe(localized(n,"qualification") || "See notification") + '</span><span><b>Eligibility</b>' + safe(localized(n,"eligibility") || "See notification") + '</span><span><b>Salary</b>' + safe(localized(n,"salary") || "As per rules") + '</span><span><b>Vacancies</b>' + safe(n.vacancies || "Not specified") + '</span></div>' + (localized(n,"application_instructions") ? '<details class="cc-resource-details"><summary>How to apply</summary><div>' + safe(localized(n,"application_instructions")) + '</div></details>' : '') + '<div class="cc-actions">' + (safeExternalUrl(n.notification_url) ? '<a class="btn btn-quiet btn-small" href="' + safe(safeExternalUrl(n.notification_url)) + '" target="_blank" rel="noopener noreferrer">Official Notification ↗</a>' : '') + (safeExternalUrl(n.application_form_url) ? '<a class="btn btn-quiet btn-small" href="' + safe(safeExternalUrl(n.application_form_url)) + '" target="_blank" rel="noopener noreferrer">Application Form ↗</a>' : '') + (safeExternalUrl(n.apply_url) ? '<a class="btn btn-primary btn-small" href="' + safe(safeExternalUrl(n.apply_url)) + '" target="_blank" rel="noopener noreferrer">Apply Online ↗</a>' : '') + (safeExternalUrl(n.official_url) ? '<a class="btn btn-quiet btn-small" href="' + safe(safeExternalUrl(n.official_url)) + '" target="_blank" rel="noopener noreferrer">Official Website ↗</a>' : '') + '</div></article>';
+    host.innerHTML = '<div class="cc-portal-listing-intro"><p>Published notices only. Check the official notification for eligibility, fees, dates and application instructions before applying.</p><input id="' + view + 'Search" type="search" placeholder="Search title, organisation, qualification or location" aria-label="Search ' + kind + ' jobs"></div><div id="' + view + 'Results" class="cc-portal-detail-list">' + (rows.length ? rows.map(card).join("") : '<p class="cc-portal-empty">No active ' + kind + ' recruitment notices have been published yet.</p>') + '</div>';
+    const search = $(view + "Search"), results = $(view + "Results");
+    search?.addEventListener("input", () => {
+      const q = search.value.trim().toLowerCase();
+      const filtered = rows.filter(n => [n.title,n.title_hi,n.organization,n.organization_hi,n.description,n.qualification,n.eligibility,n.location,n.location_hi].some(v => String(v || "").toLowerCase().includes(q)));
+      results.innerHTML = filtered.length ? filtered.map(card).join("") : '<p class="cc-portal-empty">No matching notices. Try another keyword.</p>';
+    });
+  }
+
+  async function loadDedicatedResources(view, category) {
+    const host = $(view + "Content");
+    if (!host) return;
+    host.innerHTML = msg("Loading published student updates…");
+    let query = db.from("student_portal_resources").select("*").eq("status","published").eq("category",category).order("created_at",{ascending:false}).limit(200);
+    const {data,error} = await query;
+    if (error) { host.innerHTML = panel("<h3>Updates could not load</h3>" + msg(error.message)); return; }
+    const rows = (data || []).filter(r => {
+      const language = r.language || "both";
+      return language === "both" || (hindiMode() ? language === "hindi" : language === "english");
+    });
+    const card = r => '<article class="cc-portal-detail-card"><div class="cc-portal-detail-meta"><span>' + safe(resourceCategories[r.category] || r.category) + '</span><span>' + (r.last_date ? "Last date: " + safe(resourceDate(r.last_date)) : "No deadline listed") + '</span></div><h2>' + safe(localized(r,"title") || r.title) + '</h2><p class="cc-portal-org">' + safe(localized(r,"organization") || r.organization || "Official update") + '</p>' + (r.start_date ? '<p class="cc-muted">Opening date: ' + safe(resourceDate(r.start_date)) + '</p>' : '') + '<p>' + safe(localized(r,"summary") || r.summary || "Open the official link for complete information.") + '</p>' + (r.eligibility ? '<p><b>Eligibility:</b> ' + safe(r.eligibility) + '</p>' : '') + (r.details ? '<details class="cc-resource-details"><summary>Read complete details</summary><div>' + safe(r.details).replace(/\\n/g,"<br>") + '</div></details>' : '') + '<div class="cc-actions">' + (safeExternalUrl(r.official_url) ? '<a class="btn btn-primary btn-small" href="' + safe(safeExternalUrl(r.official_url)) + '" target="_blank" rel="noopener noreferrer">Official Website ↗</a>' : '') + (safeExternalUrl(r.document_url) ? '<a class="btn btn-quiet btn-small" href="' + safe(safeExternalUrl(r.document_url)) + '" target="_blank" rel="noopener noreferrer">View PDF / Document ↗</a>' : '') + '</div></article>';
+    host.innerHTML = '<div class="cc-portal-listing-intro"><p>Information published by CampusConnect Admin. Confirm the latest instructions on the official organisation website.</p><input id="' + view + 'Search" type="search" placeholder="Search title, department or eligibility" aria-label="Search updates"></div><div id="' + view + 'Results" class="cc-portal-detail-list">' + (rows.length ? rows.map(card).join("") : '<p class="cc-portal-empty">No published updates in this section yet.</p>') + '</div>';
+    const search = $(view + "Search"), results = $(view + "Results");
+    search?.addEventListener("input", () => {
+      const q = search.value.trim().toLowerCase();
+      const filtered = rows.filter(r => [r.title,r.title_hi,r.organization,r.organization_hi,r.summary,r.details,r.eligibility].some(v => String(v || "").toLowerCase().includes(q)));
+      results.innerHTML = filtered.length ? filtered.map(card).join("") : '<p class="cc-portal-empty">No matching updates. Try another keyword.</p>';
+    });
+  }
+
   async function loadRecruitment() {
     const host = $("recruitmentContent");
     host.innerHTML = msg("Loading current recruitment notices…");
@@ -1015,6 +1060,9 @@
   document.addEventListener("campusconnect:employment-view", (event) => {
     activeView = event.detail?.view || activeView;
     if (views[activeView]?.[1] && $("pageTitle")) $("pageTitle").textContent = views[activeView][1];
+    if (activeView === "governmentjobs" || activeView === "privatejobs") loadDedicatedRecruitment(activeView);
+    if (activeView === "schemes") loadDedicatedResources("schemes","scheme");
+    if (activeView === "education") loadDedicatedResources("education","education");
     if (activeView === "marketplace") loadJobs();
     if (activeView === "recruitment") loadRecruitment();
     if (activeView === "portalresources") loadPortalResources();
