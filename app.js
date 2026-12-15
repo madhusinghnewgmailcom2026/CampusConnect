@@ -4,7 +4,7 @@ const SUPABASE_ANON_KEY="sb_publishable_AGM1Zz6CXOE7A35L_5TWAw_EHt-J3f8";
 const db=window.supabase?.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage,flowType:"pkce"}});
 const $=id=>document.getElementById(id);
 let currentUser=null,profile=null,authMode="signin",activePage="overview",workspacePromise=null,suppressAuthRedirect=false,studentSignupOnly=false;
-const publicPortalViews=new Set(["overview","governmentjobs","privatejobs","schemes","education","admitcards","results","forms","upcoming","marketplace","recruitment","portalresources","studentsearch"]);
+const publicPortalViews=new Set(["overview","governmentjobs","privatejobs","schemes","education","certificates","admitcards","results","forms","upcoming","marketplace","recruitment","portalresources","studentsearch"]);
 function esc(v=""){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function toast(message,error=false){const el=$("toast");if(!el)return;el.textContent=message;el.classList.toggle("error",error);el.classList.add("show");setTimeout(()=>el.classList.remove("show"),4500)}
 async function readableError(error){try{const body=await error?.context?.json();if(body?.error)return body.error}catch{}return error?.message||"Request failed. Please try again."}
