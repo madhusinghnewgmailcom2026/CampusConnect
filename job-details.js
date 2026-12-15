@@ -37,7 +37,7 @@
     $("ccJobDetailBody").innerHTML = '<div class="cc-job-detail-kicker">CAMPUSCONNECT OPPORTUNITY</div><h1>' + esc(j.title||"Job opportunity") + '</h1><p class="cc-job-detail-org">' + esc(employer?.business_name||j.category||"Employer") + '</p><div class="cc-job-detail-facts">' +
       [['Category',j.category],['Work type',j.job_type],['Work mode',j.work_mode],['Location',[j.city,j.state].filter(Boolean).join(", ")],['Compensation',money(j.compensation_amount)+(j.compensation_type?" · "+j.compensation_type:"")],['Hours per week',j.hours_per_week],['Application deadline',j.application_deadline]].filter(x=>x[1]).map(x=>'<div><small>'+esc(x[0])+'</small><b>'+esc(x[1])+'</b></div>').join("") + '</div>' +
       section("About this opportunity",j.description)+section("Required skills",j.skills_required)+section("Responsibilities",j.responsibilities)+section("Requirements",j.requirements)+section("Additional information",j.additional_information) +
-      '<div class="cc-job-detail-actions"><button class="btn btn-primary" type="button" data-cc-apply="' + esc(j.id) + '">Apply Now</button></div>';
+      '<div class="cc-job-detail-actions"><span class="cc-muted">Sign in as a student to apply for this opportunity.</span></div>';
   }
   async function openByTitle(title, focus) {
     if (!title || !window.db) return;
@@ -56,7 +56,7 @@
       $("ccJobDetailBody").innerHTML='<h2>Job details unavailable</h2><p>This listing may have been updated or removed. Please refresh the jobs list and try again.</p>';
     }
   }
-  document.addEventListener("click", e => {
+  function makeListingsAccessible(root) {\n    root.querySelectorAll?.("[data-job-listing],.cc-portal-detail-card,.cc-row,.cc-portal-item,.cc-saved-row,.cc-job-card,.job-card,.opportunity-card").forEach(card => {\n      if (card.closest("[id*=job i],[id*=recruit i],[id*=marketplace i],[id*=opportunit i],[id*=saved i],#ccPortalJobs,#ccPortalLatestJobs,#ccPortalStudentWork,#studentsearchContent")) {\n        if (!card.hasAttribute("tabindex")) card.tabIndex = 0;\n        card.setAttribute("role","button");\n        card.style.cursor = "pointer";\n      }\n    });\n  }\n  makeListingsAccessible(document);\n  new MutationObserver(records => records.forEach(record => record.addedNodes.forEach(node => { if (node.nodeType === 1) { makeListingsAccessible(node); makeListingsAccessible(node.parentElement || document); } }))).observe(document.documentElement,{childList:true,subtree:true});\n  document.addEventListener("click", e => {
     const clickedLink=e.target.closest("a");\n    if (clickedLink && !clickedLink.classList.contains("cc-portal-item-link")) return;\n    if (e.target.closest("button,input,select,textarea,summary")) return;
     const card=e.target.closest("[data-job-listing],.cc-portal-detail-card,.cc-row,.cc-portal-item,.cc-saved-row,.cc-job-card,.job-card,.opportunity-card");
     if (!card) return;
