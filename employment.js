@@ -806,7 +806,7 @@
       '<div class="cc-resource-detail-actions">'+links.map(x=>'<a class="btn btn-primary btn-small" href="'+safe(safeExternalUrl(x[1]))+'" target="_blank" rel="noopener noreferrer">'+safe(x[0])+' ↗</a>').join("")+'</div>'+
       '<p class="cc-muted">Please verify dates, eligibility and instructions on the official website before applying.</p>';
   }
-  document.addEventListener("click",e=>{const trigger=e.target.closest("[data-resource-open]");if(trigger){e.preventDefault();e.stopPropagation();openResourceDetail(trigger.dataset.resourceOpen)}});
+  document.addEventListener("click",e=>{if(e.target.closest("a,.cc-resource-detail-actions"))return;const trigger=e.target.closest("[data-resource-open]");if(trigger){e.preventDefault();e.stopPropagation();openResourceDetail(trigger.dataset.resourceOpen)}});
   document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.matches(".cc-portal-detail-card[data-resource-open]"))openResourceDetail(e.target.dataset.resourceOpen)});
 
   async function loadStudentPortalHome() {
