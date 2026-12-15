@@ -1333,7 +1333,7 @@
     document.dispatchEvent(new CustomEvent("campusconnect:student-search", {detail:{query}}));
   });
   document.addEventListener("campusconnect:workspace-ready", install);
-  document.addEventListener("campusconnect:public-ready", () => { if(typeof loadStudentPortalHome==="function") loadStudentPortalHome(); });
+  document.addEventListener("campusconnect:public-ready", () => { if(typeof db!=="undefined"&&db&&typeof loadStudentPortalHome==="function") loadStudentPortalHome(); });
   document.addEventListener("campusconnect:student-search", event => loadStudentPortalSearch(event.detail?.query || ""));
   document.addEventListener("campusconnect:employment-view", (event) => {
     activeView = event.detail?.view || activeView;
