@@ -3,12 +3,14 @@
   const $ = (id) => document.getElementById(id);
   const views = {
     marketplace: ["student", "Find Work"],
+    recruitment: ["student", "Govt & Private Jobs"],
     mywork: ["student", "My Work"],
     employerhome: ["employer", "Employer Dashboard"],
     employerjobs: ["employer", "Post & Manage Jobs"],
     employerapplicants: ["employer", "Applicants & Work"],
     employerbilling: ["employer", "Invoices & Fees"],
-    marketplaceadmin: ["admin", "Marketplace Review"]
+    marketplaceadmin: ["admin", "Marketplace Review"],
+    recruitmentadmin: ["admin", "Manage Recruitment"]
   };
   let activeView = "marketplace";
   let employerProfile = null;
@@ -291,6 +293,62 @@
       panel('<h3>Employer invoices</h3>' + ((invoices || []).map(i => '<div class="cc-row"><div><b>' + money(i.fee_amount) + '</b><p>' + safe(i.status) + ' · Employer ' + safe(i.employer_id.slice(0, 8)) + '</p></div></div>').join("") || msg("No invoices yet.")));
   }
 
+
+  async function loadRecruitment() {
+    const host = $("recruitmentContent");
+    host.innerHTML = msg("Loading current recruitment notices…");
+    const { data, error } = await db.from("job_recruitment_notices").select("*").eq("status", "published").order("last_date", { ascending: true }).limit(200);
+    if (error) { host.innerHTML = panel(msg("Recruitment service could not load: " + error.message)); return; }
+    const notices = data || [];
+    const card = n => '<article class="cc-row"><div style="min-width:0;flex:1"><span class="cc-muted">' + (n.job_type === "government" ? "GOVERNMENT JOB" : "PRIVATE JOB") + '</span><h3>' + safe(n.title) + '</h3><p><b>' + safe(n.organization) + '</b> · ' + safe(n.location || "Location not specified") + '</p><p>' + safe(n.description) + '</p><p><b>Eligibility:</b> ' + safe(n.eligibility || "See official notification") + '</p><p><b>Qualification:</b> ' + safe(n.qualification || "See official notification") + ' · <b>Salary:</b> ' + safe(n.salary || "As per organisation") + '</p><p><b>Vacancies:</b> ' + safe(n.vacancies || "Not specified") + ' · <b>Last date:</b> ' + safe(n.last_date || "Check official site") + '</p><div class="cc-actions">' + (n.notification_url ? '<a class="btn btn-quiet btn-small" href="' + safe(n.notification_url) + '" target="_blank" rel="noopener">Read Notification / PDF ↗</a>' : '') + '<a class="btn btn-primary btn-small" href="' + safe(n.apply_url) + '" target="_blank" rel="noopener">Apply Online ↗</a>' + (n.official_url ? '<a class="btn btn-quiet btn-small" href="' + safe(n.official_url) + '" target="_blank" rel="noopener">Official Website ↗</a>' : '') + '</div></div></article>';
+    host.innerHTML = '<div class="cc-panel"><h3>Latest Government & Private Vacancies</h3><p class="cc-muted">Check eligibility and dates in the official notification before applying. Applications are completed on the organisation’s official website; CampusConnect does not collect application fees.</p><div class="cc-actions"><button class="btn btn-quiet btn-small" data-recruit-filter="all">All (' + notices.length + ')</button><button class="btn btn-quiet btn-small" data-recruit-filter="government">Government</button><button class="btn btn-quiet btn-small" data-recruit-filter="private">Private</button></div><div id="recruitmentList">' + (notices.map(card).join("") || msg("No recruitment notices have been published yet. Check again soon.")) + '</div></div>';
+    host.querySelectorAll("[data-recruit-filter]").forEach(b => b.addEventListener("click", () => {
+      const type = b.dataset.recruitFilter;
+      const filtered = type === "all" ? notices : notices.filter(n => n.job_type === type);
+      $("recruitmentList").innerHTML = filtered.map(card).join("") || msg("No vacancies in this category right now.");
+    }));
+  }
+
+  async function loadRecruitmentAdmin() {
+    const host = $("recruitmentadminContent");
+    host.innerHTML = msg("Loading recruitment manager…");
+    const { data, error } = await db.from("job_recruitment_notices").select("*").order("created_at", { ascending: false }).limit(200);
+    if (error) { host.innerHTML = panel(msg(error.message)); return; }
+    host.innerHTML = panel('<h3>Publish a recruitment notification</h3><form id="ccRecruitmentForm" class="cc-form"><select id="ccRecruitType"><option value="government">Government Job</option><option value="private">Private Job</option></select><input id="ccRecruitTitle" required maxlength="180" placeholder="Job / vacancy title"><input id="ccRecruitOrg" required maxlength="180" placeholder="Department / organisation name"><textarea id="ccRecruitDesc" required maxlength="5000" placeholder="Vacancy details and important information"></textarea><input id="ccRecruitEligibility" maxlength="1000" placeholder="Eligibility / age limit"><input id="ccRecruitQualification" maxlength="500" placeholder="Required qualification"><input id="ccRecruitSalary" maxlength="200" placeholder="Salary / pay scale"><input id="ccRecruitVacancies" maxlength="100" placeholder="Number of vacancies"><input id="ccRecruitLocation" maxlength="180" placeholder="Job location"><label>Last date to apply</label><input id="ccRecruitLastDate" type="date"><input id="ccRecruitPDF" type="url" placeholder="Official notification PDF URL (optional)"><input id="ccRecruitApply" type="url" required placeholder="Official online application URL"><input id="ccRecruitOfficial" type="url" placeholder="Official department / company website"><select id="ccRecruitStatus"><option value="draft">Save as draft</option><option value="published">Publish to students</option></select><button class="btn btn-primary">Save recruitment notice</button></form>') +
+      '<h3>Published & saved notices</h3>' + ((data || []).map(n => '<div class="cc-row"><div><b>' + safe(n.title) + '</b><p>' + safe(n.organization) + ' · ' + safe(n.job_type) + ' · ' + safe(n.status) + '</p><p>Last date: ' + safe(n.last_date || "Not set") + '</p></div><div class="cc-actions"><button class="btn btn-quiet btn-small" data-recruit-status="published" data-recruit-id="' + n.id + '">Publish</button><button class="btn btn-quiet btn-small" data-recruit-status="closed" data-recruit-id="' + n.id + '">Close</button></div></div>').join("") || msg("No notices have been added yet.")));
+    $("ccRecruitmentForm").addEventListener("submit", createRecruitmentNotice);
+  }
+
+  async function createRecruitmentNotice(event) {
+    event.preventDefault();
+    const row = {
+      job_type: $("ccRecruitType").value, title: $("ccRecruitTitle").value.trim(),
+      organization: $("ccRecruitOrg").value.trim(), description: $("ccRecruitDesc").value.trim(),
+      eligibility: $("ccRecruitEligibility").value.trim() || null,
+      qualification: $("ccRecruitQualification").value.trim() || null,
+      salary: $("ccRecruitSalary").value.trim() || null,
+      vacancies: $("ccRecruitVacancies").value.trim() || null,
+      location: $("ccRecruitLocation").value.trim() || null,
+      last_date: $("ccRecruitLastDate").value || null,
+      notification_url: $("ccRecruitPDF").value.trim() || null,
+      apply_url: $("ccRecruitApply").value.trim(),
+      official_url: $("ccRecruitOfficial").value.trim() || null,
+      status: $("ccRecruitStatus").value, created_by: currentUser.id
+    };
+    const { error } = await db.from("job_recruitment_notices").insert(row);
+    if (error) { toast(error.message, true); return; }
+    toast(row.status === "published" ? "Recruitment notice published to students." : "Recruitment notice saved as draft.");
+    loadRecruitmentAdmin();
+  }
+
+  async function updateRecruitmentStatus(id, status) {
+    if (!["published", "closed"].includes(status)) return;
+    const { error } = await db.from("job_recruitment_notices").update({ status, updated_at: new Date().toISOString() }).eq("id", id);
+    if (error) { toast(error.message, true); return; }
+    toast(status === "published" ? "Notice published." : "Vacancy marked closed.");
+    loadRecruitmentAdmin();
+  }
+
   async function reviewSubmission(submissionId, assignmentId, status) {
     const feedback = prompt(status === "approved" ? "Optional feedback for the student:" : "Describe the required revision:") || "";
     const { error } = await db.from("employment_submissions").update({ status, employer_feedback: feedback }).eq("id", submissionId);
@@ -329,6 +387,8 @@
   document.addEventListener("campusconnect:employment-view", (event) => {
     activeView = event.detail?.view || activeView;
     if (activeView === "marketplace") loadJobs();
+    if (activeView === "recruitment") loadRecruitment();
+    if (activeView === "recruitmentadmin") loadRecruitmentAdmin();
     if (activeView === "mywork") loadMyWork();
     if (activeView === "employerhome") loadEmployerProfile();
     if (activeView === "employerbilling") loadEmployerBilling();
@@ -337,6 +397,8 @@
     if (activeView === "marketplaceadmin") loadAdminReview();
   });
   document.addEventListener("click", (event) => {
+    const recruitStatus = event.target.closest("[data-recruit-status]");
+    if (recruitStatus) { updateRecruitmentStatus(recruitStatus.dataset.recruitId, recruitStatus.dataset.recruitStatus); return; }
     const roleApprove = event.target.closest("[data-cc-role-approve]");
     if (roleApprove) { approveEmployerRole(roleApprove.dataset.ccRoleApprove); return; }
     const apply = event.target.closest("[data-cc-apply]");
