@@ -537,7 +537,7 @@
     const setHtml = (id, html, empty) => { const el=$(id); if(el) el.innerHTML=html || '<p class="cc-portal-empty">' + safe(empty) + '</p>'; };
     setHtml("ccPortalRecommended",recommended.join(""),"No recommendations have been published yet.");
     setHtml("ccPortalLatest",latestHtml,"No updates have been published yet.");
-    render("ccPortalJobs",recruitment.filter(r=>r.job_type==="government").concat(jobs).slice(0,8),"No published job notices yet.",x=>x.job_type ? recruitItem(x) : jobItem(x));
+    render("ccPortalJobs",recruitment.filter(r=>r.job_type==="government").slice(0,5).map(r=>({kind:"recruit",data:r})).concat(jobs.slice(0,5).map(j=>({kind:"job",data:j}))).slice(0,8),"No published job notices yet.",x=>x.kind==="recruit" ? recruitItem(x.data) : jobItem(x.data));
     render("ccPortalEducation",resourceRows("education").concat(resourceRows("admission")).slice(0,8),"No education updates published yet.",resourceItem);
     render("ccPortalSchemes",resourceRows("scheme").concat(resourceRows("scholarship")).slice(0,8),"No schemes published yet.",resourceItem);
     render("ccPortalAdmitCards",resourceRows("admit_card"),"No admit card updates published yet.",resourceItem);
