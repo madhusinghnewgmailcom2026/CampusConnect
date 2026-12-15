@@ -48,7 +48,8 @@
     if (typeof db === "undefined" || !profile) return;
     Object.entries(views).forEach(([id, info]) => {
       if (info[0] === profile.role) {
-        nav(id, info[1]);
+        const alreadyInStudentPortal = profile.role === "student" && ["marketplace","recruitment","portalresources","studentsearch","mywork"].includes(id);
+        if (!alreadyInStudentPortal) nav(id, info[1]);
         page(id, info[1], "CampusConnect Student Employment Marketplace");
       }
     });
