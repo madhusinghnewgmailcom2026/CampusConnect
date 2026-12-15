@@ -20,7 +20,22 @@ async function enterWorkspace(user=currentUser){
     try{
       await loadProfile(user);
       if(currentUser?.id!==userId)return;
-      document.body.classList.toggle("student-portal-mode", profile.role === "student");
+      const studentMode = profile.role === "student";
+      document.body.classList.toggle("student-portal-mode", studentMode);
+      document.body.classList.toggle("other-workspace-mode", !studentMode);
+      if (!studentMode) {
+        const searchForm = document.querySelector(".student-global-search");
+        if (searchForm) searchForm.classList.add("hidden");
+        document.querySelectorAll(".student-nav nav > button[data-view]").forEach(button => { button.hidden = true; });
+        const workspaceLabel = document.querySelector(".student-nav .workspace-label");
+        if (workspaceLabel) workspaceLabel.textContent = "YOUR WORKSPACE";
+        const brandSubtitle = document.querySelector(".student-brand small");
+        if (brandSubtitle) brandSubtitle.textContent = profile.role === "employer" ? "EMPLOYER WORKSPACE" : "ADMIN CONTROL PANEL";
+        const eyebrow = document.querySelector(".student-topbar .eyebrow");
+        if (eyebrow) eyebrow.textContent = "CAMPUSCONNECT NETWORK";
+        const status = document.querySelector(".student-topbar .top-actions .muted");
+        if (status) status.textContent = "Workspace ready";
+      }
       showApp();
       $("sideName").textContent=profile.full_name||user.email;
       $("sideRole").textContent=(profile.role||"student").toUpperCase();
