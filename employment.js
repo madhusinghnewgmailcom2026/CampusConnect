@@ -183,6 +183,35 @@
     }
   }
 
+
+  function savedJobKey(){return "cc_saved_jobs_"+(profile?.id||currentUser?.id||"guest");}
+  function readSavedJobs(){try{const v=JSON.parse(localStorage.getItem(savedJobKey())||"[]");return Array.isArray(v)?v.filter(Boolean):[];}catch{return [];}}
+  function saveJob(jobId){
+    if(!currentUser?.id||profile?.role!=="student"){toast("Save करने के लिए Student account में login करें।",true);return;}
+    const ids=readSavedJobs();if(ids.includes(String(jobId))){toast("यह अवसर पहले से Saved है।");return;}
+    ids.unshift(String(jobId));try{localStorage.setItem(savedJobKey(),JSON.stringify(ids.slice(0,100)));toast("Opportunity Saved.");loadSavedJobs();}catch{toast("इस device में save नहीं हो सका।",true);}
+  }
+  function removeSavedJob(jobId){try{localStorage.setItem(savedJobKey(),JSON.stringify(readSavedJobs().filter(id=>id!==String(jobId))));loadSavedJobs();toast("Saved list से हटा दिया गया।");}catch{toast("Saved list update नहीं हो सकी।",true);}}
+  async function loadSavedJobs(){
+    const host=$("ccSavedOpportunityList"),count=$("ccSavedOpportunityCount");if(!host)return;
+    const ids=readSavedJobs();if(count)count.textContent=ids.length+" Saved";
+    if(!ids.length){host.innerHTML='<p class="cc-portal-empty">अभी कोई नौकरी सेव नहीं है। Student Work में ☆ Save दबाएँ।</p>';return;}
+    const {data,error}=await db.from("employment_jobs").select("id,title,category,job_type,work_mode,application_deadline,status").in("id",ids).eq("status","published");
+    if(error){host.innerHTML=msg("Saved jobs load नहीं हो सकीं: "+error.message);return;}
+    const rows=data||[],available=new Set(rows.map(x=>String(x.id)));
+    try{localStorage.setItem(savedJobKey(),JSON.stringify(ids.filter(id=>available.has(id))));}catch{}
+    if(count)count.textContent=rows.length+" Saved";
+    const applications=rows.length?await db.from("employment_applications").select("job_id").eq("student_id",currentUser.id).in("job_id",rows.map(x=>x.id)): {data:[],error:null};
+    if(applications.error){host.innerHTML=msg("Application status नहीं जाँचा जा सका: "+applications.error.message);return;}
+    const applied=new Set((applications.data||[]).map(x=>String(x.job_id)));
+    const now=new Date(),today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,"0"),String(now.getDate()).padStart(2,"0")].join("-");
+    host.innerHTML=rows.length?rows.map(j=>{
+      const closed=j.application_deadline&&j.application_deadline<today,done=applied.has(String(j.id));
+      const label=done?"Application submitted":closed?"Applications closed":"One-Tap Apply";
+      return '<article class="cc-saved-row"><div><b>'+safe(j.title)+'</b><small>'+safe(j.category||"Student opportunity")+' · '+safe(j.work_mode||"Flexible")+(j.application_deadline?" · Last date: "+safe(j.application_deadline):"")+'</small></div><div class="cc-saved-actions"><button type="button" class="btn btn-primary btn-small" data-cc-apply="'+safe(j.id)+'"'+(done||closed?" disabled":"")+'>'+label+'</button><button type="button" class="cc-save-remove" data-cc-remove-job="'+safe(j.id)+'">Remove</button></div></article>';
+    }).join(""):'<p class="cc-portal-empty">आपकी Saved jobs अब published नहीं हैं।</p>';
+  }
+
   async function loadJobs() {
     const host = $("marketplaceContent");
     if (!host) return;
@@ -213,7 +242,7 @@
         const deadlinePassed = j.application_deadline && j.application_deadline < todayLocal;
         const buttonText = alreadyApplied ? "Application submitted" : deadlinePassed ? "Applications closed" : "Apply Now";
         const disabled = alreadyApplied || deadlinePassed ? " disabled" : "";
-        return '<article class="cc-row"><div><b>' + safe(j.title) + '</b><p>' + safe(j.category) + ' · ' + safe(j.job_type) + ' · ' + safe(j.work_mode) + '</p><p>' + money(j.compensation_amount) + ' · ' + safe(j.compensation_type) + (j.hours_per_week ? ' · ' + j.hours_per_week + ' hrs/week' : '') + '</p><p>' + safe(j.description) + '</p>' + (j.application_deadline ? '<p class="cc-muted">Last date: ' + safe(j.application_deadline) + '</p>' : '') + '</div><button class="btn btn-primary btn-small" data-cc-apply="' + j.id + '"' + disabled + '>' + buttonText + '</button></article>';
+        return '<article class="cc-row"><div><b>' + safe(j.title) + '</b><p>' + safe(j.category) + ' · ' + safe(j.job_type) + ' · ' + safe(j.work_mode) + '</p><p>' + money(j.compensation_amount) + ' · ' + safe(j.compensation_type) + (j.hours_per_week ? ' · ' + j.hours_per_week + ' hrs/week' : '') + '</p><p>' + safe(j.description) + '</p>' + (j.application_deadline ? '<p class="cc-muted">Last date: ' + safe(j.application_deadline) + '</p>' : '') + '</div><div class="cc-saved-actions"><button type="button" class="cc-save-opportunity" data-cc-save-job="' + j.id + '">☆ Save</button><button class="btn btn-primary btn-small" data-cc-apply="' + j.id + '"' + disabled + '>' + buttonText + '</button></div></article>';
       }).join("") : msg("No published jobs yet. Check again soon.")) +
       '<p class="cc-muted">You can submit one application per opportunity. Track submitted applications under My Work.</p></div>');
   }
@@ -231,11 +260,11 @@
       loadJobs();
       return;
     }
-    const cover_note = prompt("Briefly describe why you are suitable for this work (optional):") || "";
+    const cover_note = "";
     const { error } = await db.from("employment_applications").insert({
       job_id: jobId,
       student_id: currentUser.id,
-      cover_note: cover_note.trim() || null
+      cover_note: null
     });
     if (error) {
       const message = /duplicate key|unique constraint/i.test(error.message)
@@ -759,6 +788,7 @@
     render("ccPortalQuickLinks",resourceRows("certificate").concat(resourceRows("form"),resourceRows("education")).slice(0,8),"No useful links published yet.",resourceItem);
     render("ccPortalLatestSchemes",resourceRows("scheme").concat(resourceRows("scholarship")).slice(0,6),"No scheme updates published yet.",resourceItem);
     render("ccPortalLatestJobs",jobFeed.slice(0,6),"No latest job updates published yet.",x=>x.kind==="recruit" ? recruitItem(x.data) : jobItem(x.data));
+    loadSavedJobs();
     if (jobsResult.error || resourcesResult.error || recruitmentResult.error) {
       const errors=[jobsResult.error,resourcesResult.error,recruitmentResult.error].filter(Boolean).map(e=>e.message);
       const latest=$( "ccPortalLatest");
@@ -1385,6 +1415,10 @@
     if (recruitStatus) { updateRecruitmentStatus(recruitStatus.dataset.recruitId, recruitStatus.dataset.recruitStatus); return; }
     const roleApprove = event.target.closest("[data-cc-role-approve]");
     if (roleApprove) { approveEmployerRole(roleApprove.dataset.ccRoleApprove); return; }
+    const saveJobButton=event.target.closest("[data-cc-save-job]");
+    if(saveJobButton){saveJob(saveJobButton.dataset.ccSaveJob);return;}
+    const removeJobButton=event.target.closest("[data-cc-remove-job]");
+    if(removeJobButton){removeSavedJob(removeJobButton.dataset.ccRemoveJob);return;}
     const apply = event.target.closest("[data-cc-apply]");
     if (apply) { applyToJob(apply.dataset.ccApply); return; }
     const submit = event.target.closest("[data-cc-submit-work]");
