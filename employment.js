@@ -59,6 +59,7 @@
         host.appendChild(notice);
       }
     }
+    if (profile.role === "student" && typeof loadStudentPortalHome === "function") loadStudentPortalHome();
     if (profile.role === "student" || profile.role === "employer" || profile.role === "admin") {
       document.querySelectorAll(".page").forEach(p => p.classList.add("hidden"));
       $("overviewPage")?.classList.remove("hidden");
@@ -492,6 +493,70 @@
   };
   const resourceDate = value => value ? new Date(value + "T00:00:00").toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"}) : "Not specified";
   const safeExternalUrl = value => { try { const u = new URL(String(value||"")); return ["https:","http:"].includes(u.protocol) ? u.href : ""; } catch { return ""; } };
+
+  async function loadStudentPortalHome() {
+    const ids = ["ccPortalRecommended","ccPortalLatest","ccPortalJobs","ccPortalEducation","ccPortalSchemes","ccPortalAdmitCards","ccPortalResults","ccPortalUpcoming","ccPortalForms","ccPortalCertificates","ccPortalQuickLinks","ccPortalLatestSchemes","ccPortalLatestJobs"];
+    ids.forEach(id => { const el = $(id); if (el) el.innerHTML = '<p class="cc-portal-empty">Loading…</p>'; });
+    const [jobsResult, resourcesResult, recruitmentResult] = await Promise.all([
+      db.from("employment_jobs").select("*").eq("status","published").order("created_at",{ascending:false}).limit(100),
+      db.from("student_portal_resources").select("*").eq("status","published").order("created_at",{ascending:false}).limit(200),
+      db.from("job_recruitment_notices").select("*").eq("status","published").order("created_at",{ascending:false}).limit(200)
+    ]);
+    const jobs = jobsResult.error ? [] : (jobsResult.data || []);
+    const resources = resourcesResult.error ? [] : (resourcesResult.data || []).filter(r => {
+      const language = r.language || "both";
+      return language === "both" || (hindiMode() ? language === "hindi" : language === "english");
+    });
+    const today = new Date().toISOString().slice(0,10);
+    const recruitment = recruitmentResult.error ? [] : (recruitmentResult.data || []).filter(r => !r.last_date || r.last_date >= today);
+    const categoryLabels = {scholarship:"Scholarship",scheme:"Scheme",admission:"Admission",admit_card:"Admit Card",result:"Result",certificate:"Certificate",form:"Form",education:"Education"};
+    const resourceTarget = r => ({scholarship:"scholarship",scheme:"scheme",admission:"admission",admit_card:"admit_card",result:"result",certificate:"certificate",form:"form",education:"education"}[r.category] || "all");
+    const dateLabel = value => value ? new Date(value + (String(value).length===10?"T00:00:00":"")).toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"}) : "";
+    const linkRow = (title, meta, target, category, date, url) => {
+      const safeUrl = safeExternalUrl(url);
+      const action = safeUrl
+        ? '<a class="cc-portal-item-link" href="' + safe(safeUrl) + '" target="_blank" rel="noopener noreferrer">' + safe(title) + ' ↗</a>'
+        : '<button class="cc-portal-item-link" type="button" data-view="' + safe(target) + '"' + (category ? ' data-resource-category="' + safe(category) + '"' : '') + '>' + safe(title) + '</button>';
+      return '<article class="cc-portal-item">' + action + (meta ? '<small>' + safe(meta) + '</small>' : '') + (date ? '<time>' + safe(date) + '</time>' : '') + '</article>';
+    };
+    const resourceRows = category => resources.filter(r => !category || r.category === category);
+    const render = (id, rows, empty, makeRow) => {
+      const el = $(id); if (!el) return;
+      el.innerHTML = rows.length ? rows.slice(0,8).map(makeRow).join("") : '<p class="cc-portal-empty">' + safe(empty) + '</p>';
+    };
+    const resourceItem = r => linkRow(localized(r,"title") || r.title, localized(r,"organization") || r.organization || categoryLabels[r.category] || "Student update", "portalresources", resourceTarget(r), r.last_date ? "Last date: " + dateLabel(r.last_date) : (r.start_date ? "Starts: " + dateLabel(r.start_date) : ""), r.official_url);
+    const recruitItem = r => linkRow(localized(r,"title") || r.title, localized(r,"organization") || r.organization || "Recruitment", "recruitment", "", r.last_date ? "Last date: " + dateLabel(r.last_date) : "Check official notification", r.official_url || r.notification_url || r.apply_url);
+    const jobItem = j => linkRow(j.title, (j.category || "Private opportunity") + " · " + (j.work_mode || "Flexible") + (j.compensation_amount ? " · " + money(j.compensation_amount) : ""), "marketplace", "", j.application_deadline ? "Last date: " + dateLabel(j.application_deadline) : "", "");
+    const allUpdates = [
+      ...resources.map(r => ({created_at:r.created_at, render:()=>resourceItem(r)})),
+      ...recruitment.map(r => ({created_at:r.created_at, render:()=>recruitItem(r)})),
+      ...jobs.map(j => ({created_at:j.created_at, render:()=>jobItem(j)}))
+    ].sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));
+    const latestHtml = allUpdates.slice(0,10).map(x=>x.render()).join("");
+    const recommended = [...recruitment.slice(0,4).map(recruitItem), ...resources.filter(r=>r.category==="scholarship").slice(0,2).map(resourceItem)];
+    const setHtml = (id, html, empty) => { const el=$(id); if(el) el.innerHTML=html || '<p class="cc-portal-empty">' + safe(empty) + '</p>'; };
+    setHtml("ccPortalRecommended",recommended.join(""),"No recommendations have been published yet.");
+    setHtml("ccPortalLatest",latestHtml,"No updates have been published yet.");
+    render("ccPortalJobs",recruitment.filter(r=>r.job_type==="government").concat(jobs).slice(0,8),"No published job notices yet.",x=>x.job_type ? recruitItem(x) : jobItem(x));
+    render("ccPortalEducation",resourceRows("education").concat(resourceRows("admission")).slice(0,8),"No education updates published yet.",resourceItem);
+    render("ccPortalSchemes",resourceRows("scheme").concat(resourceRows("scholarship")).slice(0,8),"No schemes published yet.",resourceItem);
+    render("ccPortalAdmitCards",resourceRows("admit_card"),"No admit card updates published yet.",resourceItem);
+    render("ccPortalResults",resourceRows("result"),"No results published yet.",resourceItem);
+    const upcomingResources = resources.filter(r=>r.start_date && r.start_date>=today).sort((a,b)=>a.start_date.localeCompare(b.start_date));
+    const upcomingRecruitment = recruitment.filter(r=>r.last_date && r.last_date>=today).sort((a,b)=>a.last_date.localeCompare(b.last_date));
+    const upcoming = [...upcomingResources.map(r=>({date:r.start_date,html:resourceItem(r)})),...upcomingRecruitment.map(r=>({date:r.last_date,html:recruitItem(r)}))].sort((a,b)=>a.date.localeCompare(b.date));
+    setHtml("ccPortalUpcoming",upcoming.slice(0,8).map(x=>x.html).join(""),"No upcoming start dates or deadlines published yet.");
+    render("ccPortalForms",resourceRows("form"),"No forms published yet.",resourceItem);
+    render("ccPortalCertificates",resourceRows("certificate"),"No certificate updates published yet.",resourceItem);
+    render("ccPortalQuickLinks",resourceRows("certificate").concat(resourceRows("form"),resourceRows("education")).slice(0,8),"No useful links published yet.",resourceItem);
+    render("ccPortalLatestSchemes",resourceRows("scheme").concat(resourceRows("scholarship")).slice(0,6),"No scheme updates published yet.",resourceItem);
+    render("ccPortalLatestJobs",recruitment.slice(0,6),"No latest recruitment updates published yet.",recruitItem);
+    if (jobsResult.error || resourcesResult.error || recruitmentResult.error) {
+      const errors=[jobsResult.error,resourcesResult.error,recruitmentResult.error].filter(Boolean).map(e=>e.message);
+      const latest=$( "ccPortalLatest");
+      if(latest) latest.insertAdjacentHTML("afterbegin",'<p class="cc-portal-warning">Some sections could not be loaded: '+safe(errors.join(" · "))+'</p>');
+    }
+  }
 
   async function loadStudentPortalSearch(query) {
     const host = $("studentsearchContent");
@@ -932,6 +997,15 @@
     loadAdminReview();
   }
 
+  $("studentHomeSearchForm")?.addEventListener("submit", event => {
+    event.preventDefault();
+    const query = $("studentHomeSearch")?.value?.trim() || "";
+    if (!query) { toast("Enter a keyword to search."); $("studentHomeSearch")?.focus(); return; }
+    const topSearch = $("studentPortalSearch");
+    if (topSearch) topSearch.value = query;
+    if (typeof goView === "function") goView("studentsearch");
+    document.dispatchEvent(new CustomEvent("campusconnect:student-search", {detail:{query}}));
+  });
   document.addEventListener("campusconnect:workspace-ready", install);
   document.addEventListener("campusconnect:student-search", event => loadStudentPortalSearch(event.detail?.query || ""));
   document.addEventListener("campusconnect:employment-view", (event) => {
