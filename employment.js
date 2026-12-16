@@ -1748,4 +1748,14 @@
     const job = event.target.closest("[data-cc-job-review]");
     if (job) { reviewJob(job.dataset.job, job.dataset.ccJobReview); return; }
   });
+  // Direct entry point for the authentication router.
+  window.CampusConnectOpenEmployerDashboard = async function () {
+    if (profile?.role !== "employer" || !currentUser?.id) throw new Error("Employer account details are not ready.");
+    install();
+    const host = $("employerhomeContent");
+    if (!host) throw new Error("Employer dashboard container could not be created.");
+    await loadEmployerProfile();
+    return true;
+  };
+
 })();
