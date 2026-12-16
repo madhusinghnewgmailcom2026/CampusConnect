@@ -1622,6 +1622,7 @@
     document.dispatchEvent(new CustomEvent("campusconnect:student-search", {detail:{query}}));
   });
   document.addEventListener("campusconnect:workspace-ready", install);
+  document.addEventListener("campusconnect:ensure-workspace-pages", install);
   document.addEventListener("campusconnect:public-ready", () => { installPublicPages(); if(typeof db!=="undefined"&&db&&typeof loadStudentPortalHome==="function") loadStudentPortalHome(); });
   document.addEventListener("campusconnect:ensure-public-pages", () => installPublicPages());
   document.addEventListener("campusconnect:resource-category", event => { selectedResourceCategory = event.detail?.category || "all"; });
