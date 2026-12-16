@@ -140,12 +140,19 @@ async function enterWorkspace(user=currentUser){
         document.querySelectorAll(".nav-item").forEach(n=>n.classList.toggle("active",n.dataset.ccView===landing||n.dataset.view===landing));
         activePage=landing;
         document.dispatchEvent(new CustomEvent("campusconnect:employment-view",{detail:{view:landing}}));
-        if(profile.role==="employer"&&typeof window.CampusConnectOpenEmployerDashboard==="function"){
-          window.CampusConnectOpenEmployerDashboard().catch(error=>{
+        if(profile.role==="employer"){
+          const openEmployer=window.CampusConnectOpenEmployerDashboard;
+          if(typeof openEmployer==="function"){
+            Promise.resolve().then(()=>openEmployer()).catch(error=>{
+              const host=$("employerhomeContent");
+              if(host)host.innerHTML='<div class="cc-panel"><h3>Employer workspace could not load</h3><p>'+esc(error.message||"Please refresh and try again.")+'</p><button class="btn btn-primary" type="button" onclick="window.CampusConnectOpenEmployerDashboard&&window.CampusConnectOpenEmployerDashboard().catch(e=>alert(e.message))">Try again</button></div>';
+              console.error("CampusConnect employer workspace:",error);
+            });
+          }else{
             const host=$("employerhomeContent");
-            if(host)host.innerHTML='<div class="cc-panel"><h3>Employer workspace could not load</h3><p>'+esc(error.message||"Please refresh and try again.")+'</p></div>';
-            console.error("CampusConnect employer workspace:",error);
-          });
+            if(host)host.innerHTML='<div class="cc-panel"><h3>Employer workspace module did not start</h3><p>Reload CampusConnect once. If this message remains, the employment module script did not load.</p></div>';
+            console.error("CampusConnect: employer dashboard loader is unavailable.");
+          }
         }
         const back=$("ccBackButton");if(back)back.hidden=true;
       }else{
