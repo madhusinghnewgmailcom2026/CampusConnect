@@ -140,6 +140,13 @@ async function enterWorkspace(user=currentUser){
         document.querySelectorAll(".nav-item").forEach(n=>n.classList.toggle("active",n.dataset.ccView===landing||n.dataset.view===landing));
         activePage=landing;
         document.dispatchEvent(new CustomEvent("campusconnect:employment-view",{detail:{view:landing}}));
+        if(profile.role==="employer"&&typeof window.CampusConnectOpenEmployerDashboard==="function"){
+          window.CampusConnectOpenEmployerDashboard().catch(error=>{
+            const host=$("employerhomeContent");
+            if(host)host.innerHTML='<div class="cc-panel"><h3>Employer workspace could not load</h3><p>'+esc(error.message||"Please refresh and try again.")+'</p></div>';
+            console.error("CampusConnect employer workspace:",error);
+          });
+        }
         const back=$("ccBackButton");if(back)back.hidden=true;
       }else{
         goView(landing);
