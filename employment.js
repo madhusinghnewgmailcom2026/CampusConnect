@@ -1657,7 +1657,6 @@
   });
   document.addEventListener("click", (event) => {
     if(event.target.closest("#ccDownloadEmployerSeal")){downloadEmployerSeal();return;}
-    if(event.target.closest("#ccEmployerPhotoDownload")){downloadEmployerPhoto();return;}
     if(event.target.closest("#ccResetEmployerSeal")){try{localStorage.removeItem(employerSealStorageKey());}catch{}loadEmployerSeal();return;}
 
     if (event.target.id === "ccRecruitSelectAll") {
