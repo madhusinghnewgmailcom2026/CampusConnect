@@ -60,6 +60,7 @@
     if (document.querySelector('[data-cc-view="' + id + '"], [data-view="' + id + '"]')) return;
     const el = document.createElement("button");
     el.className = "nav-item";
+    el.type = "button";
     el.dataset.ccView = id;
     el.innerHTML = '<span>▸</span> ' + label;
     document.querySelector(".sidebar nav")?.appendChild(el);
@@ -187,7 +188,10 @@
       $("employerhomePage")?.classList.remove("hidden");
       activeView = "employerhome";
     } else if (profile.role === "admin") {
-      activeView = "overview";
+      // Admin opens on its real control-panel section, never the public overview.
+      activeView = "marketplaceadmin";
+      $("overviewPage")?.classList.add("hidden");
+      $("marketplaceadminPage")?.classList.remove("hidden");
     } else if (profile.role === "student" && profile.requested_role === "employer") {
       // Employer access is not granted until an Admin approves the request.
       const host = $("overviewPage");
@@ -1666,6 +1670,17 @@
     if (typeof goView === "function") goView("studentsearch");
     document.dispatchEvent(new CustomEvent("campusconnect:student-search", {detail:{query}}));
   });
+  // Reliable Admin navigation fallback: route protected tabs during capture.
+  document.addEventListener("click", event => {
+    const button = event.target?.closest?.("[data-cc-view]");
+    if (!button || profile?.role !== "admin") return;
+    const view = button.dataset.ccView;
+    if (!["marketplaceadmin", "recruitmentadmin", "portalresourcesadmin", "certificatesadmin"].includes(view)) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (typeof goView === "function") goView(view);
+  }, true);
+
   document.addEventListener("campusconnect:workspace-ready", install);
   document.addEventListener("campusconnect:ensure-workspace-pages", install);
   document.addEventListener("campusconnect:public-ready", () => { installPublicPages(); if(typeof db!=="undefined"&&db&&typeof loadStudentPortalHome==="function") loadStudentPortalHome(); });
@@ -1696,7 +1711,6 @@
     if (activeView === "employercertificates") loadEmployerCertificates();
     if (activeView === "employerseal") loadEmployerSeal();
     if (activeView === "marketplaceadmin") loadAdminReview();
-    if (activeView === "certificatesadmin") loadAdminCertificates();
     if (activeView === "certificatesadmin") loadAdminCertificates();
   });
   function filterEmployerCertificateRows() {
