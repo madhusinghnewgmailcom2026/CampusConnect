@@ -551,8 +551,23 @@
   }
   function saveEmployerSealDraft(){const d={};["ccSealBusiness","ccSealRegistration","ccSealDistrict","ccSealState"].forEach(id=>{const el=$(id);if(el)d[id]=el.value;});try{localStorage.setItem(employerSealStorageKey(),JSON.stringify(d));}catch{}drawEmployerSeal();}
   function downloadEmployerSeal(){
-    const name=$("ccSealBusiness")?.value.trim();if(!name){toast("Enter your business / organisation name first.",true);$("ccSealBusiness")?.focus();return;}saveEmployerSealDraft();drawEmployerSeal();
-    const canvas=$("ccEmployerSealCanvas");if(!canvas)return;canvas.toBlob(blob=>{if(!blob){toast("Could not generate the PNG file.",true);return;}const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="employer-seal-"+name.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,50)+".png";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);toast("Seal PNG downloaded. Upload it in Certificate Management when issuing a certificate.");},"image/png");
+    const name=$("ccSealBusiness")?.value.trim();
+    if(!name){toast("Enter your business / organisation name first.",true);$("ccSealBusiness")?.focus();return;}
+    saveEmployerSealDraft();drawEmployerSeal();
+    const canvas=$("ccEmployerSealCanvas");if(!canvas){toast("Stamp preview is not ready. Please reopen this page.",true);return;}
+    try{
+      // Start the file download synchronously inside the user's tap.
+      // Async toBlob callbacks can lose Android browser/WebView download activation.
+      const dataUrl=canvas.toDataURL("image/png");
+      const safeName=name.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,50)||"organisation";
+      const a=document.createElement("a");
+      a.href=dataUrl;a.download="employer-stamp-"+safeName+".png";
+      a.style.display="none";document.body.appendChild(a);a.click();a.remove();
+      toast("Stamp download requested. Check your device's Downloads folder.");
+    }catch(error){
+      console.error("Employer stamp download failed:",error);
+      toast("Your browser blocked the stamp download. Open this page in Chrome and try again.",true);
+    }
   }
 
   const certificateTypes = {
