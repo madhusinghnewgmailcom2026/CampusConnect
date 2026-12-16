@@ -20,6 +20,7 @@
     employerjobs: ["employer", "Post & Manage Jobs"],
     employerapplicants: ["employer", "Applicants & Work"],
     employercertificates: ["employer", "Certificate Management"],
+    employerseal: ["employer", "Seal & Stamp Management"],
     marketplaceadmin: ["admin", "Marketplace Review"],
     recruitmentadmin: ["admin", "Manage Recruitment"],
     portalresourcesadmin: ["admin", "PDF Forms & Resource Manager"],
@@ -500,6 +501,56 @@
     wrap.id = "employerStats";
     wrap.innerHTML = stats;
     host.prepend(wrap);
+  }
+
+
+  function employerSealStorageKey(){return "cc_employer_seal_"+(currentUser?.id||"");}
+  function readEmployerSeal(){try{return JSON.parse(localStorage.getItem(employerSealStorageKey())||"{}")||{};}catch{return {};}}
+  function wrapSealText(ctx,text,x,y,maxWidth,lineHeight,maxLines){
+    const words=String(text||"").split(/\s+/);let lines=[],line="";
+    for(const word of words){const test=line?line+" "+word:word;if(ctx.measureText(test).width>maxWidth&&line){lines.push(line);line=word;}else line=test;}
+    if(line)lines.push(line);lines=lines.slice(0,maxLines);const start=y-(lines.length-1)*lineHeight/2;lines.forEach((row,i)=>ctx.fillText(row,x,start+i*lineHeight,maxWidth));
+  }
+  function drawSealArc(ctx,text,cx,cy,r,start,end,reverse,fontSize){
+    const chars=Array.from(String(text||"").slice(0,42));if(!chars.length)return;const span=end-start,step=span/Math.max(chars.length-1,1);ctx.font="bold "+fontSize+"px Georgia";
+    chars.forEach((ch,i)=>{const a=reverse?end-i*step:start+i*step;ctx.save();ctx.translate(cx+Math.cos(a)*r,cy+Math.sin(a)*r);ctx.rotate(a+(reverse?-Math.PI/2:Math.PI/2));ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(ch,0,0);ctx.restore();});
+  }
+  function drawEmployerSeal(){
+    const canvas=$("ccEmployerSealCanvas");if(!canvas)return;const ctx=canvas.getContext("2d"),v={...readEmployerSeal()};
+    ["ccSealBusiness","ccSealTop","ccSealMiddle","ccSealBottom","ccSealRegistration","ccSealCity","ccSealStyle"].forEach(id=>{const el=$(id);if(el)v[id]=el.value;});
+    const blue="#123f91";ctx.clearRect(0,0,900,900);ctx.save();ctx.strokeStyle=blue;ctx.fillStyle=blue;ctx.lineJoin="round";
+    if(v.ccSealStyle==="square"){
+      ctx.lineWidth=18;ctx.strokeRect(90,90,720,720);ctx.lineWidth=5;ctx.strokeRect(115,115,670,670);ctx.textAlign="center";ctx.textBaseline="middle";
+      ctx.font="bold 47px Georgia";ctx.fillText((v.ccSealTop||"OFFICIAL SEAL").toUpperCase().slice(0,30),450,235,620);
+      ctx.font="bold 54px Georgia";wrapSealText(ctx,(v.ccSealBusiness||"ORGANISATION").toUpperCase(),450,390,610,66,3);
+      ctx.font="bold 42px Georgia";ctx.fillText((v.ccSealMiddle||"AUTHORISED").toUpperCase().slice(0,28),450,575,620);
+      ctx.font="bold 34px Georgia";ctx.fillText((v.ccSealBottom||"INDIA").toUpperCase().slice(0,32),450,680,620);
+      ctx.font="28px Arial";ctx.fillText([v.ccSealRegistration,v.ccSealCity].filter(Boolean).join(" · ").slice(0,55),450,745,620);
+    }else{
+      ctx.lineWidth=20;ctx.beginPath();ctx.arc(450,450,350,0,Math.PI*2);ctx.stroke();ctx.lineWidth=7;ctx.beginPath();ctx.arc(450,450,315,0,Math.PI*2);ctx.stroke();
+      ctx.textAlign="center";ctx.textBaseline="middle";drawSealArc(ctx,(v.ccSealTop||"OFFICIAL SEAL").toUpperCase(),450,450,285,Math.PI*1.5,Math.PI*.5,false,36);
+      drawSealArc(ctx,(v.ccSealBottom||"AUTHORISED").toUpperCase(),450,450,285,Math.PI*.5,Math.PI*1.5,true,34);
+      ctx.font="bold 58px Georgia";wrapSealText(ctx,(v.ccSealBusiness||"ORGANISATION").toUpperCase(),450,420,460,68,3);
+      ctx.font="bold 38px Georgia";ctx.fillText((v.ccSealMiddle||"OFFICIAL").toUpperCase().slice(0,24),450,540,450);
+      ctx.font="26px Arial";ctx.fillText([v.ccSealRegistration,v.ccSealCity].filter(Boolean).join(" · ").slice(0,48),450,610,470);
+      ctx.beginPath();ctx.arc(450,450,190,0,Math.PI*2);ctx.lineWidth=3;ctx.stroke();
+    }ctx.restore();
+  }
+  function loadEmployerSeal(){
+    const host=$("employersealContent");if(!host||profile?.role!=="employer"||!currentUser?.id)return;const d=readEmployerSeal();
+    host.innerHTML=panel('<h3>Create your organisation seal</h3><p class="cc-muted">Fill in your organisation details. The blue stamp preview updates as you type. Download it as a transparent PNG and upload it later under Certificate Management → Official stamp / seal.</p>'+
+      '<div class="cc-seal-layout"><form id="ccEmployerSealForm" class="cc-form"><label for="ccSealBusiness">Business / organisation name *</label><input id="ccSealBusiness" maxlength="100" required placeholder="Registered organisation name" value="'+safe(d.ccSealBusiness||employerProfile?.business_name||"")+'">'+
+      '<div class="cc-form-grid"><div><label for="ccSealStyle">Seal shape</label><select id="ccSealStyle"><option value="round" '+((d.ccSealStyle||"round")==="round"?"selected":"")+'>Round seal</option><option value="square" '+(d.ccSealStyle==="square"?"selected":"")+'>Square stamp</option></select></div><div><label for="ccSealMiddle">Centre text</label><input id="ccSealMiddle" maxlength="28" value="'+safe(d.ccSealMiddle||"AUTHORISED")+'" placeholder="AUTHORISED"></div></div>'+
+      '<label for="ccSealTop">Outer / top text</label><input id="ccSealTop" maxlength="42" value="'+safe(d.ccSealTop||"OFFICIAL SEAL")+'" placeholder="OFFICIAL SEAL"><label for="ccSealBottom">Bottom text</label><input id="ccSealBottom" maxlength="42" value="'+safe(d.ccSealBottom||"INDIA")+'" placeholder="INDIA">'+
+      '<div class="cc-form-grid"><div><label for="ccSealRegistration">Registration / ID (optional)</label><input id="ccSealRegistration" maxlength="40" value="'+safe(d.ccSealRegistration||"")+'" placeholder="Registration number"></div><div><label for="ccSealCity">City (optional)</label><input id="ccSealCity" maxlength="40" value="'+safe(d.ccSealCity||employerProfile?.city||"")+'" placeholder="City"></div></div>'+
+      '<p class="cc-muted">Colour: Blue · File: PNG · Background: Transparent</p><button class="btn btn-primary" id="ccDownloadEmployerSeal" type="button">Download Seal PNG</button><button class="btn btn-quiet btn-small" id="ccResetEmployerSeal" type="button">Reset details</button></form>'+
+      '<div class="cc-seal-preview"><span>LIVE PREVIEW</span><canvas id="ccEmployerSealCanvas" width="900" height="900" aria-label="Blue organisation seal preview"></canvas><small>Generated artwork is not proof of registration or official authorisation. Use only details and seals you are entitled to issue.</small></div></div>');
+    const form=$("ccEmployerSealForm");if(form){form.addEventListener("input",saveEmployerSealDraft);form.addEventListener("change",saveEmployerSealDraft);}drawEmployerSeal();
+  }
+  function saveEmployerSealDraft(){const d={};["ccSealBusiness","ccSealTop","ccSealMiddle","ccSealBottom","ccSealRegistration","ccSealCity","ccSealStyle"].forEach(id=>{const el=$(id);if(el)d[id]=el.value;});try{localStorage.setItem(employerSealStorageKey(),JSON.stringify(d));}catch{}drawEmployerSeal();}
+  function downloadEmployerSeal(){
+    const name=$("ccSealBusiness")?.value.trim();if(!name){toast("Enter your business / organisation name first.",true);$("ccSealBusiness")?.focus();return;}saveEmployerSealDraft();drawEmployerSeal();
+    const canvas=$("ccEmployerSealCanvas");if(!canvas)return;canvas.toBlob(blob=>{if(!blob){toast("Could not generate the PNG file.",true);return;}const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="employer-seal-"+name.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,50)+".png";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);toast("Seal PNG downloaded. Upload it in Certificate Management when issuing a certificate.");},"image/png");
   }
 
   const certificateTypes = {
@@ -1553,6 +1604,7 @@
     if (activeView === "employerjobs") loadEmployerProfile().then(loadEmployerJobs);
     if (activeView === "employerapplicants") loadEmployerApplicants();
     if (activeView === "employercertificates") loadEmployerCertificates();
+    if (activeView === "employerseal") loadEmployerSeal();
     if (activeView === "marketplaceadmin") loadAdminReview();
     if (activeView === "certificatesadmin") loadAdminCertificates();
     if (activeView === "certificatesadmin") loadAdminCertificates();
@@ -1586,6 +1638,9 @@
     }
   });
   document.addEventListener("click", (event) => {
+    if(event.target.closest("#ccDownloadEmployerSeal")){downloadEmployerSeal();return;}
+    if(event.target.closest("#ccResetEmployerSeal")){try{localStorage.removeItem(employerSealStorageKey());}catch{}loadEmployerSeal();return;}
+
     if (event.target.id === "ccRecruitSelectAll") {
       document.querySelectorAll("[data-recruit-row]:not([hidden]) [data-recruit-select]").forEach(el => { el.checked = event.target.checked; });
       updateRecruitSelectionSummary();
