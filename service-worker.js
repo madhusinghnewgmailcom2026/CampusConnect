@@ -1,4 +1,4 @@
-const CACHE_NAME="campusconnect-v26";
+const CACHE_NAME="campusconnect-v27";
 const CORE=[
   "./",
   "./index.html",
