@@ -120,7 +120,24 @@ async function enterWorkspace(user=currentUser){
       document.dispatchEvent(new CustomEvent("campusconnect:workspace-ready"));
       if(profile.role==="staff"){await db.auth.signOut();currentUser=null;profile=null;showPublicPortal();toast("This legacy account role is no longer supported. Please contact Admin to update it to Jobseeker or Employer.",true);return;}
       const landing=profile.role==="employer"?"employerhome":profile.role==="admin"?"marketplaceadmin":profile.requested_role==="employer"?"overview":"marketplace";
-      goView(landing);
+      if(profile.role==="employer"||profile.role==="admin"){
+        // Ensure role pages are created after the employment module has received the loaded profile.
+        document.dispatchEvent(new CustomEvent("campusconnect:ensure-workspace-pages",{detail:{view:landing,role:profile.role}}));
+        const target=$(landing+"Page");
+        if(target){
+          document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
+          target.classList.remove("hidden");
+          $("pageTitle").textContent=profile.role==="employer"?"Employer Dashboard":"Marketplace Review";
+          document.querySelectorAll(".nav-item").forEach(n=>n.classList.toggle("active",n.dataset.ccView===landing||n.dataset.view===landing));
+          activePage=landing;
+          document.dispatchEvent(new CustomEvent("campusconnect:employment-view",{detail:{view:landing}}));
+          const back=$("ccBackButton");if(back)back.hidden=true;
+        }else{
+          toast("Your account is signed in, but the Employer workspace could not be prepared. Please refresh once.",true);
+        }
+      }else{
+        goView(landing);
+      }
     }catch(error){
       // Do not sign out a valid Auth session just because profile loading failed.
       showApp();
