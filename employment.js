@@ -21,7 +21,6 @@
     employerapplicants: ["employer", "Applicants & Work"],
     employercertificates: ["employer", "Certificate Management"],
     employerseal: ["employer", "Seal & Stamp Management"],
-    employerphoto: ["employer", "Photo Background Remover"],
     marketplaceadmin: ["admin", "Marketplace Review"],
     recruitmentadmin: ["admin", "Manage Recruitment"],
     portalresourcesadmin: ["admin", "PDF Forms & Resource Manager"],
@@ -551,94 +550,6 @@
     const form=$("ccEmployerSealForm");if(form){form.addEventListener("input",saveEmployerSealDraft);form.addEventListener("change",saveEmployerSealDraft);}drawEmployerSeal();
   }
   function saveEmployerSealDraft(){const d={};["ccSealBusiness","ccSealRegistration","ccSealDistrict","ccSealState"].forEach(id=>{const el=$(id);if(el)d[id]=el.value;});try{localStorage.setItem(employerSealStorageKey(),JSON.stringify(d));}catch{}drawEmployerSeal();}
-
-  let employerPhotoOriginal=null, employerPhotoCutout=null, employerPhotoMode="transparent", employerPhotoRemover=null;
-  let employerPhotoBusy=false;
-  function loadEmployerPhotoStudio(){
-    const host=$("employerphotoContent");if(!host||profile?.role!=="employer"||!currentUser?.id)return;
-    host.innerHTML=panel('<h3>Photo Background Remover</h3><p class="cc-muted">Upload one jobseeker photo, remove its background automatically, choose transparent or any background colour, then download PNG. Your photo is processed in this browser.</p><div class="cc-photo-studio"><label class="cc-photo-upload" for="ccEmployerPhotoFile"><span>＋</span><b>Upload Jobseeker Photo</b><small>JPG, PNG or WEBP · Maximum 10 MB</small></label><input id="ccEmployerPhotoFile" type="file" accept="image/png,image/jpeg,image/webp" hidden><div class="cc-photo-actions"><button class="btn btn-primary" id="ccEmployerPhotoRemove" type="button" disabled>Remove Background</button><button class="btn btn-quiet" id="ccEmployerPhotoTransparent" type="button" disabled>Transparent</button><label class="cc-photo-color-label">Background colour <input id="ccEmployerPhotoColor" type="color" value="#ffffff" disabled></label></div><div class="cc-photo-preview-wrap"><canvas id="ccEmployerPhotoPreview" width="720" height="900" aria-label="Edited jobseeker photo preview"></canvas><p id="ccEmployerPhotoStatus" class="cc-muted">Upload a photo to begin.</p></div><button class="btn btn-primary" id="ccEmployerPhotoDownload" type="button" disabled>Download PNG</button></div>');
-    const file=$("ccEmployerPhotoFile"),remove=$("ccEmployerPhotoRemove"),color=$("ccEmployerPhotoColor");
-    if(file)file.addEventListener("change",loadEmployerPhotoFile);
-    if(remove)remove.addEventListener("click",removeEmployerPhotoBackground);
-    if(color)color.addEventListener("input",()=>{employerPhotoMode="color";renderEmployerPhotoPreview();});
-    $("ccEmployerPhotoTransparent")?.addEventListener("click",()=>{employerPhotoMode="transparent";renderEmployerPhotoPreview();});
-    renderEmployerPhotoPreview();
-  }
-  function loadEmployerPhotoFile(event){
-    const file=event.target.files?.[0];if(!file)return;
-    if(!["image/png","image/jpeg","image/webp"].includes(file.type)||file.size>10*1024*1024){toast("Choose a JPG, PNG or WEBP photo up to 10 MB.",true);event.target.value="";return;}
-    const url=URL.createObjectURL(file),img=new Image();
-    img.onload=()=>{URL.revokeObjectURL(url);const scale=Math.min(1,2400/Math.max(img.naturalWidth,img.naturalHeight));const w=Math.max(1,Math.round(img.naturalWidth*scale)),h=Math.max(1,Math.round(img.naturalHeight*scale));const source=document.createElement("canvas");source.width=w;source.height=h;source.getContext("2d").drawImage(img,0,0,w,h);employerPhotoOriginal=source;employerPhotoCutout=null;employerPhotoMode="transparent";$("ccEmployerPhotoRemove").disabled=false;$("ccEmployerPhotoTransparent").disabled=true;$("ccEmployerPhotoColor").disabled=true;$("ccEmployerPhotoDownload").disabled=true;$("ccEmployerPhotoStatus").textContent="Photo uploaded. Select Remove Background.";renderEmployerPhotoPreview();};
-    img.onerror=()=>{URL.revokeObjectURL(url);toast("This photo could not be opened. Try another image.",true);};img.src=url;
-  }
-  async function ensureEmployerPhotoRemover(){
-    if(employerPhotoRemover)return employerPhotoRemover;
-    $("ccEmployerPhotoStatus").textContent="Loading AI background remover for the first time…";
-    let module,lastError;
-    const sources=[
-      "https://esm.sh/@imgly/background-removal@1.7.0",
-      "https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm"
-    ];
-    for(const source of sources){
-      try{
-        module=await import(source);
-        const candidate=typeof module.default==="function"?module.default:
-          (typeof module.removeBackground==="function"?module.removeBackground:
-          (typeof module.default?.default==="function"?module.default.default:null));
-        if(candidate){employerPhotoRemover=candidate;return candidate;}
-        lastError=new Error("The background-removal package loaded but did not expose its processing function.");
-      }catch(error){lastError=error;}
-    }
-    console.error("IMG.LY module initialization failed:",lastError);
-    throw new Error("AI background remover could not load. Please refresh the page and try again; if it continues, check the browser's internet/data restrictions.");
-  }
-  async function removeEmployerPhotoBackground(){
-    if(!employerPhotoOriginal||employerPhotoBusy){if(!employerPhotoOriginal)toast("Upload a photo first.",true);return;}
-    const button=$("ccEmployerPhotoRemove");employerPhotoBusy=true;button.disabled=true;button.textContent="Removing background…";
-    try{
-      const removeBackground=await ensureEmployerPhotoRemover();
-      $("ccEmployerPhotoStatus").textContent="AI is separating the person from the background. Please wait…";
-      const inputBlob=await new Promise((resolve,reject)=>employerPhotoOriginal.toBlob(blob=>blob?resolve(blob):reject(new Error("Could not prepare the uploaded photo.")),"image/png"));
-      let result;
-      // Use IMG.LY's version-matched default asset CDN instead of a hard-coded path.
-      const aiConfig={model:"isnet_fp16",device:"cpu",debug:true,output:{format:"image/png",quality:1,type:"foreground"}};
-      try{
-        result=await removeBackground(inputBlob,aiConfig);
-      }catch(firstError){
-        console.error("IMG.LY FP16 processing failed:",firstError);
-        result=await removeBackground(inputBlob,{model:"isnet",device:"cpu",debug:true,output:{format:"image/png",quality:1,type:"foreground"}});
-      }
-      if(!result||result.type!=="image/png")throw new Error("The AI did not return a transparent PNG. Please try again.");
-      const url=URL.createObjectURL(result),img=new Image();
-      await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error("Could not read the AI result."));img.src=url;});
-      const cutout=document.createElement("canvas");cutout.width=img.naturalWidth;cutout.height=img.naturalHeight;cutout.getContext("2d").drawImage(img,0,0);URL.revokeObjectURL(url);
-      employerPhotoCutout=cutout;employerPhotoMode="transparent";renderEmployerPhotoPreview();
-      $("ccEmployerPhotoStatus").textContent="Background removed. Check hair and shoulder edges, then choose transparent or a colour and download.";
-      $("ccEmployerPhotoTransparent").disabled=false;$("ccEmployerPhotoColor").disabled=false;$("ccEmployerPhotoDownload").disabled=false;
-    }catch(error){
-      console.error("Photo background removal failed (full details):",error);
-      const detail=String(error?.message||error||"Unknown error").slice(0,220);
-      toast("AI download/processing failed: "+detail,true);
-      $("ccEmployerPhotoStatus").textContent="AI could not download or process its model: "+detail;
-    }
-    finally{employerPhotoBusy=false;button.disabled=false;button.textContent="Remove Background";}
-  }
-  function renderEmployerPhotoPreview(){
-    const canvas=$("ccEmployerPhotoPreview");if(!canvas)return;const ctx=canvas.getContext("2d");ctx.clearRect(0,0,canvas.width,canvas.height);
-    const source=employerPhotoCutout||employerPhotoOriginal;if(!source)return;
-    if(canvas.width!==source.width)canvas.width=source.width;if(canvas.height!==source.height)canvas.height=source.height;
-    if(employerPhotoCutout&&employerPhotoMode==="color"){ctx.fillStyle=$("ccEmployerPhotoColor")?.value||"#ffffff";ctx.fillRect(0,0,canvas.width,canvas.height);}
-    ctx.drawImage(source,0,0,canvas.width,canvas.height);
-  }
-  async function downloadEmployerPhoto(){
-    if(!employerPhotoCutout){toast("Remove the background before downloading.",true);return;}
-    renderEmployerPhotoPreview();const canvas=$("ccEmployerPhotoPreview");
-    try{
-      const blob=await new Promise((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(new Error("PNG export failed.")),"image/png"));
-      const url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download="jobseeker-photo.png";document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
-      toast("PNG download started. Check your device's Downloads folder.");
-    }catch(error){toast(error.message||"Photo download failed. Open the portal in Chrome and try again.",true);}
-  }
 
   function downloadEmployerSeal(){
     const name=$("ccSealBusiness")?.value.trim();
@@ -1712,7 +1623,6 @@
     if (activeView === "employerapplicants") loadEmployerApplicants();
     if (activeView === "employercertificates") loadEmployerCertificates();
     if (activeView === "employerseal") loadEmployerSeal();
-    if (activeView === "employerphoto") loadEmployerPhotoStudio();
     if (activeView === "marketplaceadmin") loadAdminReview();
     if (activeView === "certificatesadmin") loadAdminCertificates();
     if (activeView === "certificatesadmin") loadAdminCertificates();
