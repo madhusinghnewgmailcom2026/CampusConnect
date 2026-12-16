@@ -21,6 +21,7 @@
     employerapplicants: ["employer", "Applicants & Work"],
     employercertificates: ["employer", "Certificate Management"],
     employerseal: ["employer", "Seal & Stamp Management"],
+    employerphoto: ["employer", "Photo Background Remover"],
     marketplaceadmin: ["admin", "Marketplace Review"],
     recruitmentadmin: ["admin", "Manage Recruitment"],
     portalresourcesadmin: ["admin", "PDF Forms & Resource Manager"],
@@ -550,6 +551,67 @@
     const form=$("ccEmployerSealForm");if(form){form.addEventListener("input",saveEmployerSealDraft);form.addEventListener("change",saveEmployerSealDraft);}drawEmployerSeal();
   }
   function saveEmployerSealDraft(){const d={};["ccSealBusiness","ccSealRegistration","ccSealDistrict","ccSealState"].forEach(id=>{const el=$(id);if(el)d[id]=el.value;});try{localStorage.setItem(employerSealStorageKey(),JSON.stringify(d));}catch{}drawEmployerSeal();}
+
+  let employerPhotoOriginal=null, employerPhotoCutout=null, employerPhotoSegmentation=null, employerPhotoMode="transparent";
+  const employerPhotoModelBase="https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation@0.1.1675465747/";
+  function loadEmployerPhotoStudio(){
+    const host=$("employerphotoContent");if(!host||profile?.role!=="employer"||!currentUser?.id)return;
+    host.innerHTML=panel('<h3>Photo Background Remover</h3><p class="cc-muted">Upload one jobseeker photo, remove its background, choose transparent or any background colour, then download the PNG. The photo stays in this browser while you edit it.</p><div class="cc-photo-studio"><label class="cc-photo-upload" for="ccEmployerPhotoFile"><span>＋</span><b>Upload Jobseeker Photo</b><small>JPG, PNG or WEBP · Maximum 10 MB</small></label><input id="ccEmployerPhotoFile" type="file" accept="image/png,image/jpeg,image/webp" hidden><div class="cc-photo-actions"><button class="btn btn-primary" id="ccEmployerPhotoRemove" type="button" disabled>Remove Background</button><button class="btn btn-quiet" id="ccEmployerPhotoTransparent" type="button" disabled>Transparent</button><label class="cc-photo-color-label">Background colour <input id="ccEmployerPhotoColor" type="color" value="#ffffff" disabled></label></div><div class="cc-photo-preview-wrap"><canvas id="ccEmployerPhotoPreview" width="720" height="900" aria-label="Edited jobseeker photo preview"></canvas><p id="ccEmployerPhotoStatus" class="cc-muted">Upload a photo to begin.</p></div><button class="btn btn-primary" id="ccEmployerPhotoDownload" type="button" disabled>Download PNG</button></div>');
+    const file=$("ccEmployerPhotoFile"),remove=$("ccEmployerPhotoRemove"),color=$("ccEmployerPhotoColor");
+    if(file)file.addEventListener("change",loadEmployerPhotoFile);
+    if(remove)remove.addEventListener("click",removeEmployerPhotoBackground);
+    if(color)color.addEventListener("input",()=>{employerPhotoMode="color";renderEmployerPhotoPreview();});
+    $("ccEmployerPhotoTransparent")?.addEventListener("click",()=>{employerPhotoMode="transparent";renderEmployerPhotoPreview();});
+    renderEmployerPhotoPreview();
+  }
+  function loadEmployerPhotoFile(event){
+    const file=event.target.files?.[0];if(!file)return;
+    if(!["image/png","image/jpeg","image/webp"].includes(file.type)||file.size>10*1024*1024){toast("Choose a JPG, PNG or WEBP photo up to 10 MB.",true);event.target.value="";return;}
+    const url=URL.createObjectURL(file),img=new Image();
+    img.onload=()=>{URL.revokeObjectURL(url);const scale=Math.min(1,2400/Math.max(img.naturalWidth,img.naturalHeight));const w=Math.max(1,Math.round(img.naturalWidth*scale)),h=Math.max(1,Math.round(img.naturalHeight*scale));const source=document.createElement("canvas");source.width=w;source.height=h;source.getContext("2d").drawImage(img,0,0,w,h);employerPhotoOriginal=source;employerPhotoCutout=null;employerPhotoMode="transparent";$("ccEmployerPhotoRemove").disabled=false;$("ccEmployerPhotoTransparent").disabled=true;$("ccEmployerPhotoColor").disabled=true;$("ccEmployerPhotoDownload").disabled=true;$("ccEmployerPhotoStatus").textContent="Photo uploaded. Select Remove Background.";renderEmployerPhotoPreview();};
+    img.onerror=()=>{URL.revokeObjectURL(url);toast("This photo could not be opened. Try another image.",true);};img.src=url;
+  }
+  async function ensureEmployerPhotoSegmentation(){
+    if(employerPhotoSegmentation)return employerPhotoSegmentation;
+    if(!window.SelfieSegmentation){
+      await new Promise((resolve,reject)=>{const script=document.createElement("script");script.src=employerPhotoModelBase+"selfie_segmentation.js";script.crossOrigin="anonymous";script.onload=resolve;script.onerror=()=>reject(new Error("Background removal model could not load. Check your internet connection and try again."));document.head.appendChild(script);});
+    }
+    if(!window.SelfieSegmentation)throw new Error("Background removal is not available in this browser.");
+    const segmenter=new window.SelfieSegmentation({locateFile:file=>employerPhotoModelBase+file});
+    segmenter.setOptions({modelSelection:0});
+    segmenter.onResults(results=>{
+      if(!employerPhotoOriginal)return;
+      const w=employerPhotoOriginal.width,h=employerPhotoOriginal.height,mask=document.createElement("canvas");mask.width=w;mask.height=h;
+      const mctx=mask.getContext("2d");mctx.imageSmoothingEnabled=true;mctx.drawImage(results.segmentationMask,0,0,w,h);
+      const cutout=document.createElement("canvas");cutout.width=w;cutout.height=h;const ctx=cutout.getContext("2d");
+      ctx.drawImage(employerPhotoOriginal,0,0);ctx.globalCompositeOperation="destination-in";ctx.drawImage(mask,0,0);ctx.globalCompositeOperation="source-over";
+      employerPhotoCutout=cutout;renderEmployerPhotoPreview();
+      $("ccEmployerPhotoStatus").textContent="Background removed. Choose transparent or a background colour, then download.";
+      $("ccEmployerPhotoTransparent").disabled=false;$("ccEmployerPhotoColor").disabled=false;$("ccEmployerPhotoDownload").disabled=false;
+    });
+    employerPhotoSegmentation=segmenter;return segmenter;
+  }
+  async function removeEmployerPhotoBackground(){
+    if(!employerPhotoOriginal){toast("Upload a photo first.",true);return;}
+    const button=$("ccEmployerPhotoRemove");button.disabled=true;button.textContent="Removing background…";
+    try{const segmenter=await ensureEmployerPhotoSegmentation();await segmenter.send({image:employerPhotoOriginal});}
+    catch(error){toast(error.message||"Could not remove the background.",true);}
+    finally{button.disabled=false;button.textContent="Remove Background";}
+  }
+  function renderEmployerPhotoPreview(){
+    const canvas=$("ccEmployerPhotoPreview");if(!canvas)return;const ctx=canvas.getContext("2d");ctx.clearRect(0,0,canvas.width,canvas.height);
+    const source=employerPhotoCutout||employerPhotoOriginal;if(!source)return;
+    const scale=Math.min(canvas.width/source.width,canvas.height/source.height),w=source.width*scale,h=source.height*scale,x=(canvas.width-w)/2,y=(canvas.height-h)/2;
+    if(employerPhotoCutout&&employerPhotoMode==="color"){ctx.fillStyle=$("ccEmployerPhotoColor")?.value||"#ffffff";ctx.fillRect(0,0,canvas.width,canvas.height);}
+    ctx.drawImage(source,x,y,w,h);
+  }
+  function downloadEmployerPhoto(){
+    if(!employerPhotoCutout){toast("Remove the background before downloading.",true);return;}
+    renderEmployerPhotoPreview();const canvas=$("ccEmployerPhotoPreview");
+    try{const link=document.createElement("a");link.href=canvas.toDataURL("image/png");link.download="jobseeker-photo.png";link.style.display="none";document.body.appendChild(link);link.click();link.remove();toast("PNG download requested. Check your device's Downloads folder.");}
+    catch(error){toast("Photo download was blocked. Open the portal in Chrome and try again.",true);}
+  }
+
   function downloadEmployerSeal(){
     const name=$("ccSealBusiness")?.value.trim();
     if(!name){toast("Enter your business / organisation name first.",true);$("ccSealBusiness")?.focus();return;}
@@ -1622,6 +1684,7 @@
     if (activeView === "employerapplicants") loadEmployerApplicants();
     if (activeView === "employercertificates") loadEmployerCertificates();
     if (activeView === "employerseal") loadEmployerSeal();
+    if (activeView === "employerphoto") loadEmployerPhotoStudio();
     if (activeView === "marketplaceadmin") loadAdminReview();
     if (activeView === "certificatesadmin") loadAdminCertificates();
     if (activeView === "certificatesadmin") loadAdminCertificates();
@@ -1656,6 +1719,7 @@
   });
   document.addEventListener("click", (event) => {
     if(event.target.closest("#ccDownloadEmployerSeal")){downloadEmployerSeal();return;}
+    if(event.target.closest("#ccEmployerPhotoDownload")){downloadEmployerPhoto();return;}
     if(event.target.closest("#ccResetEmployerSeal")){try{localStorage.removeItem(employerSealStorageKey());}catch{}loadEmployerSeal();return;}
 
     if (event.target.id === "ccRecruitSelectAll") {
