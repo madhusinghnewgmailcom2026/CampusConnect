@@ -891,3 +891,16 @@ body.student-portal-mode .cc-resource-form input[type="file"]{border-radius:2px;
 .cc-seal-preview canvas{display:block;width:100%;height:auto;aspect-ratio:20/7;background:transparent}
 .cc-seal-preview small{max-width:420px;text-align:center;color:var(--muted,#718096);font-size:11px;line-height:1.5}
 @media(max-width:760px){.cc-seal-layout{grid-template-columns:1fr}.cc-seal-preview{position:static}.cc-seal-preview canvas{width:100%}}
+
+
+/* Employer single-screen jobseeker photo background remover */
+.cc-photo-studio{display:grid;gap:14px;max-width:760px}
+.cc-photo-upload{min-height:118px;border:1px dashed #9aabc1;border-radius:10px;background:var(--surface,#f8fafc);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;cursor:pointer;text-align:center;padding:18px}
+.cc-photo-upload>span{font-size:28px;color:#315fbd}.cc-photo-upload small{font-size:11px;color:var(--muted,#718096)}
+.cc-photo-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.cc-photo-color-label{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--text,#24364b);border:1px solid var(--line);border-radius:8px;padding:6px 9px}
+.cc-photo-color-label input{width:34px;height:28px;border:0;padding:0;background:transparent;cursor:pointer}
+.cc-photo-preview-wrap{display:grid;justify-items:center;gap:8px;padding:14px;border:1px solid var(--line);border-radius:10px;background-color:#f2f4f7;background-image:linear-gradient(45deg,#e4e8ee 25%,transparent 25%),linear-gradient(-45deg,#e4e8ee 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#e4e8ee 75%),linear-gradient(-45deg,transparent 75%,#e4e8ee 75%);background-size:20px 20px;background-position:0 0,0 10px,10px -10px,-10px 0}
+.cc-photo-preview-wrap canvas{display:block;width:min(100%,360px);height:auto;max-height:480px;object-fit:contain}
+.cc-photo-preview-wrap p{margin:0;text-align:center;font-size:12px}
+@media(max-width:560px){.cc-photo-actions>*{flex:1}.cc-photo-actions .cc-photo-color-label{justify-content:center}}
