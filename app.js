@@ -55,7 +55,7 @@ function setAuthMode(mode){
   $("password").autocomplete=signup?"new-password":"current-password";$("password").minLength=signup?8:6;$("password").placeholder=signup?"At least 8 characters":"Enter your password";
   $("emailLabel").textContent=studentSignup?"Choose username":signup?"Email address":"Username or email";
   $("email").placeholder=studentSignup?"4–24 letters, numbers or underscore":signup?"you@example.com":"Enter your username or email";
-  $("email").type=employerSignup?"email":"text";$("email").autocomplete=employerSignup?"email":"username";$("email").required=true;$("email").maxLength=studentSignup?24:254;$("email").pattern=studentSignup?"[A-Za-z0-9_]{4,24}":employerSignup?"[^\\s@]+@[^\\s@]+\\.[^\\s@]+":"";$("email").title=employerSignup?"Enter an email address format such as name@gmail.com. The mailbox does not need OTP verification during testing.":"";
+  $("email").type="text";$("email").autocomplete=studentSignup?"username":employerSignup?"off":"username";$("email").required=true;$("email").maxLength=studentSignup?24:254;$("email").pattern=studentSignup?"[A-Za-z0-9_]{4,24}":"";$("email").title=employerSignup?"Testing mode: any text is accepted here; email verification is not required.":"";
   $("authSubmit").textContent=signup?(studentSignup?"Create account →":"Submit Employer request →"):"Sign in →";
   $("switchText").textContent=signup?"Already registered?":(studentSignupOnly?"New Jobseeker?":"New employer?");
   $("switchAuth").textContent=signup?"Sign in":(studentSignupOnly?"Create account":"Register Employer");
