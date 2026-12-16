@@ -601,6 +601,7 @@
   function renderEmployerPhotoPreview(){
     const canvas=$("ccEmployerPhotoPreview");if(!canvas)return;const ctx=canvas.getContext("2d");ctx.clearRect(0,0,canvas.width,canvas.height);
     const source=employerPhotoCutout||employerPhotoOriginal;if(!source)return;
+    if(canvas.width!==source.width)canvas.width=source.width;if(canvas.height!==source.height)canvas.height=source.height;
     const scale=Math.min(canvas.width/source.width,canvas.height/source.height),w=source.width*scale,h=source.height*scale,x=(canvas.width-w)/2,y=(canvas.height-h)/2;
     if(employerPhotoCutout&&employerPhotoMode==="color"){ctx.fillStyle=$("ccEmployerPhotoColor")?.value||"#ffffff";ctx.fillRect(0,0,canvas.width,canvas.height);}
     ctx.drawImage(source,x,y,w,h);
