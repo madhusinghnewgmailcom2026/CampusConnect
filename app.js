@@ -139,6 +139,12 @@ function goView(view,options={}){
     document.dispatchEvent(new CustomEvent("campusconnect:ensure-public-pages",{detail:{view}}));
     page=$(view+"Page")
   }
+  // Employer/Admin pages are created by the employment module after the account role is loaded.
+  // Ask that module to synchronously prepare role-specific pages before declaring a section unavailable.
+  if(!page&&currentUser?.id&&profile?.role){
+    document.dispatchEvent(new CustomEvent("campusconnect:ensure-workspace-pages",{detail:{view,role:profile.role}}));
+    page=$(view+"Page")
+  }
   if(!page&&publicPortalViews.has(view)){
     page=document.createElement("section");page.id=view+"Page";page.className="page hidden";
     page.innerHTML="<div class=\"cc-panel\"><h2>Loading service…</h2><p>Please wait while this section is prepared.</p></div>";
