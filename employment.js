@@ -583,8 +583,11 @@
       if(!employerPhotoOriginal)return;
       const w=employerPhotoOriginal.width,h=employerPhotoOriginal.height,mask=document.createElement("canvas");mask.width=w;mask.height=h;
       const mctx=mask.getContext("2d");mctx.imageSmoothingEnabled=true;mctx.drawImage(results.segmentationMask,0,0,w,h);
+      const maskPixels=mctx.getImageData(0,0,w,h).data;
       const cutout=document.createElement("canvas");cutout.width=w;cutout.height=h;const ctx=cutout.getContext("2d");
-      ctx.drawImage(employerPhotoOriginal,0,0);ctx.globalCompositeOperation="destination-in";ctx.drawImage(mask,0,0);ctx.globalCompositeOperation="source-over";
+      ctx.drawImage(employerPhotoOriginal,0,0);const subject=ctx.getImageData(0,0,w,h),pixels=subject.data;
+      for(let i=0;i<pixels.length;i+=4)pixels[i+3]=Math.round(pixels[i+3]*(maskPixels[i]/255));
+      ctx.putImageData(subject,0,0);
       employerPhotoCutout=cutout;renderEmployerPhotoPreview();
       $("ccEmployerPhotoStatus").textContent="Background removed. Choose transparent or a background colour, then download.";
       $("ccEmployerPhotoTransparent").disabled=false;$("ccEmployerPhotoColor").disabled=false;$("ccEmployerPhotoDownload").disabled=false;
