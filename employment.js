@@ -1754,7 +1754,9 @@
     install();
     const host = $("employerhomeContent");
     if (!host) throw new Error("Employer dashboard container could not be created.");
+    host.innerHTML = panel("<h3>Opening your business dashboard…</h3>" + msg("Loading verified business details and account activity."));
     await loadEmployerProfile();
+    await loadEmployerStats();
     return true;
   };
 
