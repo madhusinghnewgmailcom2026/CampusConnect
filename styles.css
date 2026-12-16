@@ -885,9 +885,9 @@ body.student-portal-mode .cc-resource-form input[type="file"]{border-radius:2px;
 .cc-resource-form label:has(#ccResourcePdfFile){grid-column:1/-1}
 
 /* Employer seal and stamp generator */
-.cc-seal-layout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(260px,.9fr);gap:22px;align-items:start}
-.cc-seal-preview{position:sticky;top:16px;display:grid;justify-items:center;gap:10px;padding:18px;border:1px solid var(--line);border-radius:14px;background:var(--surface,#fff)}
+.cc-seal-layout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(300px,.9fr);gap:22px;align-items:start}
+.cc-seal-preview{position:sticky;top:16px;display:grid;justify-items:center;gap:10px;padding:14px;border:0;border-radius:0;background:transparent;overflow:hidden}
 .cc-seal-preview>span{font-size:11px;font-weight:800;letter-spacing:1.4px;color:#315fbd}
-.cc-seal-preview canvas{width:min(100%,420px);height:auto;aspect-ratio:1;background:transparent}
+.cc-seal-preview canvas{display:block;width:100%;height:auto;aspect-ratio:20/7;background:transparent}
 .cc-seal-preview small{max-width:420px;text-align:center;color:var(--muted,#718096);font-size:11px;line-height:1.5}
-@media(max-width:760px){.cc-seal-layout{grid-template-columns:1fr}.cc-seal-preview{position:static}.cc-seal-preview canvas{width:min(100%,340px)}}
+@media(max-width:760px){.cc-seal-layout{grid-template-columns:1fr}.cc-seal-preview{position:static}.cc-seal-preview canvas{width:100%}}
