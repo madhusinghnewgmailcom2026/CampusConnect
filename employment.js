@@ -510,7 +510,7 @@
     const canvas=$("ccEmployerSealCanvas");if(!canvas)return;
     const ctx=canvas.getContext("2d"),v={...readEmployerSeal()};
     ["ccSealBusiness","ccSealRegistration","ccSealDistrict","ccSealState"].forEach(id=>{const el=$(id);if(el)v[id]=el.value;});
-    const W=1200,H=420,blue="#123f91";
+    const W=1200,H=420,blue="#061B50";
     canvas.width=W;canvas.height=H;ctx.clearRect(0,0,W,H);
     // Two-line, borderless rectangular rubber-stamp impression.
     const organisation=(v.ccSealBusiness||"ORGANISATION").trim().toLocaleUpperCase();
@@ -532,7 +532,7 @@
         const n=hash(x,y),pressure=(Math.sin(x*.014+y*.021)+Math.cos(y*.017-x*.012))*.075;
         const edge=(!px[i-4+3]||!px[i+4+3]||!px[i-W*4+3]||!px[i+W*4+3]);
         const dry=n<(edge?0.10:0.012)?0:(0.72+n*.24+pressure);
-        px[i]=7+Math.round(n*18);px[i+1]=38+Math.round(n*30);px[i+2]=105+Math.round(n*55);
+        px[i]=2+Math.round(n*8);px[i+1]=13+Math.round(n*20);px[i+2]=58+Math.round(n*34);
         px[i+3]=Math.max(0,Math.min(255,Math.round(alpha*Math.max(.42,Math.min(1,dry)))));
       }
       ctx.putImageData(image,0,0);
