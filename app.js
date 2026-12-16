@@ -117,6 +117,35 @@ async function enterWorkspace(user=currentUser){
       $("profileCourse").value=profile.course||"";
       $("profileState").value=profile.state||"";
       $("profileInterests").value=profile.interests||"";
+      // Build Admin navigation locally as a reliable fallback. This keeps the
+      // protected Admin workspace usable even if the optional employment module
+      // registers its workspace-ready listener late on a slow mobile connection.
+      if (profile.role === "admin") {
+        const adminViews = [
+          ["marketplaceadmin", "Marketplace Review"],
+          ["recruitmentadmin", "Manage Recruitment"],
+          ["portalresourcesadmin", "PDF Forms & Resource Manager"],
+          ["certificatesadmin", "Certificate Oversight"]
+        ];
+        const adminNav = document.querySelector(".student-nav nav");
+        adminViews.forEach(([id, title]) => {
+          if (!document.querySelector('[data-cc-view="' + id + '"]')) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "nav-item";
+            button.dataset.ccView = id;
+            button.textContent = title;
+            adminNav?.appendChild(button);
+          }
+          if (!$(id + "Page")) {
+            const section = document.createElement("section");
+            section.id = id + "Page";
+            section.className = "page hidden";
+            section.innerHTML = '<div class="toolbar"><div><h3>' + title + '</h3><p class="muted">CampusConnect Admin Workspace</p></div></div><div id="' + id + 'Content"><div class="cc-panel">Preparing this section…</div></div>';
+            document.querySelector(".content")?.appendChild(section);
+          }
+        });
+      }
       document.dispatchEvent(new CustomEvent("campusconnect:workspace-ready"));
       if(profile.role==="staff"){await db.auth.signOut();currentUser=null;profile=null;showPublicPortal();toast("This legacy account role is no longer supported. Please contact Admin to update it to Jobseeker or Employer.",true);return;}
       const landing=profile.role==="employer"?"employerhome":profile.role==="admin"?"marketplaceadmin":profile.requested_role==="employer"?"overview":"marketplace";
