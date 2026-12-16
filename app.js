@@ -55,7 +55,7 @@ function setAuthMode(mode){
   $("password").autocomplete=signup?"new-password":"current-password";$("password").minLength=signup?8:6;$("password").placeholder=signup?"At least 8 characters":"Enter your password";
   $("emailLabel").textContent=studentSignup?"Choose username":signup?"Email address":"Username or email";
   $("email").placeholder=studentSignup?"4–24 letters, numbers or underscore":signup?"you@example.com":"Enter your username or email";
-  $("email").type="text";$("email").autocomplete="username";$("email").required=true;$("email").maxLength=studentSignup?24:254;$("email").pattern=studentSignup?"[A-Za-z0-9_]{4,24}":"";
+  $("email").type=employerSignup?"email":"text";$("email").autocomplete=employerSignup?"email":"username";$("email").required=true;$("email").maxLength=studentSignup?24:254;$("email").pattern=studentSignup?"[A-Za-z0-9_]{4,24}":employerSignup?"[^\\s@]+@[^\\s@]+\\.[^\\s@]+":"";$("email").title=employerSignup?"Enter an email address format such as name@gmail.com. The mailbox does not need OTP verification during testing.":"";
   $("authSubmit").textContent=signup?(studentSignup?"Create account →":"Submit Employer request →"):"Sign in →";
   $("switchText").textContent=signup?"Already registered?":(studentSignupOnly?"New Jobseeker?":"New employer?");
   $("switchAuth").textContent=signup?"Sign in":(studentSignupOnly?"Create account":"Register Employer");
@@ -273,6 +273,15 @@ $("publicEmployerAdminLogin")?.addEventListener("click",e=>{e.preventDefault();o
 $("backToPublic")?.addEventListener("click",showPublicPortal);
 $("switchAuth").addEventListener("click",()=>setAuthMode(authMode==="signin"?"signup":"signin"));
 $("requestedRole").addEventListener("change",updateRegistrationFields);
+$("username")?.addEventListener("input",()=>{
+  const value=$("username").value.trim();
+  $("username").setCustomValidity(value&&!/^[A-Za-z0-9_]{4,24}$/.test(value)?"Username must be 4–24 characters and contain only English letters, numbers or underscore (_).":"");
+});
+$("businessWebsite")?.addEventListener("input",()=>{
+  const value=$("businessWebsite").value.trim();
+  $("businessWebsite").setCustomValidity(value&&!/^https?:\/\//i.test(value)?"Website must start with https:// or http:// (example: https://example.com).":"");
+});
+$("email")?.addEventListener("input",()=>{$("email").setCustomValidity("")});
 $("studentPortalSearchForm")?.addEventListener("submit",e=>{
   e.preventDefault();
   const query=$("studentPortalSearch")?.value?.trim()||"";
