@@ -535,15 +535,37 @@
       ctx.font="26px Arial";ctx.fillText([v.ccSealRegistration,v.ccSealCity].filter(Boolean).join(" · ").slice(0,48),450,610,470);
       ctx.beginPath();ctx.arc(450,450,190,0,Math.PI*2);ctx.lineWidth=3;ctx.stroke();
     }ctx.restore();
+    // Simulate a real rubber-stamp impression: uneven ink pressure, tiny dry gaps,
+    // softened edges and subtle blue-ink density variation while keeping PNG transparent.
+    try{
+      const image=ctx.getImageData(0,0,900,900),px=image.data;
+      const hash=(x,y)=>{let n=(x*374761393+y*668265263)>>>0;n=(n^(n>>>13))*1274126177;return ((n^(n>>>16))>>>0)/4294967295;};
+      for(let y=1;y<899;y++)for(let x=1;x<899;x++){
+        const i=(y*900+x)*4,a=px[i+3];if(!a)continue;
+        const n=hash(x,y),pressure=(Math.sin(x*.018+y*.011)+Math.cos(y*.023-x*.009))*.055;
+        const edge=(!px[i-4+3]||!px[i+4+3]||!px[i-3600+3]||!px[i+3600+3]);
+        const dry=(n<(edge?.13:.018))?0:(.76+n*.20+pressure);
+        px[i]=8+Math.round(n*20);px[i+1]=42+Math.round(n*35);px[i+2]=112+Math.round(n*58);
+        px[i+3]=Math.max(0,Math.min(255,Math.round(a*Math.max(.48,Math.min(1,dry)))));
+      }
+      ctx.putImageData(image,0,0);
+      // A few tiny ink specks around the outside mimic a hand-pressed stamp pad.
+      ctx.fillStyle="rgba(18,63,145,.34)";
+      for(let k=0;k<115;k++){
+        const angle=hash(k,31)*Math.PI*2,radius=hash(k,79)*30+352;
+        const x=450+Math.cos(angle)*radius,y=450+Math.sin(angle)*radius,size=hash(k,113)*2.2+.35;
+        ctx.beginPath();ctx.arc(x,y,size,0,Math.PI*2);ctx.fill();
+      }
+    }catch(error){/* retain the clean vector seal if pixel processing is unavailable */}
   }
   function loadEmployerSeal(){
     const host=$("employersealContent");if(!host||profile?.role!=="employer"||!currentUser?.id)return;const d=readEmployerSeal();
-    host.innerHTML=panel('<h3>Create your organisation seal</h3><p class="cc-muted">Fill in your organisation details. The blue stamp preview updates as you type. Download it as a transparent PNG and upload it later under Certificate Management → Official stamp / seal.</p>'+
+    host.innerHTML=panel('<h3>Create your organisation seal</h3><p class="cc-muted">Fill in your organisation details. The blue preview uses a realistic rubber-stamp ink impression with slightly uneven pressure, soft edges and tiny natural ink gaps. Download it as a transparent PNG and upload it later under Certificate Management → Official stamp / seal.</p>'+
       '<div class="cc-seal-layout"><form id="ccEmployerSealForm" class="cc-form"><label for="ccSealBusiness">Business / organisation name *</label><input id="ccSealBusiness" maxlength="100" required placeholder="Registered organisation name" value="'+safe(d.ccSealBusiness||employerProfile?.business_name||"")+'">'+
       '<div class="cc-form-grid"><div><label for="ccSealStyle">Seal shape</label><select id="ccSealStyle"><option value="round" '+((d.ccSealStyle||"round")==="round"?"selected":"")+'>Round seal</option><option value="square" '+(d.ccSealStyle==="square"?"selected":"")+'>Square stamp</option></select></div><div><label for="ccSealMiddle">Centre text</label><input id="ccSealMiddle" maxlength="28" value="'+safe(d.ccSealMiddle||"AUTHORISED")+'" placeholder="AUTHORISED"></div></div>'+
       '<label for="ccSealTop">Outer / top text</label><input id="ccSealTop" maxlength="42" value="'+safe(d.ccSealTop||"OFFICIAL SEAL")+'" placeholder="OFFICIAL SEAL"><label for="ccSealBottom">Bottom text</label><input id="ccSealBottom" maxlength="42" value="'+safe(d.ccSealBottom||"INDIA")+'" placeholder="INDIA">'+
       '<div class="cc-form-grid"><div><label for="ccSealRegistration">Registration / ID (optional)</label><input id="ccSealRegistration" maxlength="40" value="'+safe(d.ccSealRegistration||"")+'" placeholder="Registration number"></div><div><label for="ccSealCity">City (optional)</label><input id="ccSealCity" maxlength="40" value="'+safe(d.ccSealCity||employerProfile?.city||"")+'" placeholder="City"></div></div>'+
-      '<p class="cc-muted">Colour: Blue · File: PNG · Background: Transparent</p><button class="btn btn-primary" id="ccDownloadEmployerSeal" type="button">Download Seal PNG</button><button class="btn btn-quiet btn-small" id="ccResetEmployerSeal" type="button">Reset details</button></form>'+
+      '<p class="cc-muted">Blue stamp-pad ink · Natural uneven print texture · Transparent PNG</p><button class="btn btn-primary" id="ccDownloadEmployerSeal" type="button">Download Seal PNG</button><button class="btn btn-quiet btn-small" id="ccResetEmployerSeal" type="button">Reset details</button></form>'+
       '<div class="cc-seal-preview"><span>LIVE PREVIEW</span><canvas id="ccEmployerSealCanvas" width="900" height="900" aria-label="Blue organisation seal preview"></canvas><small>Generated artwork is not proof of registration or official authorisation. Use only details and seals you are entitled to issue.</small></div></div>');
     const form=$("ccEmployerSealForm");if(form){form.addEventListener("input",saveEmployerSealDraft);form.addEventListener("change",saveEmployerSealDraft);}drawEmployerSeal();
   }
