@@ -600,8 +600,8 @@
       $("ccEmployerPhotoStatus").textContent="AI is separating the person from the background. Please wait…";
       const inputBlob=await new Promise((resolve,reject)=>employerPhotoOriginal.toBlob(blob=>blob?resolve(blob):reject(new Error("Could not prepare the uploaded photo.")),"image/png"));
       let result;
-      try{result=await removeBackground(inputBlob,{model:"medium",device:"gpu",output:{format:"image/png",quality:1}});}
-      catch(gpuError){console.warn("GPU background removal failed; retrying with CPU:",gpuError);result=await removeBackground(inputBlob,{model:"medium",device:"cpu",output:{format:"image/png",quality:1}});}
+      const aiConfig={publicPath:"https://staticimgly.com/@imgly/background-removal-data/1.7.0/dist/",model:"isnet_fp16",device:"cpu",debug:true,output:{format:"image/png",quality:1,type:"foreground"}};
+      result=await removeBackground(inputBlob,aiConfig);
       if(!result||result.type!=="image/png")throw new Error("The AI did not return a transparent PNG. Please try again.");
       const url=URL.createObjectURL(result),img=new Image();
       await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error("Could not read the AI result."));img.src=url;});
