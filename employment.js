@@ -506,70 +506,50 @@
 
   function employerSealStorageKey(){return "cc_employer_seal_"+(currentUser?.id||"");}
   function readEmployerSeal(){try{return JSON.parse(localStorage.getItem(employerSealStorageKey())||"{}")||{};}catch{return {};}}
-  function wrapSealText(ctx,text,x,y,maxWidth,lineHeight,maxLines){
-    const words=String(text||"").split(/\s+/);let lines=[],line="";
-    for(const word of words){const test=line?line+" "+word:word;if(ctx.measureText(test).width>maxWidth&&line){lines.push(line);line=word;}else line=test;}
-    if(line)lines.push(line);lines=lines.slice(0,maxLines);const start=y-(lines.length-1)*lineHeight/2;lines.forEach((row,i)=>ctx.fillText(row,x,start+i*lineHeight,maxWidth));
-  }
-  function drawSealArc(ctx,text,cx,cy,r,start,end,reverse,fontSize){
-    const chars=Array.from(String(text||"").slice(0,42));if(!chars.length)return;const span=end-start,step=span/Math.max(chars.length-1,1);ctx.font="bold "+fontSize+"px Georgia";
-    chars.forEach((ch,i)=>{const a=reverse?end-i*step:start+i*step;ctx.save();ctx.translate(cx+Math.cos(a)*r,cy+Math.sin(a)*r);ctx.rotate(a+(reverse?-Math.PI/2:Math.PI/2));ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(ch,0,0);ctx.restore();});
-  }
   function drawEmployerSeal(){
-    const canvas=$("ccEmployerSealCanvas");if(!canvas)return;const ctx=canvas.getContext("2d"),v={...readEmployerSeal()};
-    ["ccSealBusiness","ccSealTop","ccSealMiddle","ccSealBottom","ccSealRegistration","ccSealCity","ccSealStyle"].forEach(id=>{const el=$(id);if(el)v[id]=el.value;});
-    const blue="#123f91";ctx.clearRect(0,0,900,900);ctx.save();ctx.strokeStyle=blue;ctx.fillStyle=blue;ctx.lineJoin="round";
-    if(v.ccSealStyle==="square"){
-      ctx.lineWidth=18;ctx.strokeRect(90,90,720,720);ctx.lineWidth=5;ctx.strokeRect(115,115,670,670);ctx.textAlign="center";ctx.textBaseline="middle";
-      ctx.font="bold 47px Georgia";ctx.fillText((v.ccSealTop||"OFFICIAL SEAL").toUpperCase().slice(0,30),450,235,620);
-      ctx.font="bold 54px Georgia";wrapSealText(ctx,(v.ccSealBusiness||"ORGANISATION").toUpperCase(),450,390,610,66,3);
-      ctx.font="bold 42px Georgia";ctx.fillText((v.ccSealMiddle||"AUTHORISED").toUpperCase().slice(0,28),450,575,620);
-      ctx.font="bold 34px Georgia";ctx.fillText((v.ccSealBottom||"INDIA").toUpperCase().slice(0,32),450,680,620);
-      ctx.font="28px Arial";ctx.fillText([v.ccSealRegistration,v.ccSealCity].filter(Boolean).join(" · ").slice(0,55),450,745,620);
-    }else{
-      ctx.lineWidth=20;ctx.beginPath();ctx.arc(450,450,350,0,Math.PI*2);ctx.stroke();ctx.lineWidth=7;ctx.beginPath();ctx.arc(450,450,315,0,Math.PI*2);ctx.stroke();
-      ctx.textAlign="center";ctx.textBaseline="middle";drawSealArc(ctx,(v.ccSealTop||"OFFICIAL SEAL").toUpperCase(),450,450,285,Math.PI*1.5,Math.PI*.5,false,36);
-      drawSealArc(ctx,(v.ccSealBottom||"AUTHORISED").toUpperCase(),450,450,285,Math.PI*.5,Math.PI*1.5,true,34);
-      ctx.font="bold 58px Georgia";wrapSealText(ctx,(v.ccSealBusiness||"ORGANISATION").toUpperCase(),450,420,460,68,3);
-      ctx.font="bold 38px Georgia";ctx.fillText((v.ccSealMiddle||"OFFICIAL").toUpperCase().slice(0,24),450,540,450);
-      ctx.font="26px Arial";ctx.fillText([v.ccSealRegistration,v.ccSealCity].filter(Boolean).join(" · ").slice(0,48),450,610,470);
-      ctx.beginPath();ctx.arc(450,450,190,0,Math.PI*2);ctx.lineWidth=3;ctx.stroke();
-    }ctx.restore();
-    // Simulate a real rubber-stamp impression: uneven ink pressure, tiny dry gaps,
-    // softened edges and subtle blue-ink density variation while keeping PNG transparent.
+    const canvas=$("ccEmployerSealCanvas");if(!canvas)return;
+    const ctx=canvas.getContext("2d"),v={...readEmployerSeal()};
+    ["ccSealBusiness","ccSealRegistration","ccSealDistrict","ccSealState"].forEach(id=>{const el=$(id);if(el)v[id]=el.value;});
+    const W=1200,H=420,blue="#123f91";
+    canvas.width=W;canvas.height=H;ctx.clearRect(0,0,W,H);
+    // Two-line, borderless rectangular rubber-stamp impression.
+    const organisation=(v.ccSealBusiness||"ORGANISATION").trim().toLocaleUpperCase();
+    const registration=(v.ccSealRegistration||"").trim();
+    const topLine=[organisation,registration?("REG. "+registration.toLocaleUpperCase()):""].filter(Boolean).join("   •   ");
+    const address=[v.ccSealDistrict,v.ccSealState].map(x=>(x||"").trim()).filter(Boolean).join(", ").toLocaleUpperCase();
+    ctx.save();ctx.fillStyle=blue;ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.font='900 94px "Arial Narrow", "Roboto Condensed", "Liberation Sans Narrow", sans-serif';
+    ctx.fillText(topLine, W/2, 164, 1110);
+    ctx.font='800 62px "Arial Narrow", "Roboto Condensed", "Liberation Sans Narrow", sans-serif';
+    ctx.fillText(address||"DISTRICT, STATE", W/2, 282, 1080);
+    ctx.restore();
+    // Uneven blue stamp-pad transfer: patchy pressure and fine dry-ink breaks.
     try{
-      const image=ctx.getImageData(0,0,900,900),px=image.data;
-      const hash=(x,y)=>{let n=(x*374761393+y*668265263)>>>0;n=(n^(n>>>13))*1274126177;return ((n^(n>>>16))>>>0)/4294967295;};
-      for(let y=1;y<899;y++)for(let x=1;x<899;x++){
-        const i=(y*900+x)*4,a=px[i+3];if(!a)continue;
-        const n=hash(x,y),pressure=(Math.sin(x*.018+y*.011)+Math.cos(y*.023-x*.009))*.055;
-        const edge=(!px[i-4+3]||!px[i+4+3]||!px[i-3600+3]||!px[i+3600+3]);
-        const dry=(n<(edge?.13:.018))?0:(.76+n*.20+pressure);
-        px[i]=8+Math.round(n*20);px[i+1]=42+Math.round(n*35);px[i+2]=112+Math.round(n*58);
-        px[i+3]=Math.max(0,Math.min(255,Math.round(a*Math.max(.48,Math.min(1,dry)))));
+      const image=ctx.getImageData(0,0,W,H),px=image.data;
+      const hash=(x,y)=>{let n=(x*374761393+y*668265263)>>>0;n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295;};
+      for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){
+        const i=(y*W+x)*4,alpha=px[i+3];if(!alpha)continue;
+        const n=hash(x,y),pressure=(Math.sin(x*.014+y*.021)+Math.cos(y*.017-x*.012))*.075;
+        const edge=(!px[i-4+3]||!px[i+4+3]||!px[i-W*4+3]||!px[i+W*4+3]);
+        const dry=n<(edge?0.10:0.012)?0:(0.72+n*.24+pressure);
+        px[i]=7+Math.round(n*18);px[i+1]=38+Math.round(n*30);px[i+2]=105+Math.round(n*55);
+        px[i+3]=Math.max(0,Math.min(255,Math.round(alpha*Math.max(.42,Math.min(1,dry)))));
       }
       ctx.putImageData(image,0,0);
-      // A few tiny ink specks around the outside mimic a hand-pressed stamp pad.
-      ctx.fillStyle="rgba(18,63,145,.34)";
-      for(let k=0;k<115;k++){
-        const angle=hash(k,31)*Math.PI*2,radius=hash(k,79)*30+352;
-        const x=450+Math.cos(angle)*radius,y=450+Math.sin(angle)*radius,size=hash(k,113)*2.2+.35;
-        ctx.beginPath();ctx.arc(x,y,size,0,Math.PI*2);ctx.fill();
-      }
-    }catch(error){/* retain the clean vector seal if pixel processing is unavailable */}
+    }catch(error){/* keep the clean blue stamp if pixel processing is unavailable */}
   }
   function loadEmployerSeal(){
-    const host=$("employersealContent");if(!host||profile?.role!=="employer"||!currentUser?.id)return;const d=readEmployerSeal();
-    host.innerHTML=panel('<h3>Create your organisation seal</h3><p class="cc-muted">Fill in your organisation details. The blue preview uses a realistic rubber-stamp ink impression with slightly uneven pressure, soft edges and tiny natural ink gaps. Download it as a transparent PNG and upload it later under Certificate Management → Official stamp / seal.</p>'+
-      '<div class="cc-seal-layout"><form id="ccEmployerSealForm" class="cc-form"><label for="ccSealBusiness">Business / organisation name *</label><input id="ccSealBusiness" maxlength="100" required placeholder="Registered organisation name" value="'+safe(d.ccSealBusiness||employerProfile?.business_name||"")+'">'+
-      '<div class="cc-form-grid"><div><label for="ccSealStyle">Seal shape</label><select id="ccSealStyle"><option value="round" '+((d.ccSealStyle||"round")==="round"?"selected":"")+'>Round seal</option><option value="square" '+(d.ccSealStyle==="square"?"selected":"")+'>Square stamp</option></select></div><div><label for="ccSealMiddle">Centre text</label><input id="ccSealMiddle" maxlength="28" value="'+safe(d.ccSealMiddle||"AUTHORISED")+'" placeholder="AUTHORISED"></div></div>'+
-      '<label for="ccSealTop">Outer / top text</label><input id="ccSealTop" maxlength="42" value="'+safe(d.ccSealTop||"OFFICIAL SEAL")+'" placeholder="OFFICIAL SEAL"><label for="ccSealBottom">Bottom text</label><input id="ccSealBottom" maxlength="42" value="'+safe(d.ccSealBottom||"INDIA")+'" placeholder="INDIA">'+
-      '<div class="cc-form-grid"><div><label for="ccSealRegistration">Registration / ID (optional)</label><input id="ccSealRegistration" maxlength="40" value="'+safe(d.ccSealRegistration||"")+'" placeholder="Registration number"></div><div><label for="ccSealCity">City (optional)</label><input id="ccSealCity" maxlength="40" value="'+safe(d.ccSealCity||employerProfile?.city||"")+'" placeholder="City"></div></div>'+
-      '<p class="cc-muted">Blue stamp-pad ink · Natural uneven print texture · Transparent PNG</p><button class="btn btn-primary" id="ccDownloadEmployerSeal" type="button">Download Seal PNG</button><button class="btn btn-quiet btn-small" id="ccResetEmployerSeal" type="button">Reset details</button></form>'+
-      '<div class="cc-seal-preview"><span>LIVE PREVIEW</span><canvas id="ccEmployerSealCanvas" width="900" height="900" aria-label="Blue organisation seal preview"></canvas><small>Generated artwork is not proof of registration or official authorisation. Use only details and seals you are entitled to issue.</small></div></div>');
+    const host=$("employersealContent");if(!host||profile?.role!=="employer"||!currentUser?.id)return;
+    const d=readEmployerSeal();
+    host.innerHTML=panel('<h3>Create your organisation stamp</h3><p class="cc-muted">A simple, horizontal rectangular rubber-stamp impression: organisation details on the upper line and district/state address on the lower line. No box, border, circle or decorative frame. Blue stamp-pad ink with a natural uneven impression. Download the transparent PNG and upload it under Certificate Management → Official stamp / seal.</p>'+
+      '<div class="cc-seal-layout"><form id="ccEmployerSealForm" class="cc-form"><label for="ccSealBusiness">Organisation / institution name *</label><input id="ccSealBusiness" maxlength="110" required placeholder="Full organisation name" value="'+safe(d.ccSealBusiness||employerProfile?.business_name||"")+'">'+
+      '<label for="ccSealRegistration">Registration number / other identifying detail (optional)</label><input id="ccSealRegistration" maxlength="55" value="'+safe(d.ccSealRegistration||"")+'" placeholder="Registration / establishment number">'+
+      '<div class="cc-form-grid"><div><label for="ccSealDistrict">District</label><input id="ccSealDistrict" maxlength="45" value="'+safe(d.ccSealDistrict||employerProfile?.city||"")+'" placeholder="District name"></div><div><label for="ccSealState">State</label><input id="ccSealState" maxlength="45" value="'+safe(d.ccSealState||"")+'" placeholder="State name"></div></div>'+
+      '<p class="cc-muted">Blue rubber-stamp ink · Condensed stamp lettering · Borderless rectangular layout · Transparent PNG</p><button class="btn btn-primary" id="ccDownloadEmployerSeal" type="button">Download Stamp PNG</button><button class="btn btn-quiet btn-small" id="ccResetEmployerSeal" type="button">Reset details</button></form>'+
+      '<div class="cc-seal-preview"><span>LIVE STAMP PREVIEW</span><canvas id="ccEmployerSealCanvas" width="1200" height="420" aria-label="Borderless blue rectangular organisation stamp"></canvas><small>Generated artwork is not proof of registration or official authorisation. Use only details and seals you are entitled to issue.</small></div></div>');
     const form=$("ccEmployerSealForm");if(form){form.addEventListener("input",saveEmployerSealDraft);form.addEventListener("change",saveEmployerSealDraft);}drawEmployerSeal();
   }
-  function saveEmployerSealDraft(){const d={};["ccSealBusiness","ccSealTop","ccSealMiddle","ccSealBottom","ccSealRegistration","ccSealCity","ccSealStyle"].forEach(id=>{const el=$(id);if(el)d[id]=el.value;});try{localStorage.setItem(employerSealStorageKey(),JSON.stringify(d));}catch{}drawEmployerSeal();}
+  function saveEmployerSealDraft(){const d={};["ccSealBusiness","ccSealRegistration","ccSealDistrict","ccSealState"].forEach(id=>{const el=$(id);if(el)d[id]=el.value;});try{localStorage.setItem(employerSealStorageKey(),JSON.stringify(d));}catch{}drawEmployerSeal();}
   function downloadEmployerSeal(){
     const name=$("ccSealBusiness")?.value.trim();if(!name){toast("Enter your business / organisation name first.",true);$("ccSealBusiness")?.focus();return;}saveEmployerSealDraft();drawEmployerSeal();
     const canvas=$("ccEmployerSealCanvas");if(!canvas)return;canvas.toBlob(blob=>{if(!blob){toast("Could not generate the PNG file.",true);return;}const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="employer-seal-"+name.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,50)+".png";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);toast("Seal PNG downloaded. Upload it in Certificate Management when issuing a certificate.");},"image/png");
