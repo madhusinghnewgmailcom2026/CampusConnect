@@ -600,8 +600,14 @@
       $("ccEmployerPhotoStatus").textContent="AI is separating the person from the background. Please wait…";
       const inputBlob=await new Promise((resolve,reject)=>employerPhotoOriginal.toBlob(blob=>blob?resolve(blob):reject(new Error("Could not prepare the uploaded photo.")),"image/png"));
       let result;
-      const aiConfig={publicPath:"https://staticimgly.com/@imgly/background-removal-data/1.7.0/dist/",model:"isnet_fp16",device:"cpu",debug:true,output:{format:"image/png",quality:1,type:"foreground"}};
-      result=await removeBackground(inputBlob,aiConfig);
+      // Use IMG.LY's version-matched default asset CDN instead of a hard-coded path.
+      const aiConfig={model:"isnet_fp16",device:"cpu",debug:true,output:{format:"image/png",quality:1,type:"foreground"}};
+      try{
+        result=await removeBackground(inputBlob,aiConfig);
+      }catch(firstError){
+        console.error("IMG.LY FP16 processing failed:",firstError);
+        result=await removeBackground(inputBlob,{model:"isnet",device:"cpu",debug:true,output:{format:"image/png",quality:1,type:"foreground"}});
+      }
       if(!result||result.type!=="image/png")throw new Error("The AI did not return a transparent PNG. Please try again.");
       const url=URL.createObjectURL(result),img=new Image();
       await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error("Could not read the AI result."));img.src=url;});
@@ -609,7 +615,12 @@
       employerPhotoCutout=cutout;employerPhotoMode="transparent";renderEmployerPhotoPreview();
       $("ccEmployerPhotoStatus").textContent="Background removed. Check hair and shoulder edges, then choose transparent or a colour and download.";
       $("ccEmployerPhotoTransparent").disabled=false;$("ccEmployerPhotoColor").disabled=false;$("ccEmployerPhotoDownload").disabled=false;
-    }catch(error){console.error("Photo background removal:",error);toast(error.message||"Could not remove the background. Try again with a stable internet connection.",true);$("ccEmployerPhotoStatus").textContent="Background removal failed. Please try again.";}
+    }catch(error){
+      console.error("Photo background removal failed (full details):",error);
+      const detail=String(error?.message||error||"Unknown error").slice(0,220);
+      toast("AI download/processing failed: "+detail,true);
+      $("ccEmployerPhotoStatus").textContent="AI could not download or process its model: "+detail;
+    }
     finally{employerPhotoBusy=false;button.disabled=false;button.textContent="Remove Background";}
   }
   function renderEmployerPhotoPreview(){
