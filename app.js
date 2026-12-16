@@ -123,18 +123,24 @@ async function enterWorkspace(user=currentUser){
       if(profile.role==="employer"||profile.role==="admin"){
         // Ensure role pages are created after the employment module has received the loaded profile.
         document.dispatchEvent(new CustomEvent("campusconnect:ensure-workspace-pages",{detail:{view:landing,role:profile.role}}));
-        const target=$(landing+"Page");
-        if(target){
-          document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
-          target.classList.remove("hidden");
-          $("pageTitle").textContent=profile.role==="employer"?"Employer Dashboard":"Marketplace Review";
-          document.querySelectorAll(".nav-item").forEach(n=>n.classList.toggle("active",n.dataset.ccView===landing||n.dataset.view===landing));
-          activePage=landing;
-          document.dispatchEvent(new CustomEvent("campusconnect:employment-view",{detail:{view:landing}}));
-          const back=$("ccBackButton");if(back)back.hidden=true;
-        }else{
-          toast("Your account is signed in, but the Employer workspace could not be prepared. Please refresh once.",true);
+        let target=$(landing+"Page");
+        // Keep sign-in independent from optional workspace module initialisation.
+        // If its page factory did not run, create the page host here so the
+        // employment module can still populate it on the view event.
+        if(!target){
+          target=document.createElement("section");
+          target.id=landing+"Page";
+          target.className="page hidden";
+          target.innerHTML='<div class="toolbar"><div><h3>'+(profile.role==="employer"?"Employer Dashboard":"Marketplace Review")+'</h3><p class="muted">Your account workspace is opening…</p></div></div><div id="'+landing+'Content"><div class="cc-panel">Preparing your workspace…</div></div>';
+          document.querySelector(".content")?.appendChild(target);
         }
+        document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
+        target.classList.remove("hidden");
+        if($("pageTitle"))$("pageTitle").textContent=profile.role==="employer"?"Employer Dashboard":"Marketplace Review";
+        document.querySelectorAll(".nav-item").forEach(n=>n.classList.toggle("active",n.dataset.ccView===landing||n.dataset.view===landing));
+        activePage=landing;
+        document.dispatchEvent(new CustomEvent("campusconnect:employment-view",{detail:{view:landing}}));
+        const back=$("ccBackButton");if(back)back.hidden=true;
       }else{
         goView(landing);
       }
