@@ -574,9 +574,23 @@
   async function ensureEmployerPhotoRemover(){
     if(employerPhotoRemover)return employerPhotoRemover;
     $("ccEmployerPhotoStatus").textContent="Loading AI background remover for the first time…";
-    const module=await import("https://esm.sh/@imgly/background-removal@1.7.0?bundle");
-    if(typeof module.default!=="function")throw new Error("AI background remover could not be initialized.");
-    employerPhotoRemover=module.default;return employerPhotoRemover;
+    let module,lastError;
+    const sources=[
+      "https://esm.sh/@imgly/background-removal@1.7.0",
+      "https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm"
+    ];
+    for(const source of sources){
+      try{
+        module=await import(source);
+        const candidate=typeof module.default==="function"?module.default:
+          (typeof module.removeBackground==="function"?module.removeBackground:
+          (typeof module.default?.default==="function"?module.default.default:null));
+        if(candidate){employerPhotoRemover=candidate;return candidate;}
+        lastError=new Error("The background-removal package loaded but did not expose its processing function.");
+      }catch(error){lastError=error;}
+    }
+    console.error("IMG.LY module initialization failed:",lastError);
+    throw new Error("AI background remover could not load. Please refresh the page and try again; if it continues, check the browser's internet/data restrictions.");
   }
   async function removeEmployerPhotoBackground(){
     if(!employerPhotoOriginal||employerPhotoBusy){if(!employerPhotoOriginal)toast("Upload a photo first.",true);return;}
@@ -585,7 +599,9 @@
       const removeBackground=await ensureEmployerPhotoRemover();
       $("ccEmployerPhotoStatus").textContent="AI is separating the person from the background. Please wait…";
       const inputBlob=await new Promise((resolve,reject)=>employerPhotoOriginal.toBlob(blob=>blob?resolve(blob):reject(new Error("Could not prepare the uploaded photo.")),"image/png"));
-      const result=await removeBackground(inputBlob,{model:"isnet_fp16",device:"gpu",output:{format:"image/png",quality:1,type:"foreground"}});
+      let result;
+      try{result=await removeBackground(inputBlob,{model:"medium",device:"gpu",output:{format:"image/png",quality:1}});}
+      catch(gpuError){console.warn("GPU background removal failed; retrying with CPU:",gpuError);result=await removeBackground(inputBlob,{model:"medium",device:"cpu",output:{format:"image/png",quality:1}});}
       if(!result||result.type!=="image/png")throw new Error("The AI did not return a transparent PNG. Please try again.");
       const url=URL.createObjectURL(result),img=new Image();
       await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error("Could not read the AI result."));img.src=url;});
