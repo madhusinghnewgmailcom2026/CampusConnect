@@ -1690,6 +1690,16 @@
   document.addEventListener("campusconnect:student-search", event => loadStudentPortalSearch(event.detail?.query || ""));
   document.addEventListener("campusconnect:employment-view", (event) => {
     activeView = event.detail?.view || activeView;
+    // Admin pages must never remain as empty "Preparing" placeholders. Rebuild
+    // the page shell synchronously when the router opens an Admin view.
+    if (profile?.role === "admin" && ["marketplaceadmin","recruitmentadmin","portalresourcesadmin","certificatesadmin"].includes(activeView)) {
+      const info = views[activeView];
+      if (info) page(activeView, info[1], "CampusConnect Admin Control Panel");
+      const host = $(activeView + "Content");
+      if (host && /Preparing (the|this|your) section|Preparing your workspace/i.test(host.textContent || "")) {
+        host.innerHTML = msg("Loading " + info[1] + "…");
+      }
+    }
     if (views[activeView]?.[1] && $("pageTitle")) $("pageTitle").textContent = views[activeView][1];
     if (activeView === "governmentjobs" || activeView === "privatejobs") loadDedicatedRecruitment(activeView);
     if (activeView === "schemes") loadDedicatedResources("schemes","scheme");
@@ -1710,8 +1720,10 @@
     if (activeView === "employerapplicants") loadEmployerApplicants();
     if (activeView === "employercertificates") loadEmployerCertificates();
     if (activeView === "employerseal") loadEmployerSeal();
-    if (activeView === "marketplaceadmin") loadAdminReview();
-    if (activeView === "certificatesadmin") loadAdminCertificates();
+    if (activeView === "marketplaceadmin") loadAdminReview().catch(error => { const host=$("marketplaceadminContent"); if(host)host.innerHTML=panel(msg("Marketplace Review failed to load: "+(error?.message||error))); console.error("Admin Marketplace Review:",error); });
+    if (activeView === "recruitmentadmin") loadRecruitmentAdmin().catch(error => { const host=$("recruitmentadminContent"); if(host)host.innerHTML=panel(msg("Recruitment Manager failed to load: "+(error?.message||error))); console.error("Admin Recruitment Manager:",error); });
+    if (activeView === "portalresourcesadmin") loadPortalResourcesAdmin().catch(error => { const host=$("portalresourcesadminContent"); if(host)host.innerHTML=panel(msg("Resource Manager failed to load: "+(error?.message||error))); console.error("Admin Resource Manager:",error); });
+    if (activeView === "certificatesadmin") loadAdminCertificates().catch(error => { const host=$("certificatesadminContent"); if(host)host.innerHTML=panel(msg("Certificate Oversight failed to load: "+(error?.message||error))); console.error("Admin Certificate Oversight:",error); });
   });
   function filterEmployerCertificateRows() {
     const query = ($("ccEmployerCertificateSearch")?.value || "").trim().toLowerCase();
