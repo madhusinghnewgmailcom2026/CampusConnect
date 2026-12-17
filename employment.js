@@ -404,12 +404,12 @@
     if (files.length > 10) { toast("You can attach up to 10 files.", true); return; }
     const maxBytes = 50 * 1024 * 1024;
     const mimeByExtension = {pdf:"application/pdf",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",gif:"image/gif",mp4:"video/mp4",webm:"video/webm",mov:"video/quicktime",mp3:"audio/mpeg",m4a:"audio/mp4",wav:"audio/wav",ogg:"audio/ogg"};
-    const allowed = new Set(Object.values(mimeByExtension));
+    const allowed = new Set([...Object.values(mimeByExtension), "audio/webm"]);
     for (const file of files) {
       const ext = (file.name.split(".").pop() || "").toLowerCase();
       const mime = file.type || mimeByExtension[ext] || "";
       if (file.size > maxBytes) { toast(file.name + " exceeds the 50 MB per-file limit.", true); return; }
-      if (!allowed.has(mime) || (mimeByExtension[ext] && mime !== mimeByExtension[ext])) { toast(file.name + " is not a supported PDF, image, video or audio file.", true); return; }
+      if (!allowed.has(mime) || (mimeByExtension[ext] && mime !== mimeByExtension[ext] && !(ext === "webm" && mime === "audio/webm"))) { toast(file.name + " is not a supported PDF, image, video or audio file.", true); return; }
     }
     const button = form.querySelector('button[type="submit"]');
     if (button) { button.disabled = true; button.textContent = "Uploading files…"; }
