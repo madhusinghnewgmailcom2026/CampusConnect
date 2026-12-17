@@ -371,7 +371,7 @@
         (latest ? (submissionAttachmentHtmlById.get(latest.id) || '') : '') +
         (canSubmit ? '<form class="cc-form cc-work-submit-form" data-cc-work-form="' + a.id + '"><label>Describe your completed work (optional if files are attached)<textarea name="message" rows="3" maxlength="5000" placeholder="Summarise the work completed and any important details"></textarea></label><label>Attach files<input name="files" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.gif,.mp4,.webm,.mov,.mp3,.m4a,.wav,.ogg,application/pdf,image/*,video/*,audio/*"><small class="cc-muted">PDF, images, videos or audio · up to 10 files · maximum 50 MB per file.</small></label><button class="btn btn-primary btn-small" type="submit">' + (a.status === "revision_requested" ? "Resubmit revised work" : "Submit completed work") + '</button></form>' : '') +
         ((a.status === "completed" || a.status === "approved" || latest?.status === "approved") ? '<div class="cc-actions">' +
-          (certificateByAssignment.has(a.id) ? '<button class="btn btn-primary btn-small" data-cc-certificate="' + certificateByAssignment.get(a.id).id + '">View / Print Employer Certificate</button>' : '') +
+          (certificateByAssignment.has(a.id) && certificateByAssignment.get(a.id).status === "active" ? '<button class="btn btn-primary btn-small" data-cc-certificate="' + certificateByAssignment.get(a.id).id + '">View / Print Employer Certificate</button>' : (certificateByAssignment.has(a.id) ? '<span class="cc-muted">Certificate revoked — verify status online.</span>' : '')) +
           certificateDashboardMarkup(certificateByAssignment.get(a.id), "student") +
           (!reviewedAssignments.has(a.id) ? '<button class="btn btn-quiet btn-small" data-cc-rate="' + a.id + '" data-review-role="student">Rate Employer</button>' : '<span class="cc-muted">Feedback submitted</span>') +
           '</div>' : '') +
@@ -448,6 +448,7 @@
   async function openEmploymentCertificate(id) {
     const { data: cert, error } = await db.from("employment_certificates").select("*").eq("id", id).single();
     if (error || !cert) { toast(error?.message || "Certificate not found.", true); return; }
+    if (cert.status !== "active") { toast("This certificate is revoked or inactive. Printing is disabled; use online verification to check its status.", true); return; }
     const [{ data: assignment }, { data: issuerProfile }] = await Promise.all([
       cert.assignment_id ? db.from("employment_assignments").select("job_id,created_at,employment_jobs(title,job_type,category,work_mode,skills_required)").eq("id", cert.assignment_id).maybeSingle() : Promise.resolve({data:null,error:null}),
       db.from("employer_profiles").select("business_name,logo_url,signatory_name,signatory_designation").eq("user_id", cert.employer_id).maybeSingle()
@@ -944,7 +945,7 @@
     const completedRows = (assignments || []).filter(a => ["completed","approved"].includes(a.status)).map(a => {
       const cert = certificateByAssignment.get(a.id);
       return '<div class="cc-row"><div><b>' + safe(jobs.find(j => j.id === a.job_id)?.title || "Completed work") + '</b><p>Jobseeker: ' + safe(studentNames[a.student_id] || "Campus student") + ' · Completed</p><p>' + (cert ? 'Employer-issued certificate · ID: ' + safe(cert.certificate_code) : 'Certificate pending') + '</p>' +
-        (cert ? '<div class="cc-actions"><button class="btn btn-primary btn-small" data-cc-certificate="' + cert.id + '">Preview / Print Certificate</button></div>' : '') +
+        (cert ? '<div class="cc-actions">'+(cert.status === "active" ? '<button class="btn btn-primary btn-small" data-cc-certificate="' + cert.id + '">Preview / Print Certificate</button>' : '<span class="cc-muted">Certificate revoked — printing disabled.</span>')+'</div>' : '') +
         certificateDashboardMarkup(cert, "employer") +
         (!reviewedAssignments.has(a.id) ? '<button class="btn btn-quiet btn-small" data-cc-rate="' + a.id + '" data-review-role="employer">Rate Jobseeker</button>' : '<span class="cc-muted">Feedback submitted</span>') + '</div></div>';
     }).join("");
