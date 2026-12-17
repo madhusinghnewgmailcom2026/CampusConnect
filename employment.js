@@ -489,9 +489,8 @@ var frame=document.querySelector(".frame");
 function fitCertificateForPrint(){
  if(!frame)return;
  frame.style.zoom="";
- var available=Math.max(100,(0+1)*1);
- var pageHeight=pageHeightMm;
- available=Math.max(100,(pageHeight-16)*96/25.4);
+ var pageHeight='+pageHeightMm+';
+ var available=Math.max(100,(pageHeight-16)*96/25.4);
  var contentHeight=Math.max(frame.scrollHeight,frame.getBoundingClientRect().height);
  var scale=Math.min(1,available/contentHeight);
  frame.style.zoom=String(Math.max(0.72,scale));
