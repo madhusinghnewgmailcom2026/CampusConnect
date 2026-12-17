@@ -137,13 +137,7 @@ async function enterWorkspace(user=currentUser){
             button.textContent = title;
             adminNav?.appendChild(button);
           }
-          if (!$(id + "Page")) {
-            const section = document.createElement("section");
-            section.id = id + "Page";
-            section.className = "page hidden";
-            section.innerHTML = '<div class="toolbar"><div><h3>' + title + '</h3><p class="muted">CampusConnect Admin Workspace</p></div></div><div id="' + id + 'Content"><div class="cc-panel">Preparing this section…</div></div>';
-            document.querySelector(".content")?.appendChild(section);
-          }
+          // The employment workspace module owns Admin page creation and content.
         });
       }
       document.dispatchEvent(new CustomEvent("campusconnect:workspace-ready"));
