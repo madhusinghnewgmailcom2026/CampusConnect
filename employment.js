@@ -874,7 +874,7 @@
     const dateInput = prompt("Interview date and time (YYYY-MM-DDTHH:mm, local time):", localDateTime);
     if (dateInput === null) return;
     const scheduledDate = new Date(dateInput);
-    if (!/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$/.test(dateInput) || !Number.isFinite(scheduledDate.getTime()) || scheduledDate.getTime() <= Date.now()) {
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(dateInput) || !Number.isFinite(scheduledDate.getTime()) || scheduledDate.getTime() <= Date.now()) {
       toast("Choose a valid future interview date and time.", true); return;
     }
     const modeInput = prompt("Interview mode: online, phone, or in_person", "online");
