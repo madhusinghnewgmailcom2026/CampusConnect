@@ -16,7 +16,7 @@ document.addEventListener("click", event => {
   toggle.setAttribute("aria-pressed", String(show));
   toggle.setAttribute("aria-label", show ? "Hide password" : "Show password");
   toggle.title = show ? "Hide password" : "Show password";
-  toggle.textContent = show ? "◎" : "◉";
+  toggle.textContent = show ? "🙈" : "👁";
 });
 function toast(message,error=false){const el=$("toast");if(!el)return;el.textContent=message;el.classList.toggle("error",error);el.classList.add("show");setTimeout(()=>el.classList.remove("show"),4500)}
 async function readableError(error){try{const body=await error?.context?.json();if(body?.error)return body.error}catch{}return error?.message||"Request failed. Please try again."}
