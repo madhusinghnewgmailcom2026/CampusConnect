@@ -895,3 +895,13 @@ body.student-portal-mode .cc-resource-form input[type="file"]{border-radius:2px;
 .cc-seal-preview canvas{display:block;width:100%;height:auto;aspect-ratio:20/7;background:transparent}
 .cc-seal-preview small{max-width:420px;text-align:center;color:var(--muted,#718096);font-size:11px;line-height:1.5}
 @media(max-width:760px){.cc-seal-layout{grid-template-columns:1fr}.cc-seal-preview{position:static}.cc-seal-preview canvas{width:100%}}
+
+
+/* Student work submission and private attachment links */
+.cc-work-submit-form{margin:14px 0;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--surface,rgba(127,127,127,.04))}
+.cc-work-submit-form label{display:grid;gap:7px;font-weight:600}
+.cc-work-submit-form small{font-weight:400}
+.cc-work-attachments{display:grid;gap:8px;margin:12px 0;padding:10px;border:1px solid var(--line);border-radius:10px}
+.cc-work-attachments>.cc-actions{gap:7px}
+.cc-work-attachments a{max-width:100%;overflow-wrap:anywhere}
+@media(max-width:600px){.cc-work-submit-form{padding:10px}.cc-work-submit-form input[type=file]{font-size:13px}.cc-work-attachments .btn{white-space:normal;text-align:left}}
