@@ -527,7 +527,7 @@
 @media print{
   html,body{margin:0!important;padding:0!important}
   .sheet{padding:4mm!important;overflow:visible!important}
-  .frame{height:auto!important;min-height:calc(${pageHeightMm}mm - 8mm)!important;padding:5mm 7mm!important;overflow:visible!important}
+  .frame{display:flex!important;flex-direction:column!important;justify-content:space-evenly!important;gap:2mm!important;width:100%!important;height:auto!important;min-height:calc(${pageHeightMm}mm - 8mm)!important;padding:5mm 7mm!important;margin:0 auto!important;overflow:visible!important}.frame>*{flex-shrink:0}
   .frame .rule{margin:12px auto!important}
   .frame .heading{margin:8px 0 14px!important;font-size:28px!important}
   .frame .student{font-size:32px!important;margin:9px auto 6px!important}
