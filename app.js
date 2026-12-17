@@ -349,7 +349,7 @@ document.addEventListener("click",e=>{const n=e.target.closest("[data-view]");if
 document.addEventListener("submit",async e=>{
   if(e.target.id==="recoveryForm"){
     e.preventDefault();const p=$("newPassword").value;
-    if(p!==$("employerConfirmPassword").value){toast("Passwords do not match.",true);return}
+    if(p!==$("confirmPassword").value){toast("Passwords do not match.",true);return}
     if(p.length<6){toast("Password must contain at least 6 characters.",true);return}
     const {error}=await db.auth.updateUser({password:p});
     if(error){toast(error.message,true);return}
