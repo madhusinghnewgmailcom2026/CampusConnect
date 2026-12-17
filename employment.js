@@ -727,7 +727,7 @@
     const responsibilities=ask("Responsibilities / work performed:",cert.responsibilities||"");if(responsibilities===null)return;
     const skills=ask("Skills (comma separated):",Array.isArray(cert.skills)?cert.skills.join(", "):"");if(skills===null)return;
     const endDate=ask("Completion date (YYYY-MM-DD):",cert.end_date||cert.completed_at?.slice(0,10)||"");if(endDate===null)return;
-    if(endDate&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(endDate)){toast("Use YYYY-MM-DD for completion date.",true);return;}
+    if(endDate&&!/^\d{4}-\d{2}-\d{2}$/.test(endDate)){toast("Use YYYY-MM-DD for completion date.",true);return;}
     const duration=ask("Duration in days (blank if not applicable):",cert.duration_days??"");if(duration===null)return;
     const hours=ask("Total hours (blank if not applicable):",cert.total_hours??"");if(hours===null)return;
     const grade=ask("Performance grade: excellent, very_good, good, satisfactory, participation (or blank):",cert.performance_grade||"");if(grade===null)return;
