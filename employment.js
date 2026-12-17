@@ -498,7 +498,8 @@
       host.innerHTML = panel('<h3>' + safe(data.business_name) + '</h3><p>Verification status: <b>' + safe(data.verification_status) + '</b></p>' + msg("Your profile is awaiting review. You can correct your details while it is pending.") + form(data));
       $("ccEmployerProfileForm").addEventListener("submit", createEmployerProfile);
     } else {
-      host.innerHTML = panel('<h3>' + safe(data.business_name) + '</h3><p>Verified Employer · ' + safe(data.city) + '</p><p class="cc-muted">Your business is verified. You can post paid projects, part-time work and internships, and manage applicants here.</p><p>' + safe(data.description || '') + '</p><p>' + safe(data.website || '') + ' · ' + safe(data.contact_phone || '') + '</p>');
+      host.innerHTML = panel('<h3>' + safe(data.business_name) + '</h3><p>Verified Employer · ' + safe(data.city) + '</p><p class="cc-muted">Your verified status is protected. You may update your organisation contact and profile details without losing verification.</p>' + form(data));
+      $("ccEmployerProfileForm").addEventListener("submit", createEmployerProfile);
     }
   }
 
@@ -515,9 +516,9 @@
       description: $("ccBusinessDescription").value.trim() || null,
       logo_url: $("ccEmployerLogoUrl")?.value.trim() || null,
       signatory_name: $("ccEmployerSignatoryName")?.value.trim() || null,
-      signatory_designation: $("ccEmployerSignatoryDesignation")?.value.trim() || null,
-      verification_status: "pending"
+      signatory_designation: $("ccEmployerSignatoryDesignation")?.value.trim() || null
     };
+    if (!employerProfile || employerProfile.verification_status !== "verified") row.verification_status = "pending";
     const result = employerProfile
       ? await db.from("employer_profiles").update(row).eq("user_id", currentUser.id)
       : await db.from("employer_profiles").insert(row);
