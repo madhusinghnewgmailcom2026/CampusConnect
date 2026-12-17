@@ -1707,11 +1707,12 @@
       if (error) { toast(error.message, true); return; }
       toast("Work marked Completed. Certificate issued and both users notified.");
     } else {
-      const { error } = await db.from("employment_submissions").update({ status, employer_feedback: feedback }).eq("id", submissionId);
+      const { error } = await db.rpc("employer_request_work_revision", {
+        target_submission_id: submissionId,
+        feedback
+      });
       if (error) { toast(error.message, true); return; }
-      const assignmentUpdate = await db.from("employment_assignments").update({ status: "revision_requested" }).eq("id", assignmentId);
-      if (assignmentUpdate.error) { toast(assignmentUpdate.error.message, true); return; }
-      toast("Revision requested.");
+      toast("Revision requested. The submission and assignment status were updated together.");
     }
     loadEmployerApplicants();
   }
