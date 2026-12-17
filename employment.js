@@ -312,7 +312,7 @@
     const [{ data: apps, error: appError }, { data: assignments, error: assignError }, { data: submissions, error: submissionError }, { data: interviews, error: interviewError }, { data: certificates, error: certError }, { data: reviews, error: reviewError }] = await Promise.all([
       db.from("employment_applications").select("id,status,created_at,employment_jobs(title,compensation_amount,compensation_type)").eq("student_id", currentUser.id).order("created_at", { ascending: false }),
       db.from("employment_assignments").select("*,employment_jobs(title,description,work_mode,city)").eq("student_id", currentUser.id).order("created_at", { ascending: false }),
-      db.from("employment_submissions").select("id,assignment_id,status,submitted_at,employer_feedback").eq("student_id", currentUser.id).order("submitted_at", { ascending: false }),
+      db.from("employment_submissions").select("id,assignment_id,status,submitted_at,employer_feedback,message,attachment_urls").eq("student_id", currentUser.id).order("submitted_at", { ascending: false }),
       db.from("employment_interviews").select("*").eq("student_id", currentUser.id).order("scheduled_at", { ascending: true }),
       db.from("employment_certificates").select("*").eq("student_id", currentUser.id).order("completed_at", { ascending: false }),
       db.from("employment_reviews").select("assignment_id,reviewer_id").eq("reviewer_id", currentUser.id)
@@ -337,6 +337,8 @@
     (submissions || []).forEach(s => {
       if (!latestSubmission.has(s.assignment_id)) latestSubmission.set(s.assignment_id, s);
     });
+    const submissionAttachmentHtmlById = new Map();
+    await Promise.all((submissions || []).map(async sub => submissionAttachmentHtmlById.set(sub.id, await submissionAttachmentMarkup(sub.attachment_urls))));
     const certificateByAssignment = new Map((certificates || []).map(cert => [cert.assignment_id, cert]));
     const reviewedAssignments = new Set((reviews || []).map(review => review.assignment_id));
     const applicationHtml = (apps || []).map(a =>
@@ -365,7 +367,9 @@
         (a.employment_jobs?.description ? '<p>' + safe(a.employment_jobs.description) + '</p>' : '') +
         interviewHtml +
         (latest?.employer_feedback ? '<p><b>Employer feedback:</b> ' + safe(latest.employer_feedback) + '</p>' : '') +
-        (canSubmit ? '<p><button class="btn btn-primary btn-small" data-cc-submit-work="' + a.id + '">' + (a.status === "revision_requested" ? "Resubmit revised work" : "Submit completed work") + '</button></p>' : '') +
+        (latest?.message ? '<p><b>Your submission note:</b> ' + safe(latest.message) + '</p>' : '') +
+        (latest ? (submissionAttachmentHtmlById.get(latest.id) || '') : '') +
+        (canSubmit ? '<form class="cc-form cc-work-submit-form" data-cc-work-form="' + a.id + '"><label>Describe your completed work (optional if files are attached)<textarea name="message" rows="3" maxlength="5000" placeholder="Summarise the work completed and any important details"></textarea></label><label>Attach files<input name="files" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.gif,.mp4,.webm,.mov,.mp3,.m4a,.wav,.ogg,application/pdf,image/*,video/*,audio/*"><small class="cc-muted">PDF, images, videos or audio · up to 10 files · maximum 50 MB per file.</small></label><button class="btn btn-primary btn-small" type="submit">' + (a.status === "revision_requested" ? "Resubmit revised work" : "Submit completed work") + '</button></form>' : '') +
         ((a.status === "completed" || a.status === "approved" || latest?.status === "approved") ? '<div class="cc-actions">' +
           (certificateByAssignment.has(a.id) ? '<button class="btn btn-primary btn-small" data-cc-certificate="' + certificateByAssignment.get(a.id).id + '">View / Print Employer Certificate</button>' : '') +
           certificateDashboardMarkup(certificateByAssignment.get(a.id), "student") +
@@ -379,13 +383,66 @@
       panel('<h3>My Certificate Wallet</h3><p class="cc-muted">All certificates issued to you by employers appear here. Download, print or share their verification link.</p>'+(walletHtml||msg("No certificates issued yet.")));
   }
 
-  async function submitWork(id) {
-    const message = prompt("Describe the completed work. Do not include passwords or sensitive information:");
-    if (!message || !message.trim()) return;
-    const { error } = await db.from("employment_submissions").insert({ assignment_id: id, student_id: currentUser.id, message: message.trim() });
-    if (error) { toast(error.message, true); return; }
-    toast("Work submitted for employer review.");
-    loadMyWork();
+  async function submissionAttachmentMarkup(paths) {
+    const list = Array.isArray(paths) ? paths.filter(p => typeof p === "string" && p.startsWith("work-submissions/")) : [];
+    if (!list.length) return "";
+    const links = await Promise.all(list.map(async path => {
+      const { data, error } = await db.storage.from("campusconnect-uploads").createSignedUrl(path, 600);
+      if (error || !data?.signedUrl) return "";
+      const filename = path.split("/").pop().replace(/^[0-9a-f-]{20,}-/i, "");
+      return '<a class="btn btn-quiet btn-small" href="' + safe(data.signedUrl) + '" target="_blank" rel="noopener noreferrer">' + safe(filename || "Open attachment") + '</a>';
+    }));
+    const valid = links.filter(Boolean);
+    return valid.length ? '<div class="cc-work-attachments"><b>Attachments</b><div class="cc-actions">' + valid.join("") + '</div></div>' : '<p class="cc-muted">Attachments are temporarily unavailable.</p>';
+  }
+
+  async function submitWork(id, form) {
+    if (!currentUser?.id || profile?.role !== "student") { toast("Sign in with a Student account to submit work.", true); return; }
+    const message = String(form.elements.namedItem("message")?.value || "").trim();
+    const files = Array.from(form.elements.namedItem("files")?.files || []);
+    if (!message && !files.length) { toast("Add a work description or attach at least one file.", true); return; }
+    if (files.length > 10) { toast("You can attach up to 10 files.", true); return; }
+    const maxBytes = 50 * 1024 * 1024;
+    const mimeByExtension = {pdf:"application/pdf",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",gif:"image/gif",mp4:"video/mp4",webm:"video/webm",mov:"video/quicktime",mp3:"audio/mpeg",m4a:"audio/mp4",wav:"audio/wav",ogg:"audio/ogg"};
+    const allowed = new Set(Object.values(mimeByExtension));
+    for (const file of files) {
+      const ext = (file.name.split(".").pop() || "").toLowerCase();
+      const mime = file.type || mimeByExtension[ext] || "";
+      if (file.size > maxBytes) { toast(file.name + " exceeds the 50 MB per-file limit.", true); return; }
+      if (!allowed.has(mime) || (mimeByExtension[ext] && mime !== mimeByExtension[ext])) { toast(file.name + " is not a supported PDF, image, video or audio file.", true); return; }
+    }
+    const button = form.querySelector('button[type="submit"]');
+    if (button) { button.disabled = true; button.textContent = "Uploading files…"; }
+    const uploadedPaths = [];
+    const bucket = db.storage.from("campusconnect-uploads");
+    try {
+      for (const file of files) {
+        const ext = (file.name.split(".").pop() || "").toLowerCase();
+        const contentType = file.type || mimeByExtension[ext];
+        const cleanName = file.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g, "_").replace(/^\.+/, "").slice(-90) || "attachment";
+        const uuid = globalThis.crypto?.randomUUID?.() || (Date.now().toString(36) + Math.random().toString(36).slice(2));
+        const path = "work-submissions/" + id + "/" + currentUser.id + "/" + uuid + "-" + cleanName;
+        const { error: uploadError } = await bucket.upload(path, file, { contentType, upsert: false });
+        if (uploadError) throw new Error("Upload failed for " + file.name + ": " + uploadError.message);
+        uploadedPaths.push(path);
+      }
+      if (button) button.textContent = "Submitting for review…";
+      const { error } = await db.rpc("student_submit_work", {
+        p_assignment_id: id,
+        p_message: message,
+        p_attachment_paths: uploadedPaths
+      });
+      if (error) throw new Error(error.message);
+      toast("Work and attachments submitted successfully for employer review.");
+      await loadMyWork();
+    } catch (error) {
+      if (uploadedPaths.length) {
+        const { error: cleanupError } = await bucket.remove(uploadedPaths);
+        if (cleanupError) console.warn("Unsubmitted work-file cleanup needs attention:", cleanupError.message);
+      }
+      toast(error.message || "Work submission failed.", true);
+      if (button) { button.disabled = false; button.textContent = "Try submission again"; }
+    }
   }
 
   async function openEmploymentCertificate(id) {
@@ -871,6 +928,8 @@
       submissions = submissionResult.data || [];
       interviews = interviewResult.data || [];
     }
+    const submissionAttachmentHtmlById = new Map();
+    await Promise.all(submissions.filter(sub => ["submitted","revision_requested"].includes(sub.status)).map(async sub => submissionAttachmentHtmlById.set(sub.id, await submissionAttachmentMarkup(sub.attachment_urls))));
     const interviewByAssignment = new Map(interviews.map(i => [i.assignment_id, i]));
     const { data: students, error: studentError } = await db.rpc("employer_student_names");
     if (studentError) { host.innerHTML = panel(msg(studentError.message)); return; }
@@ -907,7 +966,7 @@
           : '<button class="btn btn-quiet btn-small" type="button" disabled>' + (interview.status === "completed" ? "Interview Done" : interview.status === "confirmed" ? "Accepted by Jobseeker" : "Request Sent") + '</button>';
         return '<div class="cc-row"><div><b>' + safe(jobs.find(j => j.id === a.job_id)?.title || "Assigned work") + '</b><p>Jobseeker: ' + safe(studentNames[a.student_id] || "Campus student") + ' · <b>' + safe(statusText) + '</b></p>' + (interview?.student_response ? '<p>' + safe(interview.student_response) + '</p>' : '') + action + '</div></div>';
       }).join("") || msg("Accept an application to create the assignment. Interview is optional and can be skipped entirely."))) +
-      panel('<h3>Work submitted for review</h3>' + (submissions.filter(sub => ["submitted","revision_requested"].includes(sub.status)).map(sub => '<div class="cc-row"><div><b>Submission ' + safe(sub.id.slice(0, 8)) + '</b><p>Jobseeker: ' + safe(studentNames[sub.student_id] || "Campus student") + ' · ' + safe(sub.status) + '</p><p>' + safe(sub.message || "") + '</p><p>' + safe(sub.employer_feedback || "") + '</p></div><div class="cc-actions"><button class="btn btn-primary btn-small" data-cc-submission-review="approved" data-submission="' + sub.id + '" data-assignment="' + sub.assignment_id + '">Accept & Complete</button><button class="btn btn-quiet btn-small" data-cc-submission-review="revision_requested" data-submission="' + sub.id + '" data-assignment="' + sub.assignment_id + '">Request revision</button></div></div>').join("") || msg("No work awaiting review."))) +
+      panel('<h3>Work submitted for review</h3>' + (submissions.filter(sub => ["submitted","revision_requested"].includes(sub.status)).map(sub => '<div class="cc-row"><div><b>Submission ' + safe(sub.id.slice(0, 8)) + '</b><p>Jobseeker: ' + safe(studentNames[sub.student_id] || "Campus student") + ' · ' + safe(sub.status) + '</p><p>' + safe(sub.message || "") + '</p><p>' + safe(sub.employer_feedback || "") + '</p>' + (submissionAttachmentHtmlById.get(sub.id) || '') + '</div><div class="cc-actions"><button class="btn btn-primary btn-small" data-cc-submission-review="approved" data-submission="' + sub.id + '" data-assignment="' + sub.assignment_id + '">Accept & Complete</button><button class="btn btn-quiet btn-small" data-cc-submission-review="revision_requested" data-submission="' + sub.id + '" data-assignment="' + sub.assignment_id + '">Request revision</button></div></div>').join("") || msg("No work awaiting review."))) +
       panel('<h3>Completed Work History</h3>' + (completedRows || msg("No completed assignments yet.")));
   }
 
@@ -1906,6 +1965,12 @@
     if (employer) { reviewEmployer(employer.dataset.user, employer.dataset.ccEmployerReview); return; }
     const job = event.target.closest("[data-cc-job-review]");
     if (job) { reviewJob(job.dataset.job, job.dataset.ccJobReview); return; }
+  });
+  document.addEventListener("submit", event => {
+    const form = event.target?.closest?.("[data-cc-work-form]");
+    if (!form) return;
+    event.preventDefault();
+    submitWork(form.dataset.ccWorkForm, form);
   });
   // Direct entry point for the authentication router.
   window.CampusConnectOpenEmployerDashboard = async function () {
