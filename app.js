@@ -6,6 +6,18 @@ const $=id=>document.getElementById(id);
 let currentUser=null,profile=null,authMode="signin",activePage="overview",workspacePromise=null,suppressAuthRedirect=false,studentSignupOnly=false;
 const publicPortalViews=new Set(["overview","governmentjobs","privatejobs","schemes","education","certificates","admitcards","results","forms","upcoming","marketplace","recruitment","portalresources","studentsearch"]);
 function esc(v=""){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+document.addEventListener("click", event => {
+  const toggle = event.target.closest("[data-password-toggle]");
+  if (!toggle) return;
+  const input = document.getElementById(toggle.dataset.passwordToggle);
+  if (!input) return;
+  const show = input.type === "password";
+  input.type = show ? "text" : "password";
+  toggle.setAttribute("aria-pressed", String(show));
+  toggle.setAttribute("aria-label", show ? "Hide password" : "Show password");
+  toggle.title = show ? "Hide password" : "Show password";
+  toggle.textContent = show ? "◎" : "◉";
+});
 function toast(message,error=false){const el=$("toast");if(!el)return;el.textContent=message;el.classList.toggle("error",error);el.classList.add("show");setTimeout(()=>el.classList.remove("show"),4500)}
 async function readableError(error){try{const body=await error?.context?.json();if(body?.error)return body.error}catch{}return error?.message||"Request failed. Please try again."}
 function showAuth(){$("authView")?.classList.remove("hidden");$("appView")?.classList.add("hidden");document.body.classList.remove("public-visitor")}
