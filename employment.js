@@ -590,10 +590,10 @@
   }
   .frame {
     box-sizing: border-box !important; display: block !important; flex: none !important;
-    width: 100% !important; height: auto !important; min-height: 0 !important;
-    max-height: none !important; margin: 0 !important; padding: 5mm 7mm !important;
-    gap: 0 !important; justify-content: initial !important; overflow: visible !important;
-    break-inside: avoid !important; page-break-inside: avoid !important;
+    width: 100% !important; height: calc(${pageHeightMm}mm - 6mm) !important; min-height: 0 !important;
+    max-height: calc(${pageHeightMm}mm - 6mm) !important; margin: 0 !important; padding: 5mm 7mm 25mm !important;
+    gap: 0 !important; justify-content: initial !important; overflow: hidden !important;
+    position: relative !important; break-inside: avoid !important; page-break-inside: avoid !important;
   }
   .frame > * { flex-shrink: initial !important; }
   .frame .rule { margin: 7px auto !important; }
@@ -607,8 +607,12 @@
   .frame .meta { margin: 7px auto 5px !important; gap: 28px !important; }
   .frame .signatures { margin: 8px auto 0 !important; }
   .frame .certificate-branding-images { margin: 3px auto 0 !important; }
-  .frame .footer { margin-top: 6px !important; padding-top: 4px !important; }
-  .frame .qr { width: 38px !important; height: 38px !important; margin: 2px auto 0 !important; }
+  .frame .footer {
+    position: absolute !important; left: 7mm !important; right: 7mm !important; bottom: 4mm !important;
+    margin: 0 !important; padding-top: 3mm !important; font-size: 8px !important;
+    line-height: 1.15 !important; break-inside: avoid !important; page-break-inside: avoid !important;
+  }
+  .frame .qr { width: 28px !important; height: 28px !important; margin: 1mm auto 0 !important; }
   .frame .issuer-logo { max-height: 40px !important; margin-bottom: 3px !important; }
   .certificate-seal-stamp {
     width: 72px !important; height: 72px !important; right: 2% !important;
