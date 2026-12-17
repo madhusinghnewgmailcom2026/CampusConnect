@@ -272,6 +272,13 @@
       toast("Only signed-in Jobseeker accounts can apply.", true);
       return;
     }
+    const { data: job, error: jobError } = await db.from("employment_jobs")
+      .select("id,status,application_deadline").eq("id", jobId).maybeSingle();
+    if (jobError || !job) { toast(jobError?.message || "This opportunity is no longer available.", true); return; }
+    const now = new Date();
+    const today = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
+    if (job.status !== "published") { toast("This opportunity is no longer accepting applications.", true); loadJobs(); return; }
+    if (job.application_deadline && job.application_deadline < today) { toast("The application deadline has passed.", true); loadJobs(); return; }
     const { data: existing, error: checkError } = await db.from("employment_applications")
       .select("id").eq("job_id", jobId).eq("student_id", currentUser.id).maybeSingle();
     if (checkError) { toast("Could not check your application: " + checkError.message, true); return; }
