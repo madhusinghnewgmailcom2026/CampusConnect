@@ -377,7 +377,7 @@
           '</div>' : '') +
         '</div></div>';
     }).join("");
-    const walletHtml=(certificates||[]).map(cert=>{const revoked=cert.status==="revoked";return '<article class="cc-row"><div><span class="cc-muted">'+safe(certificateTypeLabel(cert.certificate_type))+' · '+safe((cert.status||"active").toUpperCase())+'</span><h3>'+safe(cert.work_title)+'</h3><p>Issued by: <b>'+safe(cert.employer_name)+'</b></p><p>Certificate ID: <b>'+safe(cert.certificate_code)+'</b></p><p class="cc-muted">Issued: '+safe(certificateDateLabel(cert.created_at))+'</p><div class="cc-actions">'+(revoked?'<span class="cc-muted">Revoked — printing disabled.</span>':'<button class="btn btn-primary btn-small" data-cc-certificate="'+cert.id+'">View / Print PDF</button>')+'<a class="btn btn-quiet btn-small" href="'+safe(certificateVerificationUrl(cert.certificate_code))+'" target="_blank" rel="noopener noreferrer">Verify / Share</a></div></div></article>';}).join("");
+    const walletHtml=(certificates||[]).map(cert=>{const revoked=cert.status==="revoked";return '<article class="cc-row"><div><span class="cc-muted">'+safe(certificateTypeLabel(cert.certificate_type))+' · '+safe((cert.status||"active").toUpperCase())+'</span><h3>'+safe(cert.work_title)+'</h3><p>Issued by: <b>'+safe(cert.employer_name)+'</b></p><p>Certificate ID: <b>'+safe(cert.certificate_code)+'</b></p><p class="cc-muted">Issued: '+safe(certificateDateLabel(cert.created_at))+'</p><div class="cc-actions">'+(revoked?'<span class="cc-muted">Revoked — printing disabled.</span>':'<button class="btn btn-primary btn-small" data-cc-certificate="'+cert.id+'">View / Print PDF</button>')+'<a class="btn btn-quiet btn-small" href="'+safe(certificateVerificationUrl(cert.certificate_code))+'" target="_blank" rel="noopener noreferrer">Verify / Share</a>'+(revoked&&cert.revocation_reason?'<p class="cc-muted">Revocation reason: '+safe(cert.revocation_reason)+'</p>':'')</div></div></article>';}).join("");
     host.innerHTML = panel('<h3>My Applications</h3>' + (applicationHtml || msg("You have not applied to any jobs yet."))) +
       panel('<h3>My Work & Experience History</h3><p class="cc-muted">Completed assignments and certificates are saved here for your resume.</p>' + (assignmentHtml || msg("No work has been assigned to you yet."))) +
       panel('<h3>My Certificate Wallet</h3><p class="cc-muted">All certificates issued to you by employers appear here. Download, print or share their verification link.</p>'+(walletHtml||msg("No certificates issued yet.")));
@@ -820,7 +820,7 @@
 
   async function reissueEmploymentCertificate(id){
     if(!["employer","admin"].includes(profile?.role))return;
-    const reason=prompt("Why is this certificate being corrected and reissued? The old certificate will remain in history as REVOKED:");
+    const reason=prompt("Enter the correction / reissue reason (1–500 characters). The original certificate ID and revocation history will be preserved:");
     if(reason===null)return;
     if(!reason.trim()){toast("A reason is required to reissue a certificate.",true);return;}
     if(reason.trim().length>500){toast("Keep the reason within 500 characters.",true);return;}
