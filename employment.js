@@ -799,10 +799,8 @@
           ? '<button type="button" class="btn btn-quiet btn-small" data-cc-employer-job-status="paused" data-job="' + j.id + '">Pause</button><button type="button" class="btn btn-quiet btn-small" data-cc-employer-job-status="filled" data-job="' + j.id + '">Mark filled</button><button type="button" class="btn btn-quiet btn-small" data-cc-employer-job-status="cancelled" data-job="' + j.id + '">Cancel</button>'
           : j.status === "paused"
             ? '<button type="button" class="btn btn-primary btn-small" data-cc-employer-job-status="published" data-job="' + j.id + '">Resume listing</button><button type="button" class="btn btn-quiet btn-small" data-cc-employer-job-status="filled" data-job="' + j.id + '">Mark filled</button><button type="button" class="btn btn-quiet btn-small" data-cc-employer-job-status="cancelled" data-job="' + j.id + '">Cancel</button>'
-            : ["draft","rejected"].includes(j.status)
-              ? '<button type="button" class="btn btn-primary btn-small" data-cc-employer-job-status="pending_review" data-job="' + j.id + '">Resubmit for review</button>'
-              : "";
-        const statusNote = j.status === "pending_review" ? "Awaiting Admin review" : j.status === "rejected" ? "Not approved — update and resubmit" : j.status;
+            : "";
+        const statusNote = j.status === "pending_review" ? "Awaiting Admin review" : j.status === "rejected" ? "Not approved by Admin" : j.status;
         return '<div class="cc-row"><div><b>' + safe(j.title) + '</b><p>' + money(j.compensation_amount) + ' · ' + safe(statusNote) + '</p></div>' + (actions ? '<div class="cc-actions">' + actions + '</div>' : '') + '</div>';
       }).join("") || msg("You have not posted any jobs yet."));
     $("ccJobForm").addEventListener("submit", createJob);
