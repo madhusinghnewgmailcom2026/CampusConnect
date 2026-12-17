@@ -1712,8 +1712,6 @@
     if (activeView === "marketplace") loadJobs();
     if (activeView === "recruitment") loadRecruitment();
     if (activeView === "portalresources") loadPortalResources();
-    if (activeView === "portalresourcesadmin") loadPortalResourcesAdmin();
-    if (activeView === "recruitmentadmin") loadRecruitmentAdmin();
     if (activeView === "mywork") loadMyWork();
     if (activeView === "employerhome") loadEmployerProfile();
     if (activeView === "employerjobs") loadEmployerProfile().then(loadEmployerJobs);
