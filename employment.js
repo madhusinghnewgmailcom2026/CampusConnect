@@ -794,12 +794,33 @@
     const { data, error } = await db.from("employment_jobs").select("*").eq("employer_id", currentUser.id).order("created_at", { ascending: false });
     if (error) { host.innerHTML = panel(msg(error.message)); return; }
     host.innerHTML = panel('<h3>Post a new opportunity</h3><form id="ccJobForm" class="cc-form"><input id="ccJobTitle" required minlength="5" maxlength="140" placeholder="Job title"><textarea id="ccJobDescription" required minlength="20" maxlength="8000" placeholder="Describe tasks, deliverables and expectations"></textarea><input id="ccJobCategory" required maxlength="100" placeholder="Category (e.g. Data Entry, Design)"><select id="ccJobType"><option value="project">Project / Gig</option><option value="part_time">Part-time</option><option value="internship">Internship</option><option value="remote_task">Remote task</option></select><select id="ccJobMode"><option value="remote">Remote</option><option value="onsite">On-site</option><option value="hybrid">Hybrid</option></select><input id="ccJobCity" maxlength="100" placeholder="City / location"><input id="ccJobHours" type="number" min="1" max="40" placeholder="Hours per week (optional)"><input id="ccJobAmount" type="number" min="1" step="0.01" required placeholder="Jobseeker compensation (INR)"><select id="ccJobCompType"><option value="fixed">Fixed project amount</option><option value="hourly">Hourly</option><option value="monthly">Monthly</option></select><input id="ccJobDeadline" type="date"><button class="btn btn-primary">Submit job for review</button></form>') +
-      '<h3>Your job listings</h3>' + ((data || []).map(j => '<div class="cc-row"><div><b>' + safe(j.title) + '</b><p>' + money(j.compensation_amount) + ' · ' + safe(j.status) + '</p></div></div>').join("") || msg("You have not posted any jobs yet."));
+      '<h3>Your job listings</h3>' + ((data || []).map(j => {
+        const actions = j.status === "published"
+          ? '<button type="button" class="btn btn-quiet btn-small" data-cc-employer-job-status="paused" data-job="' + j.id + '">Pause</button><button type="button" class="btn btn-quiet btn-small" data-cc-employer-job-status="filled" data-job="' + j.id + '">Mark filled</button><button type="button" class="btn btn-quiet btn-small" data-cc-employer-job-status="cancelled" data-job="' + j.id + '">Cancel</button>'
+          : j.status === "paused"
+            ? '<button type="button" class="btn btn-primary btn-small" data-cc-employer-job-status="published" data-job="' + j.id + '">Resume listing</button><button type="button" class="btn btn-quiet btn-small" data-cc-employer-job-status="filled" data-job="' + j.id + '">Mark filled</button><button type="button" class="btn btn-quiet btn-small" data-cc-employer-job-status="cancelled" data-job="' + j.id + '">Cancel</button>'
+            : ["draft","rejected"].includes(j.status)
+              ? '<button type="button" class="btn btn-primary btn-small" data-cc-employer-job-status="pending_review" data-job="' + j.id + '">Resubmit for review</button>'
+              : "";
+        const statusNote = j.status === "pending_review" ? "Awaiting Admin review" : j.status === "rejected" ? "Not approved — update and resubmit" : j.status;
+        return '<div class="cc-row"><div><b>' + safe(j.title) + '</b><p>' + money(j.compensation_amount) + ' · ' + safe(statusNote) + '</p></div>' + (actions ? '<div class="cc-actions">' + actions + '</div>' : '') + '</div>';
+      }).join("") || msg("You have not posted any jobs yet."));
     $("ccJobForm").addEventListener("submit", createJob);
   }
 
   async function createJob(event) {
     event.preventDefault();
+    if (!currentUser?.id || !employerProfile || employerProfile.verification_status !== "verified") {
+      toast("A verified Employer account is required to post a job.", true); return;
+    }
+    const deadline = $("ccJobDeadline").value || null;
+    const today = new Date();
+    const todayLocal = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    const amount = Number($("ccJobAmount").value);
+    const hours = $("ccJobHours").value ? Number($("ccJobHours").value) : null;
+    if (!Number.isFinite(amount) || amount <= 0) { toast("Enter a valid positive compensation amount.", true); return; }
+    if (hours !== null && (!Number.isInteger(hours) || hours < 1 || hours > 40)) { toast("Weekly hours must be between 1 and 40.", true); return; }
+    if (deadline && deadline < todayLocal) { toast("Application deadline cannot be in the past.", true); return; }
     const row = {
       employer_id: currentUser.id,
       title: $("ccJobTitle").value.trim(),
@@ -808,10 +829,10 @@
       job_type: $("ccJobType").value,
       work_mode: $("ccJobMode").value,
       city: $("ccJobCity").value.trim() || null,
-      hours_per_week: $("ccJobHours").value ? Number($("ccJobHours").value) : null,
-      compensation_amount: Number($("ccJobAmount").value),
+      hours_per_week: hours,
+      compensation_amount: amount,
       compensation_type: $("ccJobCompType").value,
-      application_deadline: $("ccJobDeadline").value || null,
+      application_deadline: deadline,
       status: "pending_review",
       employer_fee_percent: 10
     };
@@ -864,7 +885,13 @@
     }).join("");
     host.innerHTML = panel('<h3>Applications</h3>' + ((apps || []).map(a => {
       const job = jobs.find(j => j.id === a.job_id);
-      return '<div class="cc-row"><div><b>' + safe(job?.title || "Job") + '</b><p>Jobseeker: ' + safe(studentNames[a.student_id] || "Campus student") + ' · ' + safe(a.status) + '</p><p>' + safe(a.cover_note || "No cover note") + '</p></div><div class="cc-actions"><button class="btn btn-quiet btn-small" data-cc-app-status="shortlisted" data-app="' + a.id + '">Shortlist</button><button class="btn btn-primary btn-small" data-cc-app-status="accepted" data-app="' + a.id + '">Accept</button><button class="btn btn-quiet btn-small" data-cc-app-status="declined" data-app="' + a.id + '">Decline</button></div></div>';
+      const actions = a.status === "submitted"
+        ? '<button class="btn btn-quiet btn-small" data-cc-app-status="shortlisted" data-app="' + a.id + '">Shortlist</button><button class="btn btn-primary btn-small" data-cc-app-status="accepted" data-app="' + a.id + '">Accept</button><button class="btn btn-quiet btn-small" data-cc-app-status="declined" data-app="' + a.id + '">Decline</button>'
+        : a.status === "shortlisted"
+          ? '<button class="btn btn-primary btn-small" data-cc-app-status="accepted" data-app="' + a.id + '">Accept</button><button class="btn btn-quiet btn-small" data-cc-app-status="declined" data-app="' + a.id + '">Decline</button>'
+          : "";
+      const statusLabel = a.status === "accepted" ? "Assigned" : a.status === "declined" ? "Declined" : a.status === "withdrawn" ? "Withdrawn by Jobseeker" : a.status;
+      return '<div class="cc-row"><div><b>' + safe(job?.title || "Job") + '</b><p>Jobseeker: ' + safe(studentNames[a.student_id] || "Campus student") + ' · ' + safe(statusLabel) + '</p><p>' + safe(a.cover_note || "No cover note") + '</p></div>' + (actions ? '<div class="cc-actions">' + actions + '</div>' : '') + '</div>';
     }).join("") || msg("No applications yet."))) +
       panel('<h3>Assigned Work & Optional Interview</h3><p class="cc-muted">Accepting an application creates the work assignment immediately. Interview is optional: the student can start work directly, or you can send an interview request if needed.</p>' + ((assignments || []).map(a => {
         const interview = interviewByAssignment.get(a.id);
@@ -924,6 +951,25 @@
     if (error) { toast(error.message, true); return; }
     toast(status === "confirmed" ? "Interview accepted." : status === "declined" ? "Interview invitation declined." : "Interview marked Done.");
     loadMyWork();
+  }
+
+  async function updateEmployerJobStatus(jobId, nextStatus) {
+    const allowed = {
+      published: ["paused","filled","cancelled"],
+      paused: ["published","filled","cancelled"],
+      draft: ["pending_review"],
+      rejected: ["pending_review"]
+    };
+    if (!currentUser?.id) return;
+    const { data: job, error: lookupError } = await db.from("employment_jobs").select("id,status").eq("id", jobId).eq("employer_id", currentUser.id).maybeSingle();
+    if (lookupError || !job) { toast(lookupError?.message || "Your job listing was not found.", true); return; }
+    if (!(allowed[job.status] || []).includes(nextStatus)) { toast("This job listing cannot be moved from its current status.", true); return; }
+    const labels = {paused:"pause this listing",filled:"mark this vacancy as filled",cancelled:"cancel this listing",published:"resume this listing",pending_review:"resubmit this job for Admin review"};
+    if (!confirm("Are you sure you want to " + labels[nextStatus] + "?")) return;
+    const { error } = await db.from("employment_jobs").update({status:nextStatus,updated_at:new Date().toISOString()}).eq("id",jobId).eq("employer_id",currentUser.id);
+    if (error) { toast(error.message, true); return; }
+    toast(nextStatus === "pending_review" ? "Job resubmitted for Admin review." : "Job listing updated.");
+    loadEmployerJobs();
   }
 
   async function decideApplication(appId, status) {
@@ -1839,6 +1885,8 @@
     }
     const rate = event.target.closest("[data-cc-rate]");
     if (rate) { submitEmploymentReview(rate.dataset.ccRate, rate.dataset.reviewRole); return; }
+    const employerJobStatus = event.target.closest("[data-cc-employer-job-status]");
+    if (employerJobStatus) { updateEmployerJobStatus(employerJobStatus.dataset.job, employerJobStatus.dataset.ccEmployerJobStatus); return; }
     const decision = event.target.closest("[data-cc-app-status]");
     if (decision) { decideApplication(decision.dataset.app, decision.dataset.ccAppStatus); return; }
     const interviewSchedule = event.target.closest("[data-cc-interview-schedule]");
