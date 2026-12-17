@@ -134,7 +134,7 @@
     }).join("") : msg("अभी कोई upcoming last date उपलब्ध नहीं है। नए updates के लिए बाद में देखें।");
     const apps=appsResult.data||[], assignments=assignmentsResult.data||[];
     const count=(list,states)=>list.filter(x=>states.includes(String(x.status||"").toLowerCase())).length;
-    const activeApps=apps.filter(x=>!["declined","rejected","cancelled"].includes(String(x.status||"").toLowerCase())).length;
+    const activeApps=apps.filter(x=>!["declined","rejected","withdrawn","cancelled"].includes(String(x.status||"").toLowerCase())).length;
     const accepted= count(apps,["accepted"]);
     const pending=count(apps,["submitted","pending","shortlisted"]);
     const activeWork=assignments.filter(x=>["in_progress","revision_requested","assigned","accepted"].includes(String(x.status||"").toLowerCase())).length;
