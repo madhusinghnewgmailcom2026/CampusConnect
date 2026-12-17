@@ -867,10 +867,31 @@
   async function scheduleInterview(assignmentId) {
     const { data: assignment, error: assignmentError } = await db.from("employment_assignments").select("id,employer_id,student_id").eq("id", assignmentId).eq("employer_id", currentUser.id).maybeSingle();
     if (assignmentError || !assignment) { toast(assignmentError?.message || "Assignment not found.", true); return; }
+
+    const suggested = new Date(Date.now() + 86400000);
+    suggested.setHours(10, 0, 0, 0);
+    const localDateTime = new Date(suggested.getTime() - suggested.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    const dateInput = prompt("Interview date and time (YYYY-MM-DDTHH:mm, local time):", localDateTime);
+    if (dateInput === null) return;
+    const scheduledDate = new Date(dateInput);
+    if (!/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$/.test(dateInput) || !Number.isFinite(scheduledDate.getTime()) || scheduledDate.getTime() <= Date.now()) {
+      toast("Choose a valid future interview date and time.", true); return;
+    }
+    const modeInput = prompt("Interview mode: online, phone, or in_person", "online");
+    if (modeInput === null) return;
+    const interviewMode = modeInput.trim().toLowerCase();
+    if (!["online", "phone", "in_person"].includes(interviewMode)) {
+      toast("Interview mode must be online, phone, or in_person.", true); return;
+    }
+    const meetingDetails = prompt("Meeting link, phone details or venue (optional, maximum 2000 characters):", "") ;
+    if (meetingDetails === null) return;
+    if (meetingDetails.length > 2000) { toast("Meeting details must be 2000 characters or fewer.", true); return; }
+
     const now = new Date().toISOString();
     const payload = {
       assignment_id: assignment.id, employer_id: assignment.employer_id, student_id: assignment.student_id,
-      scheduled_at: now, interview_mode: "online", meeting_details: null,
+      scheduled_at: scheduledDate.toISOString(), interview_mode: interviewMode,
+      meeting_details: meetingDetails.trim() || null,
       status: "proposed", student_response: null, updated_at: now
     };
     const { data: existing, error: lookupError } = await db.from("employment_interviews").select("id").eq("assignment_id", assignmentId).maybeSingle();
@@ -879,7 +900,7 @@
       ? await db.from("employment_interviews").update(payload).eq("id", existing.id)
       : await db.from("employment_interviews").insert(payload);
     if (result.error) { toast(result.error.message, true); return; }
-    toast("Interview request sent. The student can accept it from their dashboard.");
+    toast("Interview request sent with the selected date and time. The student can accept it from their dashboard.");
     loadEmployerApplicants();
   }
 
