@@ -573,54 +573,54 @@
   .frame .qr{width:58px!important;height:58px!important;margin:6px auto 0!important}
   .frame .issuer-logo{max-height:52px!important;margin-bottom:6px!important}
 }
-/* FINAL print overrides: intentionally last so legacy print rules cannot override A4 layout. */
+/* FINAL responsive print layout: use the browser's selected paper and printable area. */
 @media print {
-  @page { size: ${pageWidthMm}mm ${pageHeightMm}mm; margin: 0; }
+  @page { size: auto; margin: 8mm; }
   html, body {
-    width: ${pageWidthMm}mm !important; height: ${pageHeightMm}mm !important;
+    width: auto !important; height: auto !important; min-height: 0 !important;
     margin: 0 !important; padding: 0 !important; background: #fff !important;
     -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important;
   }
   .sheet {
-    box-sizing: border-box !important; width: ${pageWidthMm}mm !important;
-    height: ${pageHeightMm}mm !important; min-height: 0 !important;
-    margin: 0 !important; padding: 3mm !important; border: 0 !important;
-    box-shadow: none !important; overflow: hidden !important;
-    break-after: avoid !important; page-break-after: avoid !important;
+    box-sizing: border-box !important; width: 100% !important; max-width: 100% !important;
+    height: auto !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important;
+    border: 0 !important; box-shadow: none !important; overflow: visible !important;
+    break-after: auto !important; page-break-after: auto !important;
   }
   .frame {
-    box-sizing: border-box !important; display: block !important; flex: none !important;
-    width: 100% !important; height: calc(${pageHeightMm}mm - 6mm) !important; min-height: 0 !important;
-    max-height: calc(${pageHeightMm}mm - 6mm) !important; margin: 0 !important; padding: 5mm 7mm 25mm !important;
-    gap: 0 !important; justify-content: initial !important; overflow: hidden !important;
-    position: relative !important; break-inside: avoid !important; page-break-inside: avoid !important;
+    box-sizing: border-box !important; display: block !important; width: 100% !important;
+    height: auto !important; min-height: 0 !important; max-height: none !important;
+    margin: 0 !important; padding: 5mm 7mm !important; overflow: visible !important;
+    gap: 0 !important; justify-content: initial !important;
+    break-inside: avoid !important; page-break-inside: avoid !important;
   }
   .frame > * { flex-shrink: initial !important; }
-  .frame .rule { margin: 7px auto !important; }
-  .frame .eyebrow { margin: 5px 0 !important; }
-  .frame .heading { font-size: 25px !important; line-height: 1.12 !important; margin: 6px 0 9px !important; }
-  .frame .student { font-size: 30px !important; line-height: 1.15 !important; margin: 6px auto 4px !important; }
-  .frame .achievement { font-size: 13px !important; line-height: 1.28 !important; margin: 5px auto 3px !important; }
-  .frame .work { font-size: 18px !important; margin: 4px auto 2px !important; }
-  .frame .skills { margin: 5px auto 3px !important; }
-  .frame .performance { margin: 4px auto !important; padding: 5px 8px !important; }
-  .frame .meta { margin: 7px auto 5px !important; gap: 28px !important; }
-  .frame .signatures { margin: 8px auto 0 !important; }
-  .frame .certificate-branding-images { margin: 3px auto 0 !important; }
+  .frame .rule { margin: 5px auto !important; }
+  .frame .eyebrow { margin: 4px 0 !important; }
+  .frame .heading { font-size: 24px !important; line-height: 1.1 !important; margin: 5px 0 7px !important; }
+  .frame .student { font-size: 29px !important; line-height: 1.12 !important; margin: 5px auto 3px !important; }
+  .frame .achievement { font-size: 12px !important; line-height: 1.22 !important; margin: 4px auto 2px !important; }
+  .frame .work { font-size: 17px !important; margin: 3px auto 2px !important; }
+  .frame .skills { margin: 4px auto 2px !important; }
+  .frame .performance { margin: 3px auto !important; padding: 4px 7px !important; }
+  .frame .meta { margin: 5px auto 4px !important; gap: 24px !important; }
+  .frame .signatures { margin: 6px auto 0 !important; }
+  .frame .certificate-branding-images { margin: 2px auto 0 !important; }
   .frame .footer {
-    position: absolute !important; left: 7mm !important; right: 7mm !important; bottom: 4mm !important;
-    margin: 0 !important; padding-top: 3mm !important; font-size: 8px !important;
-    line-height: 1.15 !important; break-inside: avoid !important; page-break-inside: avoid !important;
+    position: static !important; left: auto !important; right: auto !important; bottom: auto !important;
+    display: block !important; width: 100% !important; margin: 5px 0 0 !important;
+    padding: 3mm 0 0 !important; font-size: 8px !important; line-height: 1.15 !important;
+    break-inside: avoid !important; page-break-inside: avoid !important;
   }
-  .frame .qr { width: 28px !important; height: 28px !important; margin: 1mm auto 0 !important; }
-  .frame .issuer-logo { max-height: 40px !important; margin-bottom: 3px !important; }
+  .frame .qr { width: 30px !important; height: 30px !important; margin: 1mm auto 0 !important; }
+  .frame .issuer-logo { max-height: 38px !important; margin-bottom: 2px !important; }
   .certificate-seal-stamp {
-    width: 72px !important; height: 72px !important; right: 2% !important;
+    width: 68px !important; height: 68px !important; right: 2% !important;
     top: 50% !important; opacity: .72 !important; z-index: 4 !important;
     mix-blend-mode: multiply !important;
   }
   .actions { display: none !important; }
-}` + '</style></head><body><div class="sheet"><main class="frame template-' + templateStyle + ' border-' + borderStyle + '" style="border-color:'+primaryColor+';--cc-cert-primary:'+primaryColor+';--cc-cert-accent:'+accentColor+';background-color:#fff;">' + (backgroundUrl ? '<img class="certificate-background-image" src="' + safe(backgroundUrl) + '" alt="Certificate background" referrerpolicy="no-referrer">' : '') + (logoUrl ? '<img class="issuer-logo" src="' + safe(logoUrl) + '" alt="' + safe(issuerName) + ' logo" referrerpolicy="no-referrer">' : '') + '<div class="brand">' + safe(issuerName) + '</div><div class="rule"></div><p class="eyebrow">JOBSEEKER ACHIEVEMENT & PROFESSIONAL EXPERIENCE</p><h1 class="heading">' + safe(certificateTitle) + '</h1><p class="intro">This is to proudly certify that</p><div class="student">' + safe(cert.student_name) + '</div><div class="rule"></div><p class="achievement">' + safe(achievement) + '</p><div class="work">' + safe(cert.work_title || job.title || "Completed Assignment") + '</div>' + category + workDetails + skillMarkup + performanceMarkup + '<p class="achievement">This certificate recognises the successful completion of the assigned engagement and the contribution made during the programme.</p><div class="meta"><div>COMPLETION DATE<b>' + safe(completedDate) + '</b></div><div>ISSUE DATE<b>' + safe(issuedDate) + '</b></div></div><div class="signatures"><div class="sign"><b>' + safe(signatoryName) + '</b>' + safe(signatoryDesignation) + ' · ' + safe(issuerName) + '</div>' + (sealUrl?'<img class="certificate-seal-stamp" src="' + safe(sealUrl) + '" alt="Official organisation stamp" referrerpolicy="no-referrer">':'') + '</div></div>' + brandingImages + '<div class="footer">CERTIFICATE ID: <span class="certid">' + safe(cert.certificate_code) + '</span> &nbsp; · &nbsp; SHA-256: <span class="certid">' + safe(cert.content_hash||"pending") + '</span> &nbsp; · &nbsp; <a href="' + verificationUrl + '" target="_blank" rel="noopener">Verify this certificate online</a> &nbsp; · &nbsp; Online authenticity verification.<br><img class="qr" src="https://api.qrserver.com/v1/create-qr-code/?size=110x110&amp;data=' + encodeURIComponent(verificationUrl) + '" alt="Scan to verify certificate"></div></main></div><div class="actions"><button class="print" onclick="window.print()">Print / Save as PDF</button></div><script>(function(){var frame=document.querySelector(".frame");function fitCertificateForPrint(){if(!frame)return;frame.style.zoom="1";frame.style.display="block";frame.style.height="auto";frame.style.minHeight="0";frame.style.maxHeight="none";frame.style.overflow="visible";frame.style.justifyContent="initial";frame.style.gap="0";var pageHeight=${pageHeightMm};var available=Math.max(120,(pageHeight-16)*96/25.4);var contentHeight=Math.max(frame.scrollHeight,frame.getBoundingClientRect().height);var scale=contentHeight>available?available/contentHeight:1;frame.style.zoom=String(Math.min(1,scale));}window.addEventListener("beforeprint",fitCertificateForPrint);window.addEventListener("afterprint",function(){if(frame)frame.style.zoom="";});var b=document.querySelector(".print");if(b){b.disabled=true;b.textContent="Preparing certificate…";}var imgs=Array.from(document.images);Promise.all(imgs.map(function(img){if(img.complete&&img.naturalWidth>0)return Promise.resolve(true);return new Promise(function(resolve){img.addEventListener("load",function(){resolve(true);},{once:true});img.addEventListener("error",function(){resolve(false);},{once:true});setTimeout(function(){resolve(img.naturalWidth>0);},12000);});})).then(function(results){if(b){b.disabled=false;b.textContent="Print / Save as PDF";}var missing=Array.from(document.querySelectorAll(".issuer-logo,.certificate-background-image,.certificate-signature-image,.certificate-seal-image,.certificate-seal-stamp")).filter(function(img){return !img.complete||!img.naturalWidth;});if(missing.length){var note=document.createElement("p");note.textContent="One or more uploaded certificate images could not be loaded ("+missing.map(function(img){return img.alt||"image";}).join(", ")+"). Reopen the certificate or re-upload the affected image.";note.style.cssText="color:#a33;font:12px Arial,sans-serif;text-align:center";document.querySelector(".certificate-branding-images")?.appendChild(note)||document.querySelector(".frame")?.appendChild(note);}});})();<\/script></body></html>');
+}</style></head><body><div class="sheet"><main class="frame template-' + templateStyle + ' border-' + borderStyle + '" style="border-color:'+primaryColor+';--cc-cert-primary:'+primaryColor+';--cc-cert-accent:'+accentColor+';background-color:#fff;">' + (backgroundUrl ? '<img class="certificate-background-image" src="' + safe(backgroundUrl) + '" alt="Certificate background" referrerpolicy="no-referrer">' : '') + (logoUrl ? '<img class="issuer-logo" src="' + safe(logoUrl) + '" alt="' + safe(issuerName) + ' logo" referrerpolicy="no-referrer">' : '') + '<div class="brand">' + safe(issuerName) + '</div><div class="rule"></div><p class="eyebrow">JOBSEEKER ACHIEVEMENT & PROFESSIONAL EXPERIENCE</p><h1 class="heading">' + safe(certificateTitle) + '</h1><p class="intro">This is to proudly certify that</p><div class="student">' + safe(cert.student_name) + '</div><div class="rule"></div><p class="achievement">' + safe(achievement) + '</p><div class="work">' + safe(cert.work_title || job.title || "Completed Assignment") + '</div>' + category + workDetails + skillMarkup + performanceMarkup + '<p class="achievement">This certificate recognises the successful completion of the assigned engagement and the contribution made during the programme.</p><div class="meta"><div>COMPLETION DATE<b>' + safe(completedDate) + '</b></div><div>ISSUE DATE<b>' + safe(issuedDate) + '</b></div></div><div class="signatures"><div class="sign"><b>' + safe(signatoryName) + '</b>' + safe(signatoryDesignation) + ' · ' + safe(issuerName) + '</div>' + (sealUrl?'<img class="certificate-seal-stamp" src="' + safe(sealUrl) + '" alt="Official organisation stamp" referrerpolicy="no-referrer">':'') + '</div></div>' + brandingImages + '<div class="footer">CERTIFICATE ID: <span class="certid">' + safe(cert.certificate_code) + '</span> &nbsp; · &nbsp; SHA-256: <span class="certid">' + safe(cert.content_hash||"pending") + '</span> &nbsp; · &nbsp; <a href="' + verificationUrl + '" target="_blank" rel="noopener">Verify this certificate online</a> &nbsp; · &nbsp; Online authenticity verification.<br><img class="qr" src="https://api.qrserver.com/v1/create-qr-code/?size=110x110&amp;data=' + encodeURIComponent(verificationUrl) + '" alt="Scan to verify certificate"></div></main></div><div class="actions"><button class="print" onclick="window.print()">Print / Save as PDF</button></div><script>(function(){var frame=document.querySelector(".frame");function fitCertificateForPrint(){if(!frame)return;frame.style.zoom="1";frame.style.transform="none";frame.style.width="100%";frame.style.height="auto";frame.style.minHeight="0";frame.style.maxHeight="none";frame.style.overflow="visible";frame.style.display="block";frame.style.justifyContent="initial";frame.style.gap="0";var pageHeight=${pageHeightMm};var available=Math.max(120,(pageHeight-20)*96/25.4);var contentHeight=frame.scrollHeight;var scale=contentHeight>available?available/contentHeight:1;if(scale<1){frame.style.zoom=String(scale);}}window.addEventListener("beforeprint",fitCertificateForPrint);window.addEventListener("afterprint",function(){if(frame)frame.style.zoom="";});var b=document.querySelector(".print");if(b){b.disabled=true;b.textContent="Preparing certificate…";}var imgs=Array.from(document.images);Promise.all(imgs.map(function(img){if(img.complete&&img.naturalWidth>0)return Promise.resolve(true);return new Promise(function(resolve){img.addEventListener("load",function(){resolve(true);},{once:true});img.addEventListener("error",function(){resolve(false);},{once:true});setTimeout(function(){resolve(img.naturalWidth>0);},12000);});})).then(function(results){if(b){b.disabled=false;b.textContent="Print / Save as PDF";}var missing=Array.from(document.querySelectorAll(".issuer-logo,.certificate-background-image,.certificate-signature-image,.certificate-seal-image,.certificate-seal-stamp")).filter(function(img){return !img.complete||!img.naturalWidth;});if(missing.length){var note=document.createElement("p");note.textContent="One or more uploaded certificate images could not be loaded ("+missing.map(function(img){return img.alt||"image";}).join(", ")+"). Reopen the certificate or re-upload the affected image.";note.style.cssText="color:#a33;font:12px Arial,sans-serif;text-align:center";document.querySelector(".certificate-branding-images")?.appendChild(note)||document.querySelector(".frame")?.appendChild(note);}});})();<\/script></body></html>');
     w.document.close();
   }
   async function submitEmploymentReview(assignmentId, reviewerRole) {
