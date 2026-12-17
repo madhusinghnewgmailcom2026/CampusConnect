@@ -59,10 +59,13 @@
       if (!cert) { showInvalid("No matching certificate record was found. Check the ID and try again."); return; }
       const type = ({internship:"Internship Completion",work_experience:"Work Experience",project_completion:"Project Completion",training_completion:"Training Completion",achievement:"Achievement",participation:"Participation"})[cert.certificate_type] || "Professional Certificate";
       const revoked = cert.status === "revoked";
+      const active = cert.status === "active";
       const integrityValid = cert.integrity_valid === true;
       const integrityFailed = !integrityValid;
-      result.className = "result show" + ((revoked || integrityFailed) ? " invalid-result" : "");
-      result.innerHTML = '<span class="status' + ((revoked || integrityFailed) ? ' invalid' : '') + '">● ' + (revoked ? 'REVOKED — NOT VALID' : integrityFailed ? 'INTEGRITY CHECK FAILED' : 'VERIFIED AUTHENTIC RECORD') + '</span><h2 class="result-heading">' + (revoked ? 'Certificate has been revoked' : integrityFailed ? 'Certificate data could not be authenticated' : 'Certificate record confirmed') + '</h2><p class="result-intro">' + (revoked ? 'The issuing organisation or CampusConnect Admin has revoked this certificate. Do not accept it as valid.' : integrityFailed ? 'The saved certificate content does not match its original SHA-256 integrity fingerprint. Do not accept this record as authentic.' : 'The Certificate ID matches an active issued record and its SHA-256 integrity check passed.') + '</p><div class="grid">' +
+      const verified = active && integrityValid;
+      const unavailableStatus = !active && !revoked;
+      result.className = "result show" + (verified ? "" : " invalid-result");
+      result.innerHTML = '<span class="status' + (verified ? '' : ' invalid') + '">● ' + (revoked ? 'REVOKED — NOT VALID' : unavailableStatus ? 'NOT AN ACTIVE CERTIFICATE' : integrityFailed ? 'INTEGRITY CHECK FAILED' : 'VERIFIED AUTHENTIC RECORD') + '</span><h2 class="result-heading">' + (revoked ? 'Certificate has been revoked' : unavailableStatus ? 'Certificate is not active' : integrityFailed ? 'Certificate data could not be authenticated' : 'Certificate record confirmed') + '</h2><p class="result-intro">' + (revoked ? 'The issuing organisation or CampusConnect Admin has revoked this certificate. Do not accept it as valid.' : unavailableStatus ? 'This record is not in active status. Do not accept it as a valid certificate.' : integrityFailed ? 'The saved certificate content does not match its original SHA-256 integrity fingerprint. Do not accept this record as authentic.' : 'The Certificate ID matches an active issued record and its SHA-256 integrity check passed.') + '</p><div class="grid">' +
         '<div class="item"><small>CERTIFICATE ID</small><b class="code">' + esc(cert.certificate_code) + '</b></div>' +
         '<div class="item"><small>CERTIFICATE TYPE</small><b>' + esc(type) + '</b></div>' +
         '<div class="item"><small>STUDENT NAME</small><b>' + esc(cert.student_name) + '</b></div>' +
