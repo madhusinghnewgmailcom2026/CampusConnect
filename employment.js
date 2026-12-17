@@ -1935,8 +1935,6 @@
     if(removeJobButton){removeSavedJob(removeJobButton.dataset.ccRemoveJob);return;}
     const apply = event.target.closest("[data-cc-apply]");
     if (apply) { applyToJob(apply.dataset.ccApply); return; }
-    const submit = event.target.closest("[data-cc-submit-work]");
-    if (submit) { submitWork(submit.dataset.ccSubmitWork); return; }
     const certificate = event.target.closest("[data-cc-certificate]");
     if (certificate) { openEmploymentCertificate(certificate.dataset.ccCertificate); return; }
     const reissueCertificate = event.target.closest("[data-cc-reissue-certificate]");
